@@ -1,7 +1,6 @@
 
-export async function on RequestPost({ request, env }) {
+export async function onRequestPost({ request, env }) {
   try {
-    // Check required Cloudflare secrets and variables
     if (
       !env.GEMINI_API_KEY ||
       !env.SUPABASE_URL ||
@@ -13,7 +12,6 @@ export async function on RequestPost({ request, env }) {
       );
     }
 
-    // Require a signed-in Supabase user
     const authHeader = request.headers.get("Authorization") || "";
     const token = authHeader.startsWith("Bearer ")
       ? authHeader.slice(7).trim()
@@ -26,7 +24,6 @@ export async function on RequestPost({ request, env }) {
       );
     }
 
-    // Verify the user's session with Supabase
     const supabaseUrl = env.SUPABASE_URL.replace(/\/+$/, "");
 
     const authResponse = await fetch(
@@ -47,7 +44,6 @@ export async function on RequestPost({ request, env }) {
       );
     }
 
-    // Read and validate the message
     let body;
 
     try {
@@ -72,7 +68,6 @@ export async function on RequestPost({ request, env }) {
       );
     }
 
-    // Send the message to Gemini
     const response = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
       {
