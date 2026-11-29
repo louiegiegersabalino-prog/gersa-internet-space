@@ -1,5 +1,5 @@
 
-export async function onRequestPost({ request, env }) {
+export async function on RequestPost({ request, env }) {
   try {
     // Check required Cloudflare secrets and variables
     if (
