@@ -1,9 +1,9 @@
+
 import { useEffect, useState } from "react";
 import {
   ArrowRight, ShieldCheck, Cloud, Cpu, Layers3, Menu, X, LogIn,
   UserPlus, LogOut, LayoutDashboard, Sparkles, FolderOpen, Settings,
-  Image, Video, Bell, Search, Send, Paperclip, Minimize2, Maximize2,
-  Plus, MessageSquare, ChevronLeft
+  Bell, Send, Paperclip, Minimize2, Maximize2
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
@@ -22,26 +22,33 @@ export default function App() {
   const [chatMinimized, setChatMinimized] = useState(false);
   const [chatInput, setChatInput] = useState("");
   const [chatMessages, setChatMessages] = useState([]);
+  const [chatBusy, setChatBusy] = useState(false);
 
   useEffect(() => {
     if (!supabase) return;
+
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
+
     const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
       setAuthOpen(false);
       setNotice("");
     });
+
     return () => listener.subscription.unsubscribe();
   }, []);
 
   async function submitAuth(event) {
     event.preventDefault();
+
     if (!supabase) {
       setNotice("I-set up muna ang Supabase URL at public key sa environment variables.");
       return;
     }
+
     setBusy(true);
     setNotice("");
+
     try {
       if (mode === "register") {
         const { data, error } = await supabase.auth.signUp({
@@ -49,7 +56,9 @@ export default function App() {
           password,
           options: { data: { display_name: displayName.trim() } }
         });
+
         if (error) throw error;
+
         setNotice(data.session
           ? "Matagumpay ang registration. Welcome sa GERSA!"
           : "Registration received. Tingnan ang email para sa confirmation link.");
@@ -68,6 +77,7 @@ export default function App() {
     if (supabase) await supabase.auth.signOut();
     setSession(null);
     setActiveSection("overview");
+    setChatMessages([]);
   }
 
   const openAuth = (nextMode) => {
@@ -77,16 +87,76 @@ export default function App() {
     setMobileMenu(false);
   };
 
-  function sendChat(event) {
+  async function sendChat(event) {
     event.preventDefault();
+
     const message = chatInput.trim();
-    if (!message) return;
-    setChatMessages((current) => [
-      ...current,
-      { role: "user", text: message },
-      { role: "assistant", text: "Salamat! Ang GERSA AI engine ay hindi pa nakakonekta. Ihahanda muna natin ang chat interface; ikokonekta ang aktuwal na AI service sa susunod na development phase." }
-    ]);
+
+    if (!message || chatBusy) return;
+
+    if (!supabase) {
+      setChatMessages(current => [
+        ...current,
+        { role: "user", text: message },
+        { role: "assistant", text: "Hindi available ang Supabase connection." }
+      ]);
+      setChatInput("");
+      return;
+    }
+
     setChatInput("");
+    setChatBusy(true);
+
+    setChatMessages(current => [
+      ...current,
+      { role: "user", text: message }
+    ]);
+
+    try {
+      const { data, error } = await supabase.auth.getSession();
+
+      if (error) throw error;
+
+      const accessToken = data.session?.access_token;
+
+      if (!accessToken) {
+        throw new Error("Mag-login muli para magamit ang GERSA AI.");
+      }
+
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({ message })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Hindi nakasagot ang GERSA AI.");
+      }
+
+      setChatMessages(current => [
+        ...current,
+        {
+          role: "assistant",
+          text: result.reply || "Walang natanggap na sagot mula sa AI."
+        }
+      ]);
+
+    } catch (error) {
+      setChatMessages(current => [
+        ...current,
+        {
+          role: "assistant",
+          text: error.message || "May nangyaring error. Subukan muli."
+        }
+      ]);
+    } finally {
+      setChatBusy(false);
+    }
   }
 
   const navItems = [
@@ -99,7 +169,11 @@ export default function App() {
   ];
 
   if (session) {
-    const display = session.user.user_metadata?.display_name || session.user.email?.split("@")[0] || "Member";
+    const display =
+      session.user.user_metadata?.display_name ||
+      session.user.email?.split("@")[0] ||
+      "Member";
+
     return (
       <div className="member-app">
         <aside className={`member-sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
@@ -107,32 +181,62 @@ export default function App() {
             <span className="brand-mark"><Layers3 size={22}/></span>
             <span><b>GERSA</b><small>INTERNET SPACE</small></span>
           </a>
+
           <div className="sidebar-label">WORKSPACE</div>
+
           <nav className="sidebar-nav">
             {navItems.map(({ id, label, icon: Icon }) => (
-              <button key={id} className={activeSection === id ? "sidebar-link active" : "sidebar-link"}
-                onClick={() => { setActiveSection(id); setMobileMenu(false); }}>
+              <button
+                key={id}
+                className={activeSection === id ? "sidebar-link active" : "sidebar-link"}
+                onClick={() => {
+                  setActiveSection(id);
+                  setMobileMenu(false);
+                }}
+              >
                 <Icon size={18}/><span>{label}</span>
               </button>
             ))}
           </nav>
+
           <div className="sidebar-bottom">
             <div className="member-mini-profile">
               <div className="avatar">{display.slice(0, 1).toUpperCase()}</div>
               <div><b>{display}</b><small>GERSA Member</small></div>
             </div>
-            <button className="sidebar-link signout-link" onClick={signOut}><LogOut size={18}/> Sign out</button>
+
+            <button className="sidebar-link signout-link" onClick={signOut}>
+              <LogOut size={18}/> Sign out
+            </button>
           </div>
         </aside>
 
-        {mobileMenu && <button className="sidebar-scrim" aria-label="Close menu" onClick={() => setMobileMenu(false)}/>}
+        {mobileMenu && (
+          <button
+            className="sidebar-scrim"
+            aria-label="Close menu"
+            onClick={() => setMobileMenu(false)}
+          />
+        )}
 
         <div className="member-main" id="member-home">
           <header className="member-topbar">
-            <button className="mobile-toggle member-menu-toggle" onClick={() => setMobileMenu(true)} aria-label="Open menu"><Menu/></button>
-            <div className="member-breadcrumb">GERSA <span>/</span> {navItems.find(item => item.id === activeSection)?.label}</div>
+            <button
+              className="mobile-toggle member-menu-toggle"
+              onClick={() => setMobileMenu(true)}
+              aria-label="Open menu"
+            >
+              <Menu/>
+            </button>
+
+            <div className="member-breadcrumb">
+              GERSA <span>/</span> {navItems.find(item => item.id === activeSection)?.label}
+            </div>
+
             <div className="topbar-actions">
-              <button className="icon-button" aria-label="Notifications"><Bell size={18}/></button>
+              <button className="icon-button" aria-label="Notifications">
+                <Bell size={18}/>
+              </button>
               <div className="topbar-avatar">{display.slice(0, 1).toUpperCase()}</div>
             </div>
           </header>
@@ -140,52 +244,200 @@ export default function App() {
           <main className="member-content">
             {activeSection === "overview" && <>
               <div className="welcome-heading">
-                <div><div className="section-kicker">YOUR DIGITAL WORKSPACE</div><h1>Welcome to GERSA, {display}.</h1><p>Everything you need, connected in one space.</p></div>
+                <div>
+                  <div className="section-kicker">YOUR DIGITAL WORKSPACE</div>
+                  <h1>Welcome to GERSA, {display}.</h1>
+                  <p>Everything you need, connected in one space.</p>
+                </div>
                 <div className="welcome-mark"><Sparkles size={25}/></div>
               </div>
+
               <div className="quick-actions">
-                <button className="workspace-card" onClick={() => setActiveSection("ai")}><span className="workspace-icon"><Sparkles/></span><b>AI Studio</b><small>Explore AI tools</small><ArrowRight className="card-arrow" size={17}/></button>
-                <button className="workspace-card" onClick={() => setActiveSection("files")}><span className="workspace-icon"><Cloud/></span><b>My Files</b><small>Your personal file space</small><ArrowRight className="card-arrow" size={17}/></button>
-                <button className="workspace-card" onClick={() => setActiveSection("projects")}><span className="workspace-icon"><Layers3/></span><b>My Projects</b><small>Organize your work</small><ArrowRight className="card-arrow" size={17}/></button>
-                <button className="workspace-card" onClick={() => setActiveSection("security")}><span className="workspace-icon"><ShieldCheck/></span><b>Security Center</b><small>Account protection</small><ArrowRight className="card-arrow" size={17}/></button>
+                <button className="workspace-card" onClick={() => setActiveSection("ai")}>
+                  <span className="workspace-icon"><Sparkles/></span>
+                  <b>AI Studio</b><small>Explore AI tools</small>
+                  <ArrowRight className="card-arrow" size={17}/>
+                </button>
+
+                <button className="workspace-card" onClick={() => setActiveSection("files")}>
+                  <span className="workspace-icon"><Cloud/></span>
+                  <b>My Files</b><small>Your personal file space</small>
+                  <ArrowRight className="card-arrow" size={17}/>
+                </button>
+
+                <button className="workspace-card" onClick={() => setActiveSection("projects")}>
+                  <span className="workspace-icon"><Layers3/></span>
+                  <b>My Projects</b><small>Organize your work</small>
+                  <ArrowRight className="card-arrow" size={17}/>
+                </button>
+
+                <button className="workspace-card" onClick={() => setActiveSection("security")}>
+                  <span className="workspace-icon"><ShieldCheck/></span>
+                  <b>Security Center</b><small>Account protection</small>
+                  <ArrowRight className="card-arrow" size={17}/>
+                </button>
               </div>
+
               <section className="welcome-note panel">
                 <div className="welcome-note-icon"><Cpu size={21}/></div>
-                <div><b>Your workspace is ready to grow</b><p>New GERSA tools and services will appear here as they become available.</p></div>
+                <div>
+                  <b>Your workspace is ready to grow</b>
+                  <p>New GERSA tools and services will appear here as they become available.</p>
+                </div>
               </section>
             </>}
 
-            {activeSection === "ai" && <section className="module-placeholder panel"><Sparkles/><div className="section-kicker">GERSA AI STUDIO</div><h1>Your AI workspace</h1><p>AI tools will be connected here in a future development phase.</p><span className="coming-soon">In development</span></section>}
-            {activeSection === "files" && <section className="module-placeholder panel"><FolderOpen/><div className="section-kicker">PERSONAL STORAGE</div><h1>My Files</h1><p>Your private Media Library will be built here. File uploads are not enabled yet.</p><span className="coming-soon">Coming in a future phase</span></section>}
-            {activeSection === "projects" && <section className="module-placeholder panel"><Layers3/><div className="section-kicker">YOUR WORK</div><h1>My Projects</h1><p>Create and organize your GERSA projects here when the project module is ready.</p><span className="coming-soon">Coming in a future phase</span></section>}
-            {activeSection === "security" && <section className="module-placeholder panel"><ShieldCheck/><div className="section-kicker">ACCOUNT PROTECTION</div><h1>Security Center</h1><p>Security tools and account activity controls will be added here.</p><span className="coming-soon">In development</span></section>}
-            {activeSection === "settings" && <section className="module-placeholder panel"><Settings/><div className="section-kicker">PREFERENCES</div><h1>Settings</h1><p>Account and workspace preferences will be available here.</p><span className="coming-soon">Coming in a future phase</span></section>}
+            {activeSection === "ai" && (
+              <section className="module-placeholder panel">
+                <Sparkles/>
+                <div className="section-kicker">GERSA AI STUDIO</div>
+                <h1>Your AI workspace</h1>
+                <p>AI tools will be connected here in a future development phase.</p>
+                <span className="coming-soon">In development</span>
+              </section>
+            )}
+
+            {activeSection === "files" && (
+              <section className="module-placeholder panel">
+                <FolderOpen/>
+                <div className="section-kicker">PERSONAL STORAGE</div>
+                <h1>My Files</h1>
+                <p>Your private Media Library will be built here. File uploads are not enabled yet.</p>
+                <span className="coming-soon">Coming in a future phase</span>
+              </section>
+            )}
+
+            {activeSection === "projects" && (
+              <section className="module-placeholder panel">
+                <Layers3/>
+                <div className="section-kicker">YOUR WORK</div>
+                <h1>My Projects</h1>
+                <p>Create and organize your GERSA projects here when the project module is ready.</p>
+                <span className="coming-soon">Coming in a future phase</span>
+              </section>
+            )}
+
+            {activeSection === "security" && (
+              <section className="module-placeholder panel">
+                <ShieldCheck/>
+                <div className="section-kicker">ACCOUNT PROTECTION</div>
+                <h1>Security Center</h1>
+                <p>Security tools and account activity controls will be added here.</p>
+                <span className="coming-soon">In development</span>
+              </section>
+            )}
+
+            {activeSection === "settings" && (
+              <section className="module-placeholder panel">
+                <Settings/>
+                <div className="section-kicker">PREFERENCES</div>
+                <h1>Settings</h1>
+                <p>Account and workspace preferences will be available here.</p>
+                <span className="coming-soon">Coming in a future phase</span>
+              </section>
+            )}
           </main>
 
           <section className={`ai-chat-dock ${transparentChat ? "chat-transparent" : "chat-solid"} ${chatMinimized ? "chat-is-minimized" : ""}`}>
             {chatMinimized ? (
               <div className="chat-minimized-bar">
-                <div className="chat-title"><Sparkles size={18}/><b>GERSA AI Assistant</b><span className="online-status"><i/>Online</span></div>
-                <button className="chat-control" onClick={() => setChatMinimized(false)} aria-label="Restore chat"><Maximize2 size={17}/></button>
+                <div className="chat-title">
+                  <Sparkles size={18}/>
+                  <b>GERSA AI Assistant</b>
+                  <span className="online-status"><i/>Online</span>
+                </div>
+
+                <button
+                  className="chat-control"
+                  onClick={() => setChatMinimized(false)}
+                  aria-label="Restore chat"
+                >
+                  <Maximize2 size={17}/>
+                </button>
               </div>
             ) : <>
               <div className="chat-header">
-                <div className="chat-title"><Sparkles size={18}/><b>GERSA AI Assistant</b><span className="online-status"><i/>Online</span></div>
+                <div className="chat-title">
+                  <Sparkles size={18}/>
+                  <b>GERSA AI Assistant</b>
+                  <span className="online-status"><i/>Online</span>
+                </div>
+
                 <div className="chat-header-controls">
                   <span className="transparent-label">Transparent</span>
-                  <button className={`toggle-switch ${transparentChat ? "is-on" : ""}`} onClick={() => setTransparentChat(value => !value)} aria-label={`Transparent ${transparentChat ? "on" : "off"}`} aria-pressed={transparentChat}><span/></button>
+
+                  <button
+                    className={`toggle-switch ${transparentChat ? "is-on" : ""}`}
+                    onClick={() => setTransparentChat(value => !value)}
+                    aria-label={`Transparent ${transparentChat ? "on" : "off"}`}
+                    aria-pressed={transparentChat}
+                  >
+                    <span/>
+                  </button>
+
                   <span className="toggle-state">{transparentChat ? "ON" : "OFF"}</span>
-                  <button className="chat-control" onClick={() => setChatMinimized(true)} aria-label="Minimize chat"><Minimize2 size={17}/></button>
+
+                  <button
+                    className="chat-control"
+                    onClick={() => setChatMinimized(true)}
+                    aria-label="Minimize chat"
+                  >
+                    <Minimize2 size={17}/>
+                  </button>
                 </div>
               </div>
+
               <div className="chat-body">
-                {chatMessages.length === 0 ? <div className="chat-welcome"><p>Hello, {display}! What would you like to ask or create today?</p><div className="chat-suggestions"><button onClick={() => setChatInput("Help me plan a project")}>Plan a project</button><button onClick={() => setChatInput("Help me write something")}>Write something</button><button onClick={() => setChatInput("Explain how GERSA works")}>Ask a question</button></div></div> :
-                  <div className="chat-message-list">{chatMessages.map((message, index) => <div key={index} className={`chat-message ${message.role}`}>{message.text}</div>)}</div>}
+                {chatMessages.length === 0 ? (
+                  <div className="chat-welcome">
+                    <p>Hello, {display}! What would you like to ask or create today?</p>
+                    <div className="chat-suggestions">
+                      <button onClick={() => setChatInput("Help me plan a project")}>Plan a project</button>
+                      <button onClick={() => setChatInput("Help me write something")}>Write something</button>
+                      <button onClick={() => setChatInput("Explain how GERSA works")}>Ask a question</button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="chat-message-list">
+                    {chatMessages.map((message, index) => (
+                      <div key={index} className={`chat-message ${message.role}`}>
+                        {message.text}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {chatBusy && (
+                  <div className="chat-message assistant">GERSA AI is thinking...</div>
+                )}
               </div>
+
               <form className="chat-composer" onSubmit={sendChat}>
-                <input value={chatInput} onChange={event => setChatInput(event.target.value)} placeholder="Ask GERSA AI or tell it what to create..." aria-label="Message GERSA AI"/>
-                <button type="button" className="chat-attach" aria-label="Attach file" title="File attachment will be added later"><Paperclip size={18}/></button>
-                <button type="submit" className="chat-send" aria-label="Send message" disabled={!chatInput.trim()}><Send size={17}/></button>
+                <input
+                  value={chatInput}
+                  onChange={event => setChatInput(event.target.value)}
+                  placeholder={chatBusy ? "GERSA AI is thinking..." : "Ask GERSA AI or tell it what to create..."}
+                  aria-label="Message GERSA AI"
+                  disabled={chatBusy}
+                />
+
+                <button
+                  type="button"
+                  className="chat-attach"
+                  aria-label="Attach file"
+                  title="File attachment will be added later"
+                >
+                  <Paperclip size={18}/>
+                </button>
+
+                <button
+                  type="submit"
+                  className="chat-send"
+                  aria-label="Send message"
+                  disabled={!chatInput.trim() || chatBusy}
+                >
+                  <Send size={17}/>
+                </button>
               </form>
             </>}
           </section>
@@ -196,56 +448,214 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <div className="ambient ambient-one"/><div className="ambient ambient-two"/>
+      <div className="ambient ambient-one"/>
+      <div className="ambient ambient-two"/>
+
       <header className="topbar">
-        <a className="brand" href="#home" aria-label="GERSA home"><span className="brand-mark"><Layers3 size={22}/></span><span><b>GERSA</b><small>INTERNET SPACE</small></span></a>
-        <button className="mobile-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Toggle menu">{mobileMenu ? <X/> : <Menu/>}</button>
+        <a className="brand" href="#home" aria-label="GERSA home">
+          <span className="brand-mark"><Layers3 size={22}/></span>
+          <span><b>GERSA</b><small>INTERNET SPACE</small></span>
+        </a>
+
+        <button
+          className="mobile-toggle"
+          onClick={() => setMobileMenu(!mobileMenu)}
+          aria-label="Toggle menu"
+        >
+          {mobileMenu ? <X/> : <Menu/>}
+        </button>
+
         <nav className={mobileMenu ? "nav nav-open" : "nav"}>
           <a href="#features" onClick={() => setMobileMenu(false)}>Features</a>
           <a href="#vision" onClick={() => setMobileMenu(false)}>Our vision</a>
-          <button className="nav-link" onClick={() => openAuth("login")}><LogIn size={15}/> Log in</button>
-          <button className="button button-small" onClick={() => openAuth("register")}>Create account <ArrowRight size={15}/></button>
+          <button className="nav-link" onClick={() => openAuth("login")}>
+            <LogIn size={15}/> Log in
+          </button>
+          <button className="button button-small" onClick={() => openAuth("register")}>
+            Create account <ArrowRight size={15}/>
+          </button>
         </nav>
       </header>
+
       <main id="home">
         <section className="hero">
           <div className="hero-copy">
             <div className="eyebrow"><span className="live-dot"/> GLOBAL DIGITAL WORKSPACE</div>
             <h1>Your world.<br/><span>Connected in one space.</span></h1>
-            <p className="hero-text">Welcome to GERSA Internet Space — a platform being built to bring your files, projects, tools and future AI workspace together through the internet.</p>
-            <div className="hero-actions"><button className="button" onClick={() => openAuth("register")}>Get started free <ArrowRight size={17}/></button><a className="button button-ghost" href="#features">Explore platform</a></div>
-            <div className="trust-line"><ShieldCheck size={16}/> Built with privacy and secure access in mind</div>
+            <p className="hero-text">
+              Welcome to GERSA Internet Space — a platform being built to bring your files, projects, tools and future AI workspace together through the internet.
+            </p>
+            <div className="hero-actions">
+              <button className="button" onClick={() => openAuth("register")}>
+                Get started free <ArrowRight size={17}/>
+              </button>
+              <a className="button button-ghost" href="#features">Explore platform</a>
+            </div>
+            <div className="trust-line">
+              <ShieldCheck size={16}/> Built with privacy and secure access in mind
+            </div>
           </div>
+
           <div className="hero-visual" aria-label="Abstract global network illustration">
-            <div className="orbit orbit-a"/><div className="orbit orbit-b"/><div className="orbit orbit-c"/>
-            <div className="planet"><div className="planet-grid"/><Cloud size={108} strokeWidth={0.75}/></div>
+            <div className="orbit orbit-a"/>
+            <div className="orbit orbit-b"/>
+            <div className="orbit orbit-c"/>
+            <div className="planet">
+              <div className="planet-grid"/>
+              <Cloud size={108} strokeWidth={0.75}/>
+            </div>
             <div className="float-card card-top"><Cloud size={17}/><span>Cloud workspace</span><i/></div>
             <div className="float-card card-bottom"><ShieldCheck size={17}/><span>Secure access</span><i/></div>
           </div>
         </section>
-        <section className="stats-strip"><div><strong>GLOBAL</strong><span>Public web access</span></div><div><strong>ONE SPACE</strong><span>Connected experience</span></div><div><strong>BUILDING NOW</strong><span>Website first, AI next</span></div></section>
-        <section className="features section" id="features"><div className="section-kicker">THE FOUNDATION</div><h2>Everything starts with <span>one space.</span></h2><p className="section-intro">GERSA is being developed in stages. The first release establishes the public website and secure member access.</p><div className="feature-grid">
-          <article className="feature-card"><div className="feature-icon"><Cloud/></div><h3>Global access</h3><p>A public website designed to be reachable around the world through a browser.</p></article>
-          <article className="feature-card"><div className="feature-icon"><ShieldCheck/></div><h3>Member accounts</h3><p>Registration and login with individual user sessions and protected account areas.</p></article>
-          <article className="feature-card"><div className="feature-icon"><FolderOpen/></div><h3>Cloud storage</h3><p>A future file workspace for organizing personal files and project assets.</p></article>
-          <article className="feature-card"><div className="feature-icon"><Cpu/></div><h3>AI integration</h3><p>A later phase will connect AI services and remote compute workers.</p></article>
-        </div></section>
-        <section className="vision panel" id="vision"><div><div className="section-kicker">THE GERSA VISION</div><h2>Start small.<br/><span>Build for the world.</span></h2></div><p>We begin with a free, lightweight website. As the platform grows, GERSA can add secure storage, project tools and AI services — within available free-tier limits and future infrastructure capacity.</p></section>
-        <footer><a className="brand footer-brand" href="#home"><span className="brand-mark"><Layers3 size={19}/></span><span><b>GERSA</b><small>INTERNET SPACE</small></span></a><span>© {new Date().getFullYear()} GERSA Internet Space. In development.</span></footer>
+
+        <section className="stats-strip">
+          <div><strong>GLOBAL</strong><span>Public web access</span></div>
+          <div><strong>ONE SPACE</strong><span>Connected experience</span></div>
+          <div><strong>BUILDING NOW</strong><span>Website first, AI next</span></div>
+        </section>
+
+        <section className="features section" id="features">
+          <div className="section-kicker">THE FOUNDATION</div>
+          <h2>Everything starts with <span>one space.</span></h2>
+          <p className="section-intro">
+            GERSA is being developed in stages. The first release establishes the public website and secure member access.
+          </p>
+
+          <div className="feature-grid">
+            <article className="feature-card">
+              <div className="feature-icon"><Cloud/></div>
+              <h3>Global access</h3>
+              <p>A public website designed to be reachable around the world through a browser.</p>
+            </article>
+
+            <article className="feature-card">
+              <div className="feature-icon"><ShieldCheck/></div>
+              <h3>Member accounts</h3>
+              <p>Registration and login with individual user sessions and protected account areas.</p>
+            </article>
+
+            <article className="feature-card">
+              <div className="feature-icon"><FolderOpen/></div>
+              <h3>Cloud storage</h3>
+              <p>A future file workspace for organizing personal files and project assets.</p>
+            </article>
+
+            <article className="feature-card">
+              <div className="feature-icon"><Cpu/></div>
+              <h3>AI integration</h3>
+              <p>A later phase will connect AI services and remote compute workers.</p>
+            </article>
+          </div>
+        </section>
+
+        <section className="vision panel" id="vision">
+          <div>
+            <div className="section-kicker">THE GERSA VISION</div>
+            <h2>Start small.<br/><span>Build for the world.</span></h2>
+          </div>
+          <p>
+            We begin with a free, lightweight website. As the platform grows, GERSA can add secure storage, project tools and AI services — within available free-tier limits and future infrastructure capacity.
+          </p>
+        </section>
+
+        <footer>
+          <a className="brand footer-brand" href="#home">
+            <span className="brand-mark"><Layers3 size={19}/></span>
+            <span><b>GERSA</b><small>INTERNET SPACE</small></span>
+          </a>
+          <span>© {new Date().getFullYear()} GERSA Internet Space. In development.</span>
+        </footer>
       </main>
-      {authOpen && <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setAuthOpen(false)}><div className="auth-modal">
-        <button className="modal-close" onClick={() => setAuthOpen(false)} aria-label="Close"><X/></button>
-        <div className="section-kicker">GERSA MEMBER ACCESS</div><h2>{mode === "register" ? "Create your account" : "Welcome back"}</h2><p>{mode === "register" ? "Join the GERSA Internet Space community." : "Log in to open your workspace."}</p>
-        {!isSupabaseConfigured && <div className="notice notice-warn">Demo setup: connect Supabase before registration and login can work.</div>}
-        <form onSubmit={submitAuth}>
-          {mode === "register" && <label>Display name<input value={displayName} onChange={event => setDisplayName(event.target.value)} placeholder="Your name" required maxLength={60}/></label>}
-          <label>Email address<input type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" required autoComplete="email"/></label>
-          <label>Password<input type="password" value={password} onChange={event => setPassword(event.target.value)} placeholder="At least 8 characters" required minLength={8} autoComplete={mode === "register" ? "new-password" : "current-password"}/></label>
-          {notice && <div className="notice">{notice}</div>}
-          <button className="button auth-submit" disabled={busy}>{busy ? "Please wait…" : mode === "register" ? <><UserPlus size={17}/> Create account</> : <><LogIn size={17}/> Log in</>}</button>
-        </form>
-        <div className="auth-switch">{mode === "register" ? "Already a member?" : "New to GERSA?"} <button onClick={() => {setMode(mode === "register" ? "login" : "register");setNotice("");}}>{mode === "register" ? "Log in" : "Create an account"}</button></div>
-      </div></div>}
+
+      {authOpen && (
+        <div
+          className="modal-backdrop"
+          onMouseDown={event => event.target === event.currentTarget && setAuthOpen(false)}
+        >
+          <div className="auth-modal">
+            <button className="modal-close" onClick={() => setAuthOpen(false)} aria-label="Close">
+              <X/>
+            </button>
+
+            <div className="section-kicker">GERSA MEMBER ACCESS</div>
+            <h2>{mode === "register" ? "Create your account" : "Welcome back"}</h2>
+            <p>
+              {mode === "register"
+                ? "Join the GERSA Internet Space community."
+                : "Log in to open your workspace."}
+            </p>
+
+            {!isSupabaseConfigured && (
+              <div className="notice notice-warn">
+                Demo setup: connect Supabase before registration and login can work.
+              </div>
+            )}
+
+            <form onSubmit={submitAuth}>
+              {mode === "register" && (
+                <label>
+                  Display name
+                  <input
+                    value={displayName}
+                    onChange={event => setDisplayName(event.target.value)}
+                    placeholder="Your name"
+                    required
+                    maxLength={60}
+                  />
+                </label>
+              )}
+
+              <label>
+                Email address
+                <input
+                  type="email"
+                  value={email}
+                  onChange={event => setEmail(event.target.value)}
+                  placeholder="you@example.com"
+                  required
+                  autoComplete="email"
+                />
+              </label>
+
+              <label>
+                Password
+                <input
+                  type="password"
+                  value={password}
+                  onChange={event => setPassword(event.target.value)}
+                  placeholder="At least 8 characters"
+                  required
+                  minLength={8}
+                  autoComplete={mode === "register" ? "new-password" : "current-password"}
+                />
+              </label>
+
+              {notice && <div className="notice">{notice}</div>}
+
+              <button className="button auth-submit" disabled={busy}>
+                {busy
+                  ? "Please wait…"
+                  : mode === "register"
+                    ? <><UserPlus size={17}/> Create account</>
+                    : <><LogIn size={17}/> Log in</>}
+              </button>
+            </form>
+
+            <div className="auth-switch">
+              {mode === "register" ? "Already a member?" : "New to GERSA?"}
+              <button
+                onClick={() => {
+                  setMode(mode === "register" ? "login" : "register");
+                  setNotice("");
+                }}
+              >
+                {mode === "register" ? "Log in" : "Create an account"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
