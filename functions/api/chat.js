@@ -7,7 +7,7 @@ export async function onRequestPost({ request, env }) {
       !env.SUPABASE_ANON_KEY
     ) {
       return Response.json(
-        { error: "GERSA AI is not configured yet." },
+        { error: "GERSA AI configuration is incomplete." },
         { status: 503 }
       );
     }
@@ -29,7 +29,6 @@ export async function onRequestPost({ request, env }) {
     const authResponse = await fetch(
       `${supabaseUrl}/auth/v1/user`,
       {
-        method: "GET",
         headers: {
           apikey: env.SUPABASE_ANON_KEY,
           Authorization: `Bearer ${token}`
@@ -90,8 +89,12 @@ export async function onRequestPost({ request, env }) {
     const data = await response.json();
 
     if (!response.ok) {
+      const errorCode = data?.error?.status || "UNKNOWN";
+
       return Response.json(
-        { error: "GERSA AI could not process your request." },
+        {
+          error: `Gemini API error: HTTP ${response.status} (${errorCode}).`
+        },
         { status: 502 }
       );
     }
@@ -105,7 +108,7 @@ export async function onRequestPost({ request, env }) {
 
   } catch {
     return Response.json(
-      { error: "Something went wrong. Please try again." },
+      { error: "GERSA AI encountered a server error." },
       { status: 500 }
     );
   }
