@@ -29,6 +29,7 @@ export async function onRequestPost({ request, env }) {
     const authResponse = await fetch(
       `${supabaseUrl}/auth/v1/user`,
       {
+        method: "GET",
         headers: {
           apikey: env.SUPABASE_ANON_KEY,
           Authorization: `Bearer ${token}`
@@ -108,7 +109,7 @@ export async function onRequestPost({ request, env }) {
 
   } catch {
     return Response.json(
-      { error: "GERSA AI encountered a server error." },
+      { error: "Something went wrong. Please try again." },
       { status: 500 }
     );
   }
