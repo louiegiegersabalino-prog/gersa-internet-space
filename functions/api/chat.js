@@ -1,18 +1,25 @@
 
+import { runEngine } from "../_lib/engines/index.js";
+
+const ALLOWED_PROVIDERS = [
+  "gemini",
+  "openai",
+  "anthropic",
+  "claude",
+  "groq"
+];
 
 export async function onRequestPost({ request, env }) {
   try {
-    if (
-      !env.GEMINI_API_KEY ||
-      !env.SUPABASE_URL ||
-      !env.SUPABASE_ANON_KEY
-    ) {
+    // Check Supabase configuration
+    if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
       return Response.json(
         { error: "GERSA AI configuration is incomplete." },
         { status: 503 }
       );
     }
 
+    // Verify member session
     const authHeader = request.headers.get("Authorization") || "";
     const token = authHeader.startsWith("Bearer ")
       ? authHeader.slice(7).trim()
@@ -45,6 +52,7 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
+    // Read request body
     let body;
 
     try {
@@ -56,7 +64,15 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    const message = body?.message;
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return Response.json(
+        { error: "Invalid request data." },
+        { status: 400 }
+      );
+    }
+
+    // Validate message
+    const message = body.message;
 
     if (
       typeof message !== "string" ||
@@ -69,55 +85,55 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/interactions",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": env.GEMINI_API_KEY
-        },
-        body: JSON.stringify({
-          model: "gemini-3.8-flash",
-          input: message.trim()
-        })
+    // Select AI provider
+    let provider;
+
+    if (
+      body.provider === undefined ||
+      body.provider === null ||
+      body.provider === ""
+    ) {
+      provider = (env.DEFAULT_AI_PROVIDER || "gemini")
+        .toLowerCase()
+        .trim();
+    } else {
+      if (typeof body.provider !== "string") {
+        return Response.json(
+          { error: "Invalid AI provider." },
+          { status: 400 }
+        );
       }
-    );
 
-    const data = await response.json();
+      provider = body.provider.toLowerCase().trim();
+    }
 
-    if (!response.ok) {
-      const errorCode = data?.error?.status || "UNKNOWN";
-
+    if (!ALLOWED_PROVIDERS.includes(provider)) {
       return Response.json(
-        {
-          error: `Gemini API error: HTTP ${response.status} (${errorCode}).`
-        },
-        { status: 502 }
+        { error: "This AI provider is not supported." },
+        { status: 400 }
       );
     }
 
-    const answer = (data.steps || [])
-      .filter(step => step.type === "model_output")
-      .flatMap(step => step.content || [])
-      .filter(item => item.type === "text")
-      .map(item => item.text || "")
-      .join("")
-      .trim();
+    // Run selected AI engine
+    const reply = await runEngine({
+      provider,
+      message: message.trim(),
+      env
+    });
 
-    if (!answer) {
-      return Response.json(
-        { error: "Gemini returned no text response." },
-        { status: 502 }
-      );
-    }
+    return Response.json({
+      reply,
+      provider
+    });
 
-    return Response.json({ reply: answer });
+  } catch (err) {
+    console.error("[GERSA AI ERROR]", err);
 
-  } catch {
     return Response.json(
-      { error: "Something went wrong. Please try again." },
-      { status: 500 }
+      {
+        error: "GERSA AI is temporarily unavailable. Please try again."
+      },
+      { status: 502 }
     );
   }
 }
