@@ -69,7 +69,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "https://generativelanguage.googleapis.com/v1beta/interactions",
       {
         method: "POST",
         headers: {
@@ -77,12 +77,8 @@ export async function onRequestPost({ request, env }) {
           "x-goog-api-key": env.GEMINI_API_KEY
         },
         body: JSON.stringify({
-          contents: [
-            {
-              role: "user",
-              parts: [{ text: message.trim() }]
-            }
-          ]
+          model: "gemini-3.8-flash",
+          input: message.trim()
         })
       }
     );
@@ -100,10 +96,20 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    const answer =
-      data.candidates?.[0]?.content?.parts
-        ?.map(part => part.text || "")
-        .join("") || "No response received.";
+    const answer = (data.steps || [])
+      .filter(step => step.type === "model_output")
+      .flatMap(step => step.content || [])
+      .filter(item => item.type === "text")
+      .map(item => item.text || "")
+      .join("")
+      .trim();
+
+    if (!answer) {
+      return Response.json(
+        { error: "Gemini returned no text response." },
+        { status: 502 }
+      );
+    }
 
     return Response.json({ reply: answer });
 
