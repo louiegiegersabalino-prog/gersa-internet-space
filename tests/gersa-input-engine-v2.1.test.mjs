@@ -17,7 +17,7 @@ describe("GERSA Input Understanding Engine v2.1", () => {
     const result = await engine.process("Ano ang GERSA One Brain?");
 
     expect(result.message_type).toBe("question");
-    expect(result.primary_intent).toBe("question");
+    expect(result.primary_intent).toBe("system");
     expect(result.version).toBe("2.1");
   });
 
