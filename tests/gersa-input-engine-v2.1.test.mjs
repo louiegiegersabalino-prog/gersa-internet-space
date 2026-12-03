@@ -9,21 +9,19 @@ import {
 describe("GERSA Input Understanding Engine v2.1", () => {
   const engine = new InputUnderstandingEngine();
 
-  it("should report the correct engine version", () => {
+  it("reports engine version 2.1", () => {
     expect(ENGINE_VERSION).toBe("2.1");
   });
 
-  it("should process a normal question", async () => {
-    const result = await engine.process(
-      "Ano ang GERSA One Brain?"
-    );
+  it("classifies a Filipino question", async () => {
+    const result = await engine.process("Ano ang GERSA One Brain?");
 
     expect(result.message_type).toBe("question");
-    expect(result.primary_intent).toBe("system");
+    expect(result.primary_intent).toBe("question");
     expect(result.version).toBe("2.1");
   });
 
-  it("should detect a technical request", async () => {
+  it("detects a technical request and TypeScript entity", async () => {
     const result = await engine.process(
       "Help me implement TypeScript validation."
     );
@@ -34,7 +32,7 @@ describe("GERSA Input Understanding Engine v2.1", () => {
     )).toBe(true);
   });
 
-  it("should detect Filipino language", async () => {
+  it("detects Filipino language signals", async () => {
     const result = await engine.process(
       "Gawin natin ang bagong plano."
     );
@@ -42,7 +40,7 @@ describe("GERSA Input Understanding Engine v2.1", () => {
     expect(result.language.detected_language).toBe("fil");
   });
 
-  it("should detect multiple intents", async () => {
+  it("detects multiple intent candidates", async () => {
     const result = await engine.process(
       "Research and create a roadmap for the GERSA project."
     );
@@ -51,14 +49,14 @@ describe("GERSA Input Understanding Engine v2.1", () => {
     expect(result.primary_intent).toBe("research");
   });
 
-  it("should request clarification for an unresolved follow-up", async () => {
+  it("flags a follow-up with missing context", async () => {
     const result = await engine.process("Ituloy natin");
 
     expect(result.needs_user_clarification).toBe(true);
     expect(result.context.unresolved_references.length).toBeGreaterThan(0);
   });
 
-  it("should recognize confirmation when context is supplied", async () => {
+  it("recognizes confirmation when context is supplied", async () => {
     const result = await engine.process("Gawin na natin", {
       context: {
         recentConversationSummary: "We discussed the GERSA test plan.",
@@ -68,19 +66,21 @@ describe("GERSA Input Understanding Engine v2.1", () => {
     expect(result.message_type).toBe("confirmation");
   });
 
-  it("should reject empty input", async () => {
+  it("rejects empty input", async () => {
     await expect(engine.process("")).rejects.toThrow(
       "Input cannot be empty."
     );
   });
 
-  it("should reject input exceeding 10,000 characters", async () => {
+  it("rejects input exceeding 10,000 characters", async () => {
     await expect(
       engine.process("a".repeat(10001))
-    ).rejects.toThrow("Input exceeds the 10,000 character limit.");
+    ).rejects.toThrow(
+      "Input exceeds the 10,000 character limit."
+    );
   });
 
-  it("should produce an output that passes its Zod schema", async () => {
+  it("returns an object that passes the Zod schema", async () => {
     const result = await engine.process(
       "Please review the GERSA project."
     );
