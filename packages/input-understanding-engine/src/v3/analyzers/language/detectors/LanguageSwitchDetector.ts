@@ -31,7 +31,7 @@ export interface LanguageSwitchDetectionResult {
 const FILIPINO_WORDS = new Set([
   "ako", "ikaw", "siya", "kami", "tayo", "kayo", "sila",
   "ko", "mo", "niya", "namin", "natin", "ninyo", "nila",
-  "ang", "ng", "mga", "sa", "kay", "kina",
+  "ang", "ng", "mga", "sa", "kay", "kina", "at",
   "pero", "kasi", "dahil", "kung", "kapag",
   "hindi", "di", "wala", "may", "meron",
   "ito", "iyan", "iyon", "dito", "diyan", "doon",
