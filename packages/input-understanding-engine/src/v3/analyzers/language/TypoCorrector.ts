@@ -39,19 +39,16 @@ const TYPO_RULES = new Map<string, TypoRule>([
   // Common Filipino typing errors
   ["kmuasta", { suggested: "kumusta", language: "filipino" }],
   ["kamusta", { suggested: "kumusta", language: "filipino" }],
-  ["kumusta", { suggested: "kumusta", language: "filipino" }],
   ["salamt", { suggested: "salamat", language: "filipino" }],
   ["slamat", { suggested: "salamat", language: "filipino" }],
   ["hndi", { suggested: "hindi", language: "filipino" }],
   ["hnd", { suggested: "hindi", language: "filipino" }],
   ["akoe", { suggested: "ako", language: "filipino" }],
-  ["kailangan", { suggested: "kailangan", language: "filipino" }],
   ["kailngan", { suggested: "kailangan", language: "filipino" }],
   ["pki", { suggested: "paki", language: "filipino" }],
   ["tulngan", { suggested: "tulungan", language: "filipino" }],
   ["tulongn", { suggested: "tulungan", language: "filipino" }],
   ["ngyon", { suggested: "ngayon", language: "filipino" }],
-  ["bukas", { suggested: "bukas", language: "filipino" }],
   ["sge", { suggested: "sige", language: "filipino" }],
   ["ge", { suggested: "sige", language: "filipino" }],
 
@@ -116,13 +113,15 @@ export function correctTypos(
 
   const corrections: TypoCorrection[] = [];
 
-  const correctedInput = input.replace(
+  const normalizedInput = input.normalize("NFC");
+
+  const correctedInput = normalizedInput.replace(
     /\p{L}+/gu,
     (original, offset: number) => {
       const normalizedWord = original.toLowerCase();
       const rule = TYPO_RULES.get(normalizedWord);
 
-      if (!rule || rule.suggested === normalizedWord) {
+      if (!rule) {
         return original;
       }
 
@@ -145,7 +144,7 @@ export function correctTypos(
 
   return {
     original_input: input,
-    normalized_input: input.normalize("NFC"),
+    normalized_input: normalizedInput,
     corrected_input: correctedInput,
     has_corrections: corrections.length > 0,
     correction_count: corrections.length,
