@@ -102,7 +102,6 @@ function preserveCase(
 function detectTypoLanguage(word: string): TypoLanguage {
   return TYPO_RULES.get(word)?.language ?? "unknown";
 }
-
 export function correctTypos(
   input: string
 ): TypoCorrectionResult {
