@@ -112,7 +112,6 @@ export function correctTypos(
   }
 
   const corrections: TypoCorrection[] = [];
-
   const normalizedInput = input.normalize("NFC");
 
   const correctedInput = normalizedInput.replace(
