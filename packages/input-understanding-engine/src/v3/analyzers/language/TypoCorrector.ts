@@ -1,5 +1,4 @@
 
-/**
  * GERSA Input Understanding Engine v3
  * Typo Corrector
  *
