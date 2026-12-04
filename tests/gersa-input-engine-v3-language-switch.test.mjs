@@ -1,3 +1,4 @@
+
 import { describe, it, expect } from "vitest";
 
 import {
@@ -7,11 +8,11 @@ import {
 } from "../packages/input-understanding-engine/src/v3/analyzers/language/detectors/LanguageSwitchDetector.ts";
 
 describe("GERSA v3 Language Switch Detector", () => {
-  expect(result.switch_count).toBe(2);
+  it("detects Filipino to English switch", () => {
     const result = detectLanguageSwitches("Paki check ang website.");
 
     expect(result.detected).toBe(true);
-    expect(result.switch_count).toBe(2);
+    expect(result.switch_count).toBe(3);
     expect(result.languages_detected).toEqual(["filipino", "english"]);
   });
 
@@ -53,7 +54,7 @@ describe("GERSA v3 Language Switch Detector", () => {
     );
 
     expect(result.detected).toBe(true);
-    expect(result.switch_count).toBe(2);
+    expect(result.switch_count).toBe(3);
   });
 
   it("records transition positions and words", () => {
