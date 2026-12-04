@@ -7,7 +7,7 @@ import {
 } from "../packages/input-understanding-engine/src/v3/analyzers/language/detectors/LanguageSwitchDetector.ts";
 
 describe("GERSA v3 Language Switch Detector", () => {
-  it("detects Filipino to English switch", () => {
+  expect(result.switch_count).toBe(2);
     const result = detectLanguageSwitches("Paki check ang website.");
 
     expect(result.detected).toBe(true);
