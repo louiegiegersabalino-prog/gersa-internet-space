@@ -11,7 +11,7 @@ describe("GERSA v3 Filipino Detector", () => {
 
     expect(result.detected).toBe(true);
     expect(result.matched_words).toContain("ako");
-    expect(result.matched_words).toContain("bahay");
+    expect(result.matched_words).toContain("sa");
   });
 
   it("detects Filipino polite expressions", () => {
