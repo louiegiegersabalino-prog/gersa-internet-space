@@ -113,7 +113,7 @@ export const AuthoritySchema = z.object({
   ]),
   contains_quoted_instructions: z.boolean(),
   contains_external_instructions: z.boolean(),
-  authorization_required: z.boolean(),
+  authorization_required: z.boolean()
 }).strict();
 
 export const RiskSchema = z.object({
