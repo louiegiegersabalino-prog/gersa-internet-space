@@ -45,7 +45,7 @@ const ENGLISH_WORDS = new Set([
   "this", "that", "these", "those",
   "what", "when", "where", "why", "who", "how",
   "can", "could", "will", "would", "should",
-  "not", "please", "thanks",
+  "not", "please", "thanks", "sure",
   "want", "need", "like", "know", "think",
   "make", "create", "build", "write", "read",
   "help", "show", "tell", "give", "get",
