@@ -4,7 +4,8 @@
  * Core Processing Pipeline
  *
  * Coordinates analyzers, enforces resource limits,
- * validates structured output, and standardizes failures.
+ * supports feature controls and cancellation,
+ * tracks reproducibility, and validates final output.
  */
 
 import {
@@ -27,9 +28,9 @@ import {
 
 import {
   createPipelineOptions,
-  throwIfPipelineCancelled,
   validatePipelineOptions,
-  type PipelineOptions
+  type PipelineOptions,
+  type PipelineFeatureOptions
 } from "./PipelineOptions.js";
 
 export interface PipelineInput {
@@ -52,6 +53,9 @@ export type AnalyzerOutput = Partial<
 
 export interface PipelineAnalyzer {
   name: string;
+  version?: string;
+  feature?: keyof PipelineFeatureOptions;
+
   analyze(
     input: string,
     current: InputUnderstanding,
@@ -66,6 +70,7 @@ export interface PipelineExecutionResult {
   metrics: {
     processing_time_ms: number;
     analyzers_executed: number;
+    analyzers_skipped: number;
   };
 }
 
@@ -81,8 +86,8 @@ function createInputHash(input: string): string {
 }
 
 function createInitialResult(
-  input: string,
-  options: PipelineOptions,
+  originalInput: string,
+  normalizedInput: string,
   requestMetadata: ReturnType<typeof createRequestMetadata>,
   processingMetadata: ReturnType<typeof createProcessingMetadata>
 ): InputUnderstanding {
@@ -90,8 +95,8 @@ function createInitialResult(
     schema_version: SCHEMA_VERSION,
     engine_version: ENGINE_VERSION,
 
-    original_input: input,
-    normalized_input: input.trim(),
+    original_input: originalInput,
+    normalized_input: normalizedInput,
 
     message_type: "unknown",
     primary_intent: "unknown",
@@ -199,7 +204,7 @@ function createInitialResult(
       processing: processingMetadata,
       reproducibility: {
         replay_supported: true,
-        input_hash: createInputHash(input),
+        input_hash: createInputHash(originalInput),
         context_version: "1.0.0",
         policy_version: "1.0.0",
         analyzer_versions: {}
@@ -208,7 +213,10 @@ function createInitialResult(
   };
 }
 
-function validateInput(input: PipelineInput): string {
+function validateInput(input: PipelineInput): {
+  original: string;
+  normalized: string;
+} {
   if (!input || typeof input.content !== "string") {
     throw createEngineError({
       code: "INVALID_INPUT",
@@ -218,9 +226,9 @@ function validateInput(input: PipelineInput): string {
     });
   }
 
-  const content = input.content.trim();
+  const normalized = input.content.trim();
 
-  if (!content) {
+  if (!normalized) {
     throw createEngineError({
       code: "EMPTY_INPUT",
       category: "input",
@@ -229,7 +237,171 @@ function validateInput(input: PipelineInput): string {
     });
   }
 
-  return content;
+  return {
+    original: input.content,
+    normalized
+  };
+}
+
+function validateAnalyzers(analyzers: PipelineAnalyzer[]): string[] {
+  const errors: string[] = [];
+  const names = new Set<string>();
+
+  if (!Array.isArray(analyzers) || analyzers.length === 0) {
+    return ["At least one analyzer must be registered."];
+  }
+
+  for (const analyzer of analyzers) {
+    if (
+      !analyzer ||
+      typeof analyzer.name !== "string" ||
+      !analyzer.name.trim() ||
+      typeof analyzer.analyze !== "function"
+    ) {
+      errors.push("Every analyzer must have a name and analyze function.");
+      continue;
+    }
+
+    if (names.has(analyzer.name)) {
+      errors.push(`Duplicate analyzer name: ${analyzer.name}`);
+    }
+
+    names.add(analyzer.name);
+  }
+
+  return errors;
+}
+
+function createAbortError(timedOut: boolean) {
+  if (timedOut) {
+    return createEngineError({
+      code: "TIMEOUT",
+      category: "resource",
+      severity: "error",
+      message: "Pipeline processing time limit exceeded.",
+      retryable: true
+    });
+  }
+
+  return createEngineError({
+    code: "CANCELLED",
+    category: "system",
+    severity: "warning",
+    message: "Pipeline processing was cancelled."
+  });
+}
+
+function throwIfAborted(
+  signal: AbortSignal,
+  timedOut: () => boolean
+): void {
+  if (signal.aborted) {
+    throw createAbortError(timedOut());
+  }
+}
+
+async function executeAnalyzer(
+  analyzer: PipelineAnalyzer,
+  input: string,
+  current: InputUnderstanding,
+  options: PipelineOptions,
+  timedOut: () => boolean
+): Promise<AnalyzerOutput> {
+  const signal = options.signal!;
+
+  throwIfAborted(signal, timedOut);
+
+  let abortHandler: (() => void) | undefined;
+
+  const abortPromise = new Promise<never>((_, reject) => {
+    abortHandler = () => reject(createAbortError(timedOut()));
+    signal.addEventListener("abort", abortHandler, { once: true });
+  });
+
+  try {
+    return await Promise.race([
+      Promise.resolve().then(() =>
+        analyzer.analyze(input, current, options)
+      ),
+      abortPromise
+    ]);
+  } finally {
+    if (abortHandler) {
+      signal.removeEventListener("abort", abortHandler);
+    }
+  }
+}
+
+function mergeSection<T extends object>(
+  current: T,
+  update?: Partial<T>
+): T {
+  if (!update) {
+    return current;
+  }
+
+  return {
+    ...current,
+    ...update
+  };
+}
+
+function mergeAnalyzerOutput(
+  current: InputUnderstanding,
+  output: AnalyzerOutput
+): InputUnderstanding {
+  return {
+    ...current,
+    ...output,
+
+    language: mergeSection(current.language, output.language),
+    negation: mergeSection(current.negation, output.negation),
+    context: mergeSection(current.context, output.context),
+    temporal: mergeSection(current.temporal, output.temporal),
+    confidence: mergeSection(current.confidence, output.confidence),
+    uncertainty: mergeSection(current.uncertainty, output.uncertainty),
+    clarification: mergeSection(current.clarification, output.clarification),
+    authority: mergeSection(current.authority, output.authority),
+    risk: mergeSection(current.risk, output.risk),
+    evidence: mergeSection(current.evidence, output.evidence),
+
+    metadata: current.metadata
+  };
+}
+
+function validateResourceLimits(
+  result: InputUnderstanding,
+  options: PipelineOptions
+): void {
+  if (result.entities.length > options.resources.max_entities) {
+    throw createEngineError({
+      code: "RESOURCE_LIMIT_EXCEEDED",
+      category: "resource",
+      severity: "error",
+      message: "Entity limit exceeded."
+    });
+  }
+
+  if (result.tasks.length > options.resources.max_tasks) {
+    throw createEngineError({
+      code: "RESOURCE_LIMIT_EXCEEDED",
+      category: "resource",
+      severity: "error",
+      message: "Task limit exceeded."
+    });
+  }
+
+  if (
+    result.context.relevant_context_ids.length >
+    options.resources.max_context_references
+  ) {
+    throw createEngineError({
+      code: "RESOURCE_LIMIT_EXCEEDED",
+      category: "resource",
+      severity: "error",
+      message: "Context reference limit exceeded."
+    });
+  }
 }
 
 export async function runInputUnderstandingPipeline(
@@ -240,11 +412,27 @@ export async function runInputUnderstandingPipeline(
   } = {}
 ): Promise<PipelineExecutionResult> {
   const startedAt = Date.now();
+
   let analyzersExecuted = 0;
+  let analyzersSkipped = 0;
+
+  const controller = new AbortController();
+  const externalSignal = overrides.signal;
+
+  let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
+  let timedOut = false;
+
+  const abortFromExternalSignal = () => {
+    controller.abort();
+  };
 
   try {
-    const content = validateInput(input);
-    const options = createPipelineOptions(overrides);
+    const inputValues = validateInput(input);
+
+    const options = createPipelineOptions({
+      ...overrides,
+      signal: controller.signal
+    });
 
     const optionErrors = validatePipelineOptions(options);
 
@@ -260,7 +448,24 @@ export async function runInputUnderstandingPipeline(
       });
     }
 
-    if (content.length > options.resources.max_input_characters) {
+    const analyzerErrors = validateAnalyzers(analyzers);
+
+    if (analyzerErrors.length > 0) {
+      throw createEngineError({
+        code: "ANALYSIS_FAILED",
+        category: "analysis",
+        severity: "error",
+        message: "Analyzer registration is invalid.",
+        details: {
+          reason: analyzerErrors.join(" ")
+        }
+      });
+    }
+
+    if (
+      inputValues.original.length >
+      options.resources.max_input_characters
+    ) {
       throw createEngineError({
         code: "INPUT_TOO_LONG",
         category: "resource",
@@ -269,7 +474,22 @@ export async function runInputUnderstandingPipeline(
       });
     }
 
-    throwIfPipelineCancelled(options);
+    externalSignal?.addEventListener(
+      "abort",
+      abortFromExternalSignal,
+      { once: true }
+    );
+
+    if (externalSignal?.aborted) {
+      controller.abort();
+    }
+
+    throwIfAborted(controller.signal, () => timedOut);
+
+    timeoutHandle = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, options.resources.max_processing_time_ms);
 
     const requestMetadata = createRequestMetadata({
       session_id: input.session_id,
@@ -283,73 +503,84 @@ export async function runInputUnderstandingPipeline(
     });
 
     let result = createInitialResult(
-      content,
-      options,
+      inputValues.original,
+      inputValues.normalized,
       requestMetadata,
       processingMetadata
     );
 
-    for (const analyzer of analyzers) {
-      throwIfPipelineCancelled(options);
+    const analyzerVersions: Record<string, string> = {};
 
-      if (Date.now() - startedAt > options.resources.max_processing_time_ms) {
+    for (const analyzer of analyzers) {
+      throwIfAborted(controller.signal, () => timedOut);
+
+      if (
+        analyzer.feature &&
+        options.features[analyzer.feature] === false
+      ) {
+        analyzersSkipped += 1;
+        continue;
+      }
+
+      if (Date.now() - startedAt >= options.resources.max_processing_time_ms) {
+        timedOut = true;
+        controller.abort();
+        throw createAbortError(true);
+      }
+
+      let output: AnalyzerOutput;
+
+      try {
+        output = await executeAnalyzer(
+          analyzer,
+          inputValues.normalized,
+          result,
+          options,
+          () => timedOut
+        );
+      } catch (error) {
+        if (controller.signal.aborted) {
+          throw createAbortError(timedOut);
+        }
+
         throw createEngineError({
-          code: "TIMEOUT",
-          category: "resource",
+          code: "ANALYSIS_FAILED",
+          category: "analysis",
           severity: "error",
-          message: "Pipeline processing time limit exceeded.",
-          retryable: true
+          message: `Analyzer '${analyzer.name}' failed.`,
+          details: {
+            stage: analyzer.name,
+            reason: error instanceof Error
+              ? error.message
+              : "Unknown analyzer error."
+          },
+          cause: error
         });
       }
 
-      const output = await analyzer.analyze(
-        content,
-        result,
-        options
-      );
+      throwIfAborted(controller.signal, () => timedOut);
 
-      throwIfPipelineCancelled(options);
+      if (!output || typeof output !== "object" || Array.isArray(output)) {
+        throw createEngineError({
+          code: "ANALYSIS_FAILED",
+          category: "analysis",
+          severity: "error",
+          message: `Analyzer '${analyzer.name}' returned invalid output.`
+        });
+      }
 
-      result = {
-        ...result,
-        ...output,
-        metadata: result.metadata
-      };
+      result = mergeAnalyzerOutput(result, output);
 
       analyzersExecuted += 1;
 
-      if (result.entities.length > options.resources.max_entities) {
-        throw createEngineError({
-          code: "RESOURCE_LIMIT_EXCEEDED",
-          category: "resource",
-          severity: "error",
-          message: "Entity limit exceeded."
-        });
+      if (analyzer.version) {
+        analyzerVersions[analyzer.name] = analyzer.version;
       }
 
-      if (result.tasks.length > options.resources.max_tasks) {
-        throw createEngineError({
-          code: "RESOURCE_LIMIT_EXCEEDED",
-          category: "resource",
-          severity: "error",
-          message: "Task limit exceeded."
-        });
-      }
-
-      if (
-        result.context.relevant_context_ids.length >
-        options.resources.max_context_references
-      ) {
-        throw createEngineError({
-          code: "RESOURCE_LIMIT_EXCEEDED",
-          category: "resource",
-          severity: "error",
-          message: "Context reference limit exceeded."
-        });
-      }
+      validateResourceLimits(result, options);
     }
 
-    throwIfPipelineCancelled(options);
+    throwIfAborted(controller.signal, () => timedOut);
 
     result = {
       ...result,
@@ -357,7 +588,11 @@ export async function runInputUnderstandingPipeline(
         ...result.metadata,
         processing: completeProcessingMetadata(
           result.metadata.processing
-        )
+        ),
+        reproducibility: {
+          ...result.metadata.reproducibility,
+          analyzer_versions: analyzerVersions
+        }
       }
     };
 
@@ -372,7 +607,9 @@ export async function runInputUnderstandingPipeline(
         details: {
           stage: "final_validation",
           reason: validated.error.issues
-            .map(issue => `${issue.path.join(".")}: ${issue.message}`)
+            .map(issue =>
+              `${issue.path.join(".")}: ${issue.message}`
+            )
             .join("; ")
         }
       });
@@ -383,7 +620,8 @@ export async function runInputUnderstandingPipeline(
       result: validated.data,
       metrics: {
         processing_time_ms: Date.now() - startedAt,
-        analyzers_executed: analyzersExecuted
+        analyzers_executed: analyzersExecuted,
+        analyzers_skipped: analyzersSkipped
       }
     };
   } catch (error) {
@@ -394,8 +632,18 @@ export async function runInputUnderstandingPipeline(
       error: normalizedError,
       metrics: {
         processing_time_ms: Date.now() - startedAt,
-        analyzers_executed: analyzersExecuted
+        analyzers_executed: analyzersExecuted,
+        analyzers_skipped: analyzersSkipped
       }
     };
+  } finally {
+    if (timeoutHandle !== undefined) {
+      clearTimeout(timeoutHandle);
+    }
+
+    externalSignal?.removeEventListener(
+      "abort",
+      abortFromExternalSignal
+    );
   }
 }
