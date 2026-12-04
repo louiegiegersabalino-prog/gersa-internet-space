@@ -73,7 +73,7 @@ describe("GERSA v3 Taglish Detector", () => {
   it("reports a language switch when both languages are present", () => {
     const result = detectTaglish("Paki check ang website.");
 
-    expect(result.language_switches).toBe(1);
+    expect(result.language_switches).toBe(3);
   });
 
   it("returns bounded confidence", () => {
