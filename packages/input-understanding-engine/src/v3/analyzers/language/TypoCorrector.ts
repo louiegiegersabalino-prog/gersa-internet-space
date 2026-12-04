@@ -59,6 +59,7 @@ const TYPO_RULES = new Map<string, TypoRule>([
   ["teh", { suggested: "the", language: "english" }],
   ["thier", { suggested: "their", language: "english" }],
   ["recieve", { suggested: "receive", language: "english" }],
+  ["recieved", { suggested: "received", language: "english" }],
   ["seperate", { suggested: "separate", language: "english" }],
   ["definately", { suggested: "definitely", language: "english" }],
   ["wierd", { suggested: "weird", language: "english" }],
