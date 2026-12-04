@@ -2,7 +2,7 @@
  * GERSA Input Understanding Engine v3
  * Taglish Language Detector
  *
- * Deterministic heuristic detector for Filipino-English code-switching.
+ * Heuristic detector for Filipino-English code-switching.
  * This is not a machine-learning model.
  */
 
@@ -17,11 +17,18 @@ export interface TaglishDetectionResult {
   language_switches: number;
 }
 
+type Language = "filipino" | "english" | "unknown";
+
+interface LanguageToken {
+  word: string;
+  language: Language;
+}
+
 const FILIPINO_WORDS = new Set([
   "ako", "ikaw", "siya", "kami", "tayo", "kayo", "sila",
   "ko", "mo", "niya", "namin", "natin", "ninyo", "nila",
   "ang", "ng", "mga", "sa", "kay", "kina",
-  "at", "o", "pero", "kasi", "dahil", "kung", "kapag",
+  "pero", "kasi", "dahil", "kung", "kapag",
   "hindi", "di", "wala", "may", "meron",
   "ito", "iyan", "iyon", "dito", "diyan", "doon",
   "ano", "sino", "saan", "bakit", "paano", "kailan",
@@ -56,7 +63,10 @@ const ENGLISH_WORDS = new Set([
   "with", "without", "from", "about",
   "for", "to", "of", "in", "on", "at", "by",
   "website", "system", "project", "file", "code",
-  "computer", "internet", "application"
+  "computer", "internet", "application",
+  "update", "fix", "open", "send", "save",
+  "ready", "available", "possible", "understand",
+  "morning", "evening", "afternoon"
 ]);
 
 const TAGLISH_PATTERNS: Array<{
@@ -87,7 +97,43 @@ const TAGLISH_PATTERNS: Array<{
 ];
 
 function tokenize(input: string): string[] {
-  return input.toLowerCase().match(/\p{L}+/gu) ?? [];
+  return input.normalize("NFC").toLowerCase().match(/\p{L}+/gu) ?? [];
+}
+
+function classifyToken(word: string): Language {
+  const isFilipino = FILIPINO_WORDS.has(word);
+  const isEnglish = ENGLISH_WORDS.has(word);
+
+  if (isFilipino && !isEnglish) return "filipino";
+  if (isEnglish && !isFilipino) return "english";
+
+  // Shared or ambiguous words are not used to establish a switch.
+  return "unknown";
+}
+
+function countLanguageSwitches(words: string[]): number {
+  const classified: LanguageToken[] = words.map((word) => ({
+    word,
+    language: classifyToken(word)
+  }));
+
+  let previous: Language | null = null;
+  let switches = 0;
+
+  for (const token of classified) {
+    if (token.language === "unknown") continue;
+
+    if (
+      previous !== null &&
+      previous !== token.language
+    ) {
+      switches += 1;
+    }
+
+    previous = token.language;
+  }
+
+  return switches;
 }
 
 function countPatternMatches(
@@ -121,6 +167,8 @@ export function detectTaglish(
     ...new Set(tokens.filter((word) => ENGLISH_WORDS.has(word)))
   ];
 
+  const languageSwitches = countLanguageSwitches(tokens);
+
   const matchedPatterns: string[] = [];
   let patternScore = 0;
 
@@ -131,32 +179,38 @@ export function detectTaglish(
     }
   }
 
-  const hasFilipino = filipinoMatches.length > 0;
-  const hasEnglish = englishMatches.length > 0;
+  const hasFilipino = filipinoMatches.some(
+    (word) => classifyToken(word) === "filipino"
+  );
 
-  const languageSwitches =
-    hasFilipino && hasEnglish ? 1 : 0;
+  const hasEnglish = englishMatches.some(
+    (word) => classifyToken(word) === "english"
+  );
 
   const lexicalScore =
-    hasFilipino && hasEnglish
-      ? Math.min(filipinoMatches.length, 5) +
-        Math.min(englishMatches.length, 5)
-      : 0;
+    Math.min(filipinoMatches.length, 5) +
+    Math.min(englishMatches.length, 5);
 
   const totalScore = lexicalScore + patternScore;
 
-  const confidence = Math.min(
-    0.98,
-    totalScore === 0
-      ? 0
-      : 0.30 + Math.min(totalScore, 8) * 0.075
-  );
+  const detected =
+    hasFilipino &&
+    hasEnglish &&
+    languageSwitches >= 1 &&
+    totalScore >= 2;
+
+  const confidence = detected
+    ? Math.min(
+        0.98,
+        0.35 +
+          Math.min(lexicalScore, 6) * 0.06 +
+          Math.min(languageSwitches, 3) * 0.05 +
+          Math.min(patternScore, 4) * 0.03
+      )
+    : 0;
 
   return {
-    detected:
-      hasFilipino &&
-      hasEnglish &&
-      totalScore >= 2,
+    detected,
     score: Number(totalScore.toFixed(2)),
     confidence: Number(confidence.toFixed(3)),
     filipino_matches: filipinoMatches,
