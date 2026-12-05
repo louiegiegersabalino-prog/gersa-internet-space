@@ -73,7 +73,7 @@ interface LanguageScores {
 }
 
 function tokenize(input: string): string[] {
-  return input.toLocaleLowerCase().match(/\p{L}+/gu) ?? [];
+  return input.toLowerCase().match(/\p{L}+/gu) ?? [];
 }
 
 function calculateScores(tokens: string[]): LanguageScores {
