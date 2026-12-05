@@ -53,7 +53,6 @@ const TYPO_RULES = new Map<string, TypoRule>([
   ["hnd", { suggested: "hindi", language: "filipino", confidence: 0.80 }],
   ["akoe", { suggested: "ako", language: "filipino" }],
   ["kailngan", { suggested: "kailangan", language: "filipino" }],
-  ["pki", { suggested: "paki", language: "filipino" }],
   ["pki", { suggested: "paki", language: "filipino", confidence: 0.70 }],
   ["tulngan", { suggested: "tulungan", language: "filipino" }],
   ["tulongn", { suggested: "tulungan", language: "filipino" }],
