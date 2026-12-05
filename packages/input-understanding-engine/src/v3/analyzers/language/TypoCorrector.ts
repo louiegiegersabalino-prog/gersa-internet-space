@@ -1,4 +1,3 @@
-
 /**
  * GERSA Input Understanding Engine v3.1
  * Typo Corrector
@@ -6,6 +5,10 @@
  * Deterministic rule-based typo correction.
  * Produces correction suggestions without modifying
  * the user's original input.
+ *
+ * Tokenization currently supports Unicode letters.
+ * Contractions, hyphenated words, and alphanumeric
+ * tokens are outside this version's correction scope.
  *
  * This is not a machine-learning model.
  */
@@ -86,12 +89,6 @@ function preserveCase(
   original: string,
   suggested: string
 ): string {
-  const letters = Array.from(original);
-
-  if (letters.length === 0) {
-    return suggested;
-  }
-
   if (original === original.toUpperCase()) {
     return suggested.toUpperCase();
   }
@@ -100,15 +97,13 @@ function preserveCase(
     return suggested.toLowerCase();
   }
 
+  const originalLetters = Array.from(original);
+  const suggestedLetters = Array.from(suggested);
+
   const isTitleCase =
-    letters[0] === letters[0].toUpperCase() &&
-    letters[0] !== letters[0].toLowerCase() &&
-    letters.slice(1).every(
-      (letter) =>
-        letter === letter.toLowerCase() ||
-        letter === letter.toUpperCase()
-    ) &&
-    letters.slice(1).every(
+    originalLetters[0] === originalLetters[0].toUpperCase() &&
+    originalLetters[0] !== originalLetters[0].toLowerCase() &&
+    originalLetters.slice(1).every(
       (letter) => letter === letter.toLowerCase()
     );
 
@@ -119,19 +114,19 @@ function preserveCase(
     );
   }
 
-  // Mixed-case input: map the original letter casing
-  // onto the suggested word when lengths are equal.
-  if (letters.length === suggested.length) {
-    return Array.from(suggested)
-      .map((letter, index) =>
-        letters[index] === letters[index].toUpperCase()
+  if (originalLetters.length === suggestedLetters.length) {
+    return suggestedLetters
+      .map((letter, index) => {
+        const originalLetter = originalLetters[index];
+
+        return originalLetter === originalLetter.toUpperCase()
           ? letter.toUpperCase()
-          : letter.toLowerCase()
-      )
+          : letter.toLowerCase();
+      })
       .join("");
   }
 
-  // Safe fallback when word lengths differ.
+  // Do not guess mixed-case formatting when lengths differ.
   return suggested;
 }
 
@@ -148,19 +143,23 @@ function normalizeExtraRules(
     const key = word.normalize("NFC").toLowerCase();
 
     if (!key || !/^\p{L}+$/u.test(key)) {
-      throw new TypeError(
-        `Invalid typo rule key: ${word}`
-      );
+      throw new TypeError(`Invalid typo rule key: ${word}`);
     }
 
     if (
       !rule ||
       typeof rule.suggested !== "string" ||
-      rule.suggested.length === 0
+      !/^\p{L}+$/u.test(rule.suggested)
     ) {
-      throw new TypeError(
-        `Invalid typo rule for: ${word}`
-      );
+      throw new TypeError(`Invalid typo rule for: ${word}`);
+    }
+
+    if (
+      rule.language !== "filipino" &&
+      rule.language !== "english" &&
+      rule.language !== "unknown"
+    ) {
+      throw new TypeError(`Invalid language for typo rule: ${word}`);
     }
 
     if (
@@ -187,9 +186,7 @@ export function correctTypos(
   extraRules?: Map<string, TypoRule>
 ): TypoCorrectionResult {
   if (typeof input !== "string") {
-    throw new TypeError(
-      "correctTypos input must be a string."
-    );
+    throw new TypeError("correctTypos input must be a string.");
   }
 
   if (input.length > MAX_INPUT_LENGTH) {
