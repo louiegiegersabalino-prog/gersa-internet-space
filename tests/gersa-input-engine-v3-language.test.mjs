@@ -103,18 +103,13 @@ describe("GERSA Input Engine v3 - Language Analyzer", () => {
   });
 
   it("does not mutate the existing confidence object", () => {
-  const current = createCurrentState();
-  const originalConfidence = { ...current.confidence };
+    const current = createCurrentState();
+    const originalConfidence = { ...current.confidence };
 
-  analyzer.analyze(
-    "Please help me build this system",
-    current
-  );
-
-  expect(current.confidence).toEqual(originalConfidence);
-});
-
-    analyze("Please help me build this system");
+    analyzer.analyze(
+      "Please help me build this system",
+      current
+    );
 
     expect(current.confidence).toEqual(originalConfidence);
   });
