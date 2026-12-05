@@ -1,12 +1,13 @@
+
 /**
- * GERSA Input Understanding Engine v3.1
+ * GERSA Input Understanding Engine v3.1.1
  * Typo Corrector
  *
  * Deterministic rule-based typo correction.
- * Produces correction suggestions without modifying
- * the user's original input.
+ * Preserves the user's original input and returns
+ * correction metadata without modifying the original.
  *
- * Tokenization currently supports Unicode letters.
+ * Tokenization supports Unicode letters.
  * Contractions, hyphenated words, and alphanumeric
  * tokens are outside this version's correction scope.
  *
@@ -40,6 +41,7 @@ export interface TypoRule {
 
 const DEFAULT_CONFIDENCE = 0.95;
 const MAX_INPUT_LENGTH = 10_000;
+const LOW_CONFIDENCE_THRESHOLD = 0.90;
 
 const TYPO_RULES = new Map<string, TypoRule>([
   // Filipino
@@ -52,6 +54,7 @@ const TYPO_RULES = new Map<string, TypoRule>([
   ["akoe", { suggested: "ako", language: "filipino" }],
   ["kailngan", { suggested: "kailangan", language: "filipino" }],
   ["pki", { suggested: "paki", language: "filipino" }],
+  ["pki", { suggested: "paki", language: "filipino", confidence: 0.70 }],
   ["tulngan", { suggested: "tulungan", language: "filipino" }],
   ["tulongn", { suggested: "tulungan", language: "filipino" }],
   ["ngyon", { suggested: "ngayon", language: "filipino" }],
@@ -89,11 +92,20 @@ function preserveCase(
   original: string,
   suggested: string
 ): string {
-  if (original === original.toUpperCase()) {
+  const hasUppercase = /\p{Lu}/u.test(original);
+  const hasLowercase = /\p{Ll}/u.test(original);
+
+  // Tokens without uppercase/lowercase distinctions,
+  // such as Chinese characters.
+  if (!hasUppercase && !hasLowercase) {
+    return suggested.toLowerCase();
+  }
+
+  if (hasUppercase && !hasLowercase) {
     return suggested.toUpperCase();
   }
 
-  if (original === original.toLowerCase()) {
+  if (!hasUppercase && hasLowercase) {
     return suggested.toLowerCase();
   }
 
@@ -126,8 +138,7 @@ function preserveCase(
       .join("");
   }
 
-  // Do not guess mixed-case formatting when lengths differ.
-  return suggested;
+  return suggested.toLowerCase();
 }
 
 function normalizeExtraRules(
@@ -135,11 +146,19 @@ function normalizeExtraRules(
 ): Map<string, TypoRule> {
   const rules = new Map(TYPO_RULES);
 
-  if (!extraRules) {
+  if (extraRules === undefined) {
     return rules;
   }
 
+  if (!(extraRules instanceof Map)) {
+    throw new TypeError("Extra typo rules must be a Map.");
+  }
+
   for (const [word, rule] of extraRules) {
+    if (typeof word !== "string") {
+      throw new TypeError("Typo rule keys must be strings.");
+    }
+
     const key = word.normalize("NFC").toLowerCase();
 
     if (!key || !/^\p{L}+$/u.test(key)) {
@@ -148,10 +167,15 @@ function normalizeExtraRules(
 
     if (
       !rule ||
-      typeof rule.suggested !== "string" ||
-      !/^\p{L}+$/u.test(rule.suggested)
+      typeof rule.suggested !== "string"
     ) {
       throw new TypeError(`Invalid typo rule for: ${word}`);
+    }
+
+    const suggested = rule.suggested.normalize("NFC");
+
+    if (!/^\p{L}+$/u.test(suggested)) {
+      throw new TypeError(`Invalid suggestion for: ${word}`);
     }
 
     if (
@@ -175,7 +199,11 @@ function normalizeExtraRules(
       );
     }
 
-    rules.set(key, { ...rule });
+    rules.set(key, {
+      suggested,
+      language: rule.language,
+      confidence: rule.confidence
+    });
   }
 
   return rules;
@@ -214,10 +242,21 @@ export function correctTypos(
   const correctedInput = normalizedInput.replace(
     /\p{L}+/gu,
     (original, offset: number) => {
-      const normalizedWord = original.toLowerCase();
+      const normalizedWord = original.normalize("NFC").toLowerCase();
       const rule = rules.get(normalizedWord);
 
       if (!rule) {
+        return original;
+      }
+
+      const confidence = rule.confidence ?? DEFAULT_CONFIDENCE;
+
+      // Preserve all-uppercase tokens for low-confidence rules.
+      if (
+        original === original.toUpperCase() &&
+        original !== original.toLowerCase() &&
+        confidence < LOW_CONFIDENCE_THRESHOLD
+      ) {
         return original;
       }
 
@@ -226,12 +265,17 @@ export function correctTypos(
         rule.suggested
       );
 
+      // Do not report corrections that make no actual change.
+      if (suggested === original) {
+        return original;
+      }
+
       corrections.push({
         original,
         suggested,
         language: rule.language,
         position: offset,
-        confidence: rule.confidence ?? DEFAULT_CONFIDENCE
+        confidence
       });
 
       return suggested;
@@ -250,7 +294,7 @@ export function correctTypos(
 
 export class TypoCorrector {
   readonly name = "typo-corrector";
-  readonly version = "3.1.0";
+  readonly version = "3.1.1";
 
   constructor(
     private readonly extraRules?: Map<string, TypoRule>
