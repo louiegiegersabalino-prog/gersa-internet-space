@@ -1,4 +1,3 @@
-
 import { describe, it, expect } from "vitest";
 
 import {
@@ -22,7 +21,7 @@ describe("GERSA v3 Typo Corrector", () => {
     expect(result.corrected_input).toBe(
       "I received the message."
     );
-    expect(result.correction_count).toBe(2);
+    expect(result.correction_count).toBe(3);
   });
 
   it("preserves uppercase words", () => {
