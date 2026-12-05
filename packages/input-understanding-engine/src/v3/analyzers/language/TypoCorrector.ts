@@ -1,12 +1,12 @@
+
 /**
- * GERSA Input Understanding Engine v3
+ * GERSA Input Understanding Engine v3.1
  * Typo Corrector
  *
- * Detects common Filipino and English typing errors.
+ * Deterministic rule-based typo correction.
  * Produces correction suggestions without modifying
  * the user's original input.
  *
- * Deterministic rule-based implementation.
  * This is not a machine-learning model.
  */
 
@@ -29,19 +29,22 @@ export interface TypoCorrectionResult {
   corrections: TypoCorrection[];
 }
 
-interface TypoRule {
+export interface TypoRule {
   suggested: string;
   language: TypoLanguage;
+  confidence?: number;
 }
 
+const DEFAULT_CONFIDENCE = 0.95;
+
 const TYPO_RULES = new Map<string, TypoRule>([
-  // Common Filipino typing errors
+  // Filipino
   ["kmuasta", { suggested: "kumusta", language: "filipino" }],
   ["kamusta", { suggested: "kumusta", language: "filipino" }],
   ["salamt", { suggested: "salamat", language: "filipino" }],
   ["slamat", { suggested: "salamat", language: "filipino" }],
   ["hndi", { suggested: "hindi", language: "filipino" }],
-  ["hnd", { suggested: "hindi", language: "filipino" }],
+  ["hnd", { suggested: "hindi", language: "filipino", confidence: 0.80 }],
   ["akoe", { suggested: "ako", language: "filipino" }],
   ["kailngan", { suggested: "kailangan", language: "filipino" }],
   ["pki", { suggested: "paki", language: "filipino" }],
@@ -49,9 +52,9 @@ const TYPO_RULES = new Map<string, TypoRule>([
   ["tulongn", { suggested: "tulungan", language: "filipino" }],
   ["ngyon", { suggested: "ngayon", language: "filipino" }],
   ["sge", { suggested: "sige", language: "filipino" }],
-  ["ge", { suggested: "sige", language: "filipino" }],
+  ["ge", { suggested: "sige", language: "filipino", confidence: 0.70 }],
 
-  // Common English typing errors
+  // English
   ["teh", { suggested: "the", language: "english" }],
   ["thier", { suggested: "their", language: "english" }],
   ["recieve", { suggested: "receive", language: "english" }],
@@ -70,7 +73,7 @@ const TYPO_RULES = new Map<string, TypoRule>([
   ["develpment", { suggested: "development", language: "english" }],
   ["reccomend", { suggested: "recommend", language: "english" }],
   ["enviroment", { suggested: "environment", language: "english" }],
-  ["adn", { suggested: "and", language: "english" }],
+  ["adn", { suggested: "and", language: "english", confidence: 0.80 }],
   ["wih", { suggested: "with", language: "english" }],
   ["thsi", { suggested: "this", language: "english" }],
   ["waht", { suggested: "what", language: "english" }],
@@ -86,37 +89,64 @@ function preserveCase(
     return suggested.toUpperCase();
   }
 
+  if (original === original.toLowerCase()) {
+    return suggested.toLowerCase();
+  }
+
+  const letters = Array.from(original);
+  const firstLetter = letters[0];
+
   if (
-    original.length > 0 &&
-    original[0] === original[0].toUpperCase()
+    firstLetter &&
+    firstLetter === firstLetter.toUpperCase() &&
+    firstLetter !== firstLetter.toLowerCase()
   ) {
     return (
       suggested.charAt(0).toUpperCase() +
-      suggested.slice(1)
+      suggested.slice(1).toLowerCase()
     );
   }
 
+  // Mixed-case input: retain the dictionary's normal casing.
   return suggested;
 }
 
-function detectTypoLanguage(word: string): TypoLanguage {
-  return TYPO_RULES.get(word)?.language ?? "unknown";
-}
 export function correctTypos(
-  input: string
+  input: string,
+  extraRules?: Map<string, TypoRule>
 ): TypoCorrectionResult {
   if (typeof input !== "string") {
     throw new TypeError("correctTypos input must be a string.");
   }
 
-  const corrections: TypoCorrection[] = [];
   const normalizedInput = input.normalize("NFC");
+
+  if (normalizedInput.trim().length === 0) {
+    return {
+      original_input: input,
+      normalized_input: normalizedInput,
+      corrected_input: normalizedInput,
+      has_corrections: false,
+      correction_count: 0,
+      corrections: []
+    };
+  }
+
+  const rules = new Map(TYPO_RULES);
+
+  if (extraRules) {
+    for (const [word, rule] of extraRules) {
+      rules.set(word.normalize("NFC").toLowerCase(), rule);
+    }
+  }
+
+  const corrections: TypoCorrection[] = [];
 
   const correctedInput = normalizedInput.replace(
     /\p{L}+/gu,
     (original, offset: number) => {
       const normalizedWord = original.toLowerCase();
-      const rule = TYPO_RULES.get(normalizedWord);
+      const rule = rules.get(normalizedWord);
 
       if (!rule) {
         return original;
@@ -130,9 +160,9 @@ export function correctTypos(
       corrections.push({
         original,
         suggested,
-        language: detectTypoLanguage(normalizedWord),
+        language: rule.language,
         position: offset,
-        confidence: 0.95
+        confidence: rule.confidence ?? DEFAULT_CONFIDENCE
       });
 
       return suggested;
@@ -151,13 +181,19 @@ export function correctTypos(
 
 export class TypoCorrector {
   readonly name = "typo-corrector";
-  readonly version = "3.0.0";
+  readonly version = "3.1.0";
+
+  constructor(
+    private readonly extraRules?: Map<string, TypoRule>
+  ) {}
 
   correct(input: string): TypoCorrectionResult {
-    return correctTypos(input);
+    return correctTypos(input, this.extraRules);
   }
 }
 
-export function createTypoCorrector(): TypoCorrector {
-  return new TypoCorrector();
+export function createTypoCorrector(
+  extraRules?: Map<string, TypoRule>
+): TypoCorrector {
+  return new TypoCorrector(extraRules);
 }
