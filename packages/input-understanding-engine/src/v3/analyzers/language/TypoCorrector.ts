@@ -1,4 +1,3 @@
-
 /**
  * GERSA Input Understanding Engine v3.1
  * Typo Corrector
@@ -36,6 +35,7 @@ export interface TypoRule {
 }
 
 const DEFAULT_CONFIDENCE = 0.95;
+const MAX_INPUT_LENGTH = 10_000;
 
 const TYPO_RULES = new Map<string, TypoRule>([
   // Filipino
@@ -44,7 +44,7 @@ const TYPO_RULES = new Map<string, TypoRule>([
   ["salamt", { suggested: "salamat", language: "filipino" }],
   ["slamat", { suggested: "salamat", language: "filipino" }],
   ["hndi", { suggested: "hindi", language: "filipino" }],
-  ["hnd", { suggested: "hindi", language: "filipino", confidence: 0.80 }],
+  ["hnd", { suggested: "hindi", language: "filipino", confidence: 0.8 }],
   ["akoe", { suggested: "ako", language: "filipino" }],
   ["kailngan", { suggested: "kailangan", language: "filipino" }],
   ["pki", { suggested: "paki", language: "filipino" }],
@@ -52,7 +52,7 @@ const TYPO_RULES = new Map<string, TypoRule>([
   ["tulongn", { suggested: "tulungan", language: "filipino" }],
   ["ngyon", { suggested: "ngayon", language: "filipino" }],
   ["sge", { suggested: "sige", language: "filipino" }],
-  ["ge", { suggested: "sige", language: "filipino", confidence: 0.70 }],
+  ["ge", { suggested: "sige", language: "filipino", confidence: 0.7 }],
 
   // English
   ["teh", { suggested: "the", language: "english" }],
@@ -73,7 +73,7 @@ const TYPO_RULES = new Map<string, TypoRule>([
   ["develpment", { suggested: "development", language: "english" }],
   ["reccomend", { suggested: "recommend", language: "english" }],
   ["enviroment", { suggested: "environment", language: "english" }],
-  ["adn", { suggested: "and", language: "english", confidence: 0.80 }],
+  ["adn", { suggested: "and", language: "english" }],
   ["wih", { suggested: "with", language: "english" }],
   ["thsi", { suggested: "this", language: "english" }],
   ["waht", { suggested: "what", language: "english" }],
@@ -81,81 +81,41 @@ const TYPO_RULES = new Map<string, TypoRule>([
   ["mesage", { suggested: "message", language: "english" }]
 ]);
 
-function preserveCase(
-  original: string,
-  suggested: string
-): string {
-  if (original === original.toUpperCase()) {
+function preserveCase(original: string, suggested: string): string {
+  if (original.length > 1 && original === original.toUpperCase()) {
     return suggested.toUpperCase();
   }
 
-  if (original === original.toLowerCase()) {
-    return suggested.toLowerCase();
+  if (original.length > 0 && original[0] === original[0].toUpperCase()) {
+    return suggested.charAt(0).toUpperCase() + suggested.slice(1);
   }
 
-  const letters = Array.from(original);
-  const firstLetter = letters[0];
-
-  if (
-    firstLetter &&
-    firstLetter === firstLetter.toUpperCase() &&
-    firstLetter !== firstLetter.toLowerCase()
-  ) {
-    return (
-      suggested.charAt(0).toUpperCase() +
-      suggested.slice(1).toLowerCase()
-    );
-  }
-
-  // Mixed-case input: retain the dictionary's normal casing.
   return suggested;
 }
 
-export function correctTypos(
-  input: string,
-  extraRules?: Map<string, TypoRule>
-): TypoCorrectionResult {
+export function correctTypos(input: string): TypoCorrectionResult {
   if (typeof input !== "string") {
     throw new TypeError("correctTypos input must be a string.");
   }
 
-  const normalizedInput = input.normalize("NFC");
-
-  if (normalizedInput.trim().length === 0) {
-    return {
-      original_input: input,
-      normalized_input: normalizedInput,
-      corrected_input: normalizedInput,
-      has_corrections: false,
-      correction_count: 0,
-      corrections: []
-    };
-  }
-
-  const rules = new Map(TYPO_RULES);
-
-  if (extraRules) {
-    for (const [word, rule] of extraRules) {
-      rules.set(word.normalize("NFC").toLowerCase(), rule);
-    }
+  if (input.length > MAX_INPUT_LENGTH) {
+    throw new RangeError(`Input exceeds the ${MAX_INPUT_LENGTH} character limit.`);
   }
 
   const corrections: TypoCorrection[] = [];
+  const normalizedInput = input.normalize("NFC");
 
   const correctedInput = normalizedInput.replace(
     /\p{L}+/gu,
     (original, offset: number) => {
       const normalizedWord = original.toLowerCase();
-      const rule = rules.get(normalizedWord);
+      const rule = TYPO_RULES.get(normalizedWord);
 
       if (!rule) {
         return original;
       }
 
-      const suggested = preserveCase(
-        original,
-        rule.suggested
-      );
+      const suggested = preserveCase(original, rule.suggested);
 
       corrections.push({
         original,
@@ -183,17 +143,11 @@ export class TypoCorrector {
   readonly name = "typo-corrector";
   readonly version = "3.1.0";
 
-  constructor(
-    private readonly extraRules?: Map<string, TypoRule>
-  ) {}
-
   correct(input: string): TypoCorrectionResult {
-    return correctTypos(input, this.extraRules);
+    return correctTypos(input);
   }
 }
 
-export function createTypoCorrector(
-  extraRules?: Map<string, TypoRule>
-): TypoCorrector {
-  return new TypoCorrector(extraRules);
+export function createTypoCorrector(): TypoCorrector {
+  return new TypoCorrector();
 }
