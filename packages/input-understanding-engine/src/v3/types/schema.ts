@@ -4,6 +4,8 @@ import { ENGINE_VERSION, SCHEMA_VERSION } from "./metadata.js";
 
 export { ENGINE_VERSION, SCHEMA_VERSION };
 
+export const MAX_INPUT_CHARACTERS = 10000;
+
 // --------------------------------------------------
 // GERSA INPUT UNDERSTANDING ENGINE V3
 // Canonical structured contract
@@ -47,8 +49,8 @@ export const IntentSchema = z.enum([
 ]);
 
 export const LanguageSchema = z.object({
-  detected_language: z.string().min(1).max(35),
-  languages_detected: z.array(z.string().min(1).max(35)).max(10),
+  detected_language: z.string().trim().min(1).max(35),
+  languages_detected: z.array(z.string().trim().min(1).max(35)).max(10),
   is_multilingual: z.boolean(),
   confidence: z.number().min(0).max(1)
 }).strict();
@@ -330,9 +332,9 @@ export const ProcessingMetadataSchema = z.object({
 
 export const ReproducibilityMetadataSchema = z.object({
   replay_supported: z.boolean(),
-  input_hash: z.string().max(256),
-  context_version: z.string().max(100),
-  policy_version: z.string().max(100),
+  input_hash: z.string().min(1).max(256),
+  context_version: z.string().min(1).max(100),
+  policy_version: z.string().min(1).max(100),
   analyzer_versions: z.record(z.string(), z.string())
 }).strict();
 
@@ -350,8 +352,8 @@ export const InputUnderstandingSchema = z.object({
   schema_version: z.literal(SCHEMA_VERSION),
   engine_version: z.literal(ENGINE_VERSION),
 
-  original_input: z.string().min(1).max(10000),
-  normalized_input: z.string().min(1).max(10000),
+  original_input: z.string().min(1).max(MAX_INPUT_CHARACTERS),
+  normalized_input: z.string().min(1).max(MAX_INPUT_CHARACTERS),
 
   message_type: MessageTypeSchema,
   primary_intent: IntentSchema,
@@ -401,9 +403,27 @@ export type Entity = z.infer<typeof EntitySchema>;
 
 export type Task = z.infer<typeof TaskSchema>;
 
-export type EngineMetadataContract = z.infer<
-  typeof EngineMetadataSchema
->;
+export type EngineMetadataContract = z.infer<typeof EngineMetadataSchema>;
+export type IntentCandidate = z.infer<typeof IntentCandidateSchema>;
+export type Negation = z.infer<typeof NegationSchema>;
+export type ContextReference = z.infer<typeof ContextReferenceSchema>;
+export type TaskDependency = z.infer<typeof TaskDependencySchema>;
+export type TemporalEvent = z.infer<typeof TemporalEventSchema>;
+export type Temporal = z.infer<typeof TemporalSchema>;
+export type Confidence = z.infer<typeof ConfidenceSchema>;
+export type Uncertainty = z.infer<typeof UncertaintySchema>;
+export type Clarification = z.infer<typeof ClarificationSchema>;
+export type Correction = z.infer<typeof CorrectionSchema>;
+export type Authority = z.infer<typeof AuthoritySchema>;
+export type Risk = z.infer<typeof RiskSchema>;
+export type EvidenceProvenance = z.infer<typeof EvidenceProvenanceSchema>;
+export type Evidence = z.infer<typeof EvidenceSchema>;
+export type MemoryAssessment = z.infer<typeof MemoryAssessmentSchema>;
+export type ProcessingMode = z.infer<typeof ProcessingModeSchema>;
+export type ExecutionEnvironment = z.infer<typeof ExecutionEnvironmentSchema>;
+export type RequestMetadataContract = z.infer<typeof RequestMetadataSchema>;
+export type ProcessingMetadataContract = z.infer<typeof ProcessingMetadataSchema>;
+export type ReproducibilityMetadataContract = z.infer<typeof ReproducibilityMetadataSchema>;
 
 // --------------------------------------------------
 // VALIDATION

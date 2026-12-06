@@ -10,6 +10,7 @@
 
 import {
   InputUnderstandingSchema,
+  MAX_INPUT_CHARACTERS,
   type InputUnderstanding
 } from "../types/schema.js";
 
@@ -30,6 +31,7 @@ import {
   createPipelineOptions,
   validatePipelineOptions,
   type PipelineOptions,
+  type PipelineOptionsOverrides,
   type PipelineFeatureOptions
 } from "./PipelineOptions.js";
 
@@ -40,7 +42,19 @@ export interface PipelineInput {
   user_id?: string;
 }
 
-export type AnalyzerOutput = Partial<
+type DeepPartial<T> =
+  T extends readonly (infer U)[]
+    ? Array<DeepPartial<U>>
+    : T extends object
+      ? { [K in keyof T]?: DeepPartial<T[K]> }
+      : T;
+
+/**
+ * Analyzer outputs may partially update nested assessment objects.
+ * The pipeline owns schema/version/input/metadata fields and rejects
+ * attempts to write them at runtime.
+ */
+export type AnalyzerOutput = DeepPartial<
   Omit<
     InputUnderstanding,
     | "schema_version"
@@ -74,22 +88,43 @@ export interface PipelineExecutionResult {
   };
 }
 
-function createInputHash(input: string): string {
-  let hash = 2166136261;
+/** Backward-compatible public result name. */
+export type PipelineResult = PipelineExecutionResult;
 
-  for (let i = 0; i < input.length; i += 1) {
-    hash ^= input.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
+function monotonicNow(): number {
+  return globalThis.performance?.now?.() ?? Date.now();
+}
+
+async function createInputHash(input: string): Promise<string> {
+  const cryptoApi = globalThis.crypto;
+
+  if (!cryptoApi?.subtle || typeof TextEncoder === "undefined") {
+    throw createEngineError({
+      code: "INTERNAL_ERROR",
+      category: "system",
+      severity: "critical",
+      message: "Secure input fingerprinting is unavailable in this runtime."
+    });
   }
 
-  return (hash >>> 0).toString(16).padStart(8, "0");
+  const digest = await cryptoApi.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(input)
+  );
+
+  const hex = Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0")
+  ).join("");
+
+  return "sha256:" + hex;
 }
 
 function createInitialResult(
   originalInput: string,
   normalizedInput: string,
   requestMetadata: ReturnType<typeof createRequestMetadata>,
-  processingMetadata: ReturnType<typeof createProcessingMetadata>
+  processingMetadata: ReturnType<typeof createProcessingMetadata>,
+  inputHash: string
 ): InputUnderstanding {
   return {
     schema_version: SCHEMA_VERSION,
@@ -203,10 +238,11 @@ function createInitialResult(
       request: requestMetadata,
       processing: processingMetadata,
       reproducibility: {
-        replay_supported: true,
-        input_hash: createInputHash(originalInput),
-        context_version: "1.0.0",
-        policy_version: "1.0.0",
+        replay_supported: false,
+        input_hash: inputHash,
+        // Explicitly marked unversioned until their own version registries exist.
+        context_version: "unversioned",
+        policy_version: "unversioned",
         analyzer_versions: {}
       }
     }
@@ -246,6 +282,17 @@ function validateInput(input: PipelineInput): {
 function validateAnalyzers(analyzers: PipelineAnalyzer[]): string[] {
   const errors: string[] = [];
   const names = new Set<string>();
+  const validFeatures = new Set<keyof PipelineFeatureOptions>([
+    "language_detection",
+    "intent_detection",
+    "entity_extraction",
+    "context_resolution",
+    "reference_resolution",
+    "instruction_analysis",
+    "risk_assessment",
+    "evidence_analysis",
+    "clarification_detection"
+  ]);
 
   if (!Array.isArray(analyzers) || analyzers.length === 0) {
     return ["At least one analyzer must be registered."];
@@ -254,19 +301,36 @@ function validateAnalyzers(analyzers: PipelineAnalyzer[]): string[] {
   for (const analyzer of analyzers) {
     if (
       !analyzer ||
+      typeof analyzer !== "object" ||
+      Array.isArray(analyzer) ||
       typeof analyzer.name !== "string" ||
-      !analyzer.name.trim() ||
+      analyzer.name.trim().length === 0 ||
+      analyzer.name !== analyzer.name.trim() ||
       typeof analyzer.analyze !== "function"
     ) {
-      errors.push("Every analyzer must have a name and analyze function.");
+      errors.push("Every analyzer must have a trimmed name and analyze function.");
       continue;
     }
 
     if (names.has(analyzer.name)) {
-      errors.push(`Duplicate analyzer name: ${analyzer.name}`);
+      errors.push("Duplicate analyzer name: " + analyzer.name);
+    }
+    names.add(analyzer.name);
+
+    if (
+      analyzer.version !== undefined &&
+      (
+        typeof analyzer.version !== "string" ||
+        analyzer.version.trim().length === 0 ||
+        analyzer.version !== analyzer.version.trim()
+      )
+    ) {
+      errors.push("Analyzer version must be a non-empty trimmed string: " + analyzer.name);
     }
 
-    names.add(analyzer.name);
+    if (analyzer.feature !== undefined && !validFeatures.has(analyzer.feature)) {
+      errors.push("Analyzer has an unsupported feature: " + analyzer.name);
+    }
   }
 
   return errors;
@@ -300,6 +364,14 @@ function throwIfAborted(
   }
 }
 
+function createAnalyzerOptions(options: PipelineOptions): PipelineOptions {
+  return Object.freeze({
+    ...options,
+    resources: Object.freeze({ ...options.resources }),
+    features: Object.freeze({ ...options.features })
+  }) as PipelineOptions;
+}
+
 async function executeAnalyzer(
   analyzer: PipelineAnalyzer,
   input: string,
@@ -316,6 +388,7 @@ async function executeAnalyzer(
   const abortPromise = new Promise<never>((_, reject) => {
     abortHandler = () => reject(createAbortError(timedOut()));
     signal.addEventListener("abort", abortHandler, { once: true });
+    if (signal.aborted) abortHandler();
   });
 
   try {
@@ -332,41 +405,135 @@ async function executeAnalyzer(
   }
 }
 
-function mergeSection<T extends object>(
-  current: T,
-  update?: Partial<T>
-): T {
-  if (!update) {
-    return current;
+const PROTECTED_ANALYZER_FIELDS = new Set([
+  "schema_version",
+  "engine_version",
+  "original_input",
+  "normalized_input",
+  "metadata"
+]);
+
+const WRITABLE_ANALYZER_FIELDS = new Set([
+  "message_type",
+  "primary_intent",
+  "intent_candidates",
+  "language",
+  "entities",
+  "negation",
+  "context",
+  "tasks",
+  "temporal",
+  "confidence",
+  "uncertainty",
+  "clarification",
+  "corrections",
+  "memory_assessment",
+  "authority",
+  "risk",
+  "evidence",
+  "needs_user_clarification"
+]);
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return false;
   }
 
-  return {
-    ...current,
-    ...update
-  };
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+function cloneJsonLike<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => cloneJsonLike(item)) as T;
+  }
+
+  if (isPlainRecord(value)) {
+    const clone: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(value)) {
+      if (key === "__proto__" || key === "prototype" || key === "constructor") {
+        continue;
+      }
+      clone[key] = cloneJsonLike(entry);
+    }
+    return clone as T;
+  }
+
+  return value;
+}
+
+function deepMerge(current: unknown, update: unknown): unknown {
+  if (isPlainRecord(current) && isPlainRecord(update)) {
+    const merged: Record<string, unknown> = { ...current };
+
+    for (const [key, value] of Object.entries(update)) {
+      if (key === "__proto__" || key === "prototype" || key === "constructor") {
+        continue;
+      }
+
+      merged[key] = Object.prototype.hasOwnProperty.call(current, key)
+        ? deepMerge(current[key], value)
+        : cloneJsonLike(value);
+    }
+
+    return merged;
+  }
+
+  // Arrays are complete replacements, not index-wise merges.
+  return cloneJsonLike(update);
 }
 
 function mergeAnalyzerOutput(
   current: InputUnderstanding,
   output: AnalyzerOutput
 ): InputUnderstanding {
-  return {
-    ...current,
-    ...output,
+  if (!isPlainRecord(output)) {
+    throw createEngineError({
+      code: "ANALYSIS_FAILED",
+      category: "analysis",
+      severity: "error",
+      message: "Analyzer output must be a plain object."
+    });
+  }
 
-    language: mergeSection(current.language, output.language),
-    negation: mergeSection(current.negation, output.negation),
-    context: mergeSection(current.context, output.context),
-    temporal: mergeSection(current.temporal, output.temporal),
-    confidence: mergeSection(current.confidence, output.confidence),
-    uncertainty: mergeSection(current.uncertainty, output.uncertainty),
-    clarification: mergeSection(current.clarification, output.clarification),
-    authority: mergeSection(current.authority, output.authority),
-    risk: mergeSection(current.risk, output.risk),
-    evidence: mergeSection(current.evidence, output.evidence),
+  for (const key of Object.keys(output)) {
+    if (PROTECTED_ANALYZER_FIELDS.has(key)) {
+      throw createEngineError({
+        code: "SECURITY_CHECK_FAILED",
+        category: "security",
+        severity: "error",
+        message: "Analyzer attempted to modify pipeline-owned data.",
+        details: { stage: "analyzer_output_validation", field: key }
+      });
+    }
 
-    metadata: current.metadata
-  };
+    if (!WRITABLE_ANALYZER_FIELDS.has(key)) {
+      throw createEngineError({
+        code: "ANALYSIS_FAILED",
+        category: "analysis",
+        severity: "error",
+        message: "Analyzer returned an unsupported output field.",
+        details: { stage: "analyzer_output_validation", field: key }
+      });
+    }
+  }
+
+  const merged = cloneJsonLike(current) as InputUnderstanding;
+  const mutableMerged = merged as unknown as Record<string, unknown>;
+  const currentRecord = current as unknown as Record<string, unknown>;
+
+  for (const [key, value] of Object.entries(output)) {
+    mutableMerged[key] = deepMerge(currentRecord[key], value);
+  }
+
+  // Pipeline-owned fields are retained from the trusted current state.
+  mutableMerged.schema_version = current.schema_version;
+  mutableMerged.engine_version = current.engine_version;
+  mutableMerged.original_input = current.original_input;
+  mutableMerged.normalized_input = current.normalized_input;
+  mutableMerged.metadata = current.metadata;
+
+  return merged;
 }
 
 function validateResourceLimits(
@@ -392,8 +559,9 @@ function validateResourceLimits(
   }
 
   if (
-    result.context.relevant_context_ids.length >
-    options.resources.max_context_references
+    result.context.relevant_context_ids.length > 30 ||
+    result.context.relevant_context_ids.length > options.resources.max_context_references ||
+    (result.context.references?.length ?? 0) > options.resources.max_context_references
   ) {
     throw createEngineError({
       code: "RESOURCE_LIMIT_EXCEEDED",
@@ -407,17 +575,15 @@ function validateResourceLimits(
 export async function runInputUnderstandingPipeline(
   input: PipelineInput,
   analyzers: PipelineAnalyzer[] = [],
-  overrides: Partial<Omit<PipelineOptions, "signal">> & {
-    signal?: AbortSignal;
-  } = {}
+  overrides: PipelineOptionsOverrides = {}
 ): Promise<PipelineExecutionResult> {
-  const startedAt = Date.now();
+  const startedAt = monotonicNow();
 
   let analyzersExecuted = 0;
   let analyzersSkipped = 0;
 
   const controller = new AbortController();
-  const externalSignal = overrides.signal;
+  const externalSignal = overrides?.signal;
 
   let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
   let timedOut = false;
@@ -429,10 +595,21 @@ export async function runInputUnderstandingPipeline(
   try {
     const inputValues = validateInput(input);
 
-    const options = createPipelineOptions({
-      ...overrides,
-      signal: controller.signal
-    });
+    let options: PipelineOptions;
+
+    try {
+      options = createPipelineOptions({
+        ...overrides,
+        signal: controller.signal
+      });
+    } catch {
+      throw createEngineError({
+        code: "INVALID_INPUT",
+        category: "validation",
+        severity: "error",
+        message: "Pipeline configuration must use valid plain objects."
+      });
+    }
 
     const optionErrors = validatePipelineOptions(options);
 
@@ -502,14 +679,17 @@ export async function runInputUnderstandingPipeline(
       execution_environment: options.execution_environment
     });
 
+    const inputHash = await createInputHash(inputValues.original);
+
     let result = createInitialResult(
       inputValues.original,
       inputValues.normalized,
       requestMetadata,
-      processingMetadata
+      processingMetadata,
+      inputHash
     );
 
-    const analyzerVersions: Record<string, string> = {};
+    const analyzerVersions = new Map<string, string>();
 
     for (const analyzer of analyzers) {
       throwIfAborted(controller.signal, () => timedOut);
@@ -518,11 +698,11 @@ export async function runInputUnderstandingPipeline(
         analyzer.feature &&
         options.features[analyzer.feature] === false
       ) {
-        analyzersSkipped += 1;
+        if (options.collect_metrics) analyzersSkipped += 1;
         continue;
       }
 
-      if (Date.now() - startedAt >= options.resources.max_processing_time_ms) {
+      if (monotonicNow() - startedAt >= options.resources.max_processing_time_ms) {
         timedOut = true;
         controller.abort();
         throw createAbortError(true);
@@ -534,8 +714,8 @@ export async function runInputUnderstandingPipeline(
         output = await executeAnalyzer(
           analyzer,
           inputValues.normalized,
-          result,
-          options,
+          cloneJsonLike(result),
+          createAnalyzerOptions(options),
           () => timedOut
         );
       } catch (error) {
@@ -547,12 +727,10 @@ export async function runInputUnderstandingPipeline(
           code: "ANALYSIS_FAILED",
           category: "analysis",
           severity: "error",
-          message: `Analyzer '${analyzer.name}' failed.`,
+          message: "An analyzer failed during execution.",
           details: {
-            stage: analyzer.name,
-            reason: error instanceof Error
-              ? error.message
-              : "Unknown analyzer error."
+            stage: "analyzer_execution",
+            reason: "Analyzer execution failed; the original cause remains internal."
           },
           cause: error
         });
@@ -565,17 +743,15 @@ export async function runInputUnderstandingPipeline(
           code: "ANALYSIS_FAILED",
           category: "analysis",
           severity: "error",
-          message: `Analyzer '${analyzer.name}' returned invalid output.`
+          message: "An analyzer returned invalid output."
         });
       }
 
       result = mergeAnalyzerOutput(result, output);
 
-      analyzersExecuted += 1;
+      if (options.collect_metrics) analyzersExecuted += 1;
 
-      if (analyzer.version) {
-        analyzerVersions[analyzer.name] = analyzer.version;
-      }
+      analyzerVersions.set(analyzer.name, analyzer.version ?? "unversioned");
 
       validateResourceLimits(result, options);
     }
@@ -591,7 +767,7 @@ export async function runInputUnderstandingPipeline(
         ),
         reproducibility: {
           ...result.metadata.reproducibility,
-          analyzer_versions: analyzerVersions
+          analyzer_versions: Object.fromEntries(analyzerVersions)
         }
       }
     };
@@ -619,7 +795,7 @@ export async function runInputUnderstandingPipeline(
       success: true,
       result: validated.data,
       metrics: {
-        processing_time_ms: Date.now() - startedAt,
+        processing_time_ms: monotonicNow() - startedAt,
         analyzers_executed: analyzersExecuted,
         analyzers_skipped: analyzersSkipped
       }
@@ -631,7 +807,7 @@ export async function runInputUnderstandingPipeline(
       success: false,
       error: normalizedError,
       metrics: {
-        processing_time_ms: Date.now() - startedAt,
+        processing_time_ms: monotonicNow() - startedAt,
         analyzers_executed: analyzersExecuted,
         analyzers_skipped: analyzersSkipped
       }

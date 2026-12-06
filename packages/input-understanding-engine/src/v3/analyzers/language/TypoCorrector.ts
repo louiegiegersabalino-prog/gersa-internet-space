@@ -23,13 +23,15 @@ export interface TypoCorrection {
   confidence: number;
 }
 
-export interface TypoCorrectionResult {
+export export export interface TypoCorrectionResult {
   original_input: string;
   normalized_input: string;
   corrected_input: string;
   has_corrections: boolean;
   correction_count: number;
   corrections: TypoCorrection[];
+  /** Low-confidence candidates returned for review, never applied automatically. */
+  suggestions: TypoCorrection[];
 }
 
 export interface TypoRule {
@@ -230,12 +232,14 @@ export function correctTypos(
       corrected_input: normalizedInput,
       has_corrections: false,
       correction_count: 0,
-      corrections: []
+      corrections: [],
+      suggestions: []
     };
   }
 
   const rules = normalizeExtraRules(extraRules);
   const corrections: TypoCorrection[] = [];
+  const suggestions: TypoCorrection[] = [];
 
   const correctedInput = normalizedInput.replace(
     /\p{L}+/gu,
@@ -249,33 +253,29 @@ export function correctTypos(
 
       const confidence = rule.confidence ?? DEFAULT_CONFIDENCE;
 
-      // Preserve all-uppercase tokens for low-confidence rules.
-      if (
-        original === original.toUpperCase() &&
-        original !== original.toLowerCase() &&
-        confidence < LOW_CONFIDENCE_THRESHOLD
-      ) {
-        return original;
-      }
+      const suggested = preserveCase(original, rule.suggested);
 
-      const suggested = preserveCase(
-        original,
-        rule.suggested
-      );
-
-      // Do not report corrections that make no actual change.
+      // Do not report suggestions that make no actual change.
       if (suggested === original) {
         return original;
       }
 
-      corrections.push({
+      const candidate: TypoCorrection = {
         original,
         suggested,
         language: rule.language,
         position: offset,
         confidence
-      });
+      };
 
+      // Ambiguous rules are surfaced as suggestions only. The user's wording
+      // remains unchanged until a higher-level component receives confirmation.
+      if (confidence < LOW_CONFIDENCE_THRESHOLD) {
+        suggestions.push(candidate);
+        return original;
+      }
+
+      corrections.push(candidate);
       return suggested;
     }
   );
@@ -286,7 +286,8 @@ export function correctTypos(
     corrected_input: correctedInput,
     has_corrections: corrections.length > 0,
     correction_count: corrections.length,
-    corrections
+    corrections,
+    suggestions
   };
 }
 

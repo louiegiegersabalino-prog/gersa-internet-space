@@ -16,6 +16,8 @@ import {
   UncertaintySchema,
   EvidenceSchema,
   InputUnderstandingSchema,
+  ProcessingMetadataSchema,
+  ReproducibilityMetadataSchema,
   validateInputUnderstanding
 } from "../packages/input-understanding-engine/src/v3/types/schema.ts";
 
@@ -191,5 +193,40 @@ describe("GERSA Input Engine v3 — Schema Validation", () => {
   it("exports the complete validation function", () => {
     expect(typeof validateInputUnderstanding).toBe("function");
     expect(typeof InputUnderstandingSchema.safeParse).toBe("function");
+  });
+});
+
+
+describe("GERSA Input Engine v3 — metadata contract regression tests", () => {
+  it("requires a valid processing duration", () => {
+    const base = {
+      engine_name: "GERSA Input Understanding Engine",
+      engine_version: "3.0.0",
+      schema_version: "3.0.0",
+      processing_mode: "standard",
+      execution_environment: "unknown",
+      started_at: "2026-12-06T00:00:00.000Z"
+    };
+
+    expect(ProcessingMetadataSchema.safeParse({
+      ...base,
+      processing_time_ms: 0
+    }).success).toBe(true);
+    expect(ProcessingMetadataSchema.safeParse(base).success).toBe(false);
+  });
+
+  it("requires all reproducibility record fields", () => {
+    expect(ReproducibilityMetadataSchema.safeParse({
+      replay_supported: false,
+      input_hash: "sha256:abc",
+      context_version: "unversioned",
+      policy_version: "unversioned",
+      analyzer_versions: {}
+    }).success).toBe(true);
+
+    expect(ReproducibilityMetadataSchema.safeParse({
+      replay_supported: true,
+      analyzer_versions: {}
+    }).success).toBe(false);
   });
 });

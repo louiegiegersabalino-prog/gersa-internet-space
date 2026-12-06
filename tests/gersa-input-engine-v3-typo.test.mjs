@@ -109,3 +109,20 @@ describe("GERSA v3 Typo Corrector", () => {
     expect(() => corrector.correct(null)).toThrow(TypeError);
   });
 });
+
+
+describe("GERSA v3 Typo Corrector — low-confidence safety", () => {
+  it("suggests low-confidence corrections without changing user text", () => {
+    const result = correctTypos("ge na tayo");
+
+    expect(result.corrected_input).toBe("ge na tayo");
+    expect(result.has_corrections).toBe(false);
+    expect(result.correction_count).toBe(0);
+    expect(result.suggestions).toHaveLength(1);
+    expect(result.suggestions[0]).toMatchObject({
+      original: "ge",
+      suggested: "sige",
+      confidence: 0.7
+    });
+  });
+});
