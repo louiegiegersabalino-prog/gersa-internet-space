@@ -23,7 +23,7 @@ export interface TypoCorrection {
   confidence: number;
 }
 
-export export export interface TypoCorrectionResult {
+export interface TypoCorrectionResult {
   original_input: string;
   normalized_input: string;
   corrected_input: string;
