@@ -1,10 +1,4 @@
-/**
- * GERSA Central Language Dictionary V1 foundation.
- *
- * This entry point intentionally exports only the validated data contracts
- * and deterministic normalization utilities. Storage adapters and candidate
- * workflows belong to later implementation stages.
- */
+/** GERSA Central Language Dictionary V1 public package API. */
 export {
   DictionaryLanguageCodeSchema,
   DictionaryEntryTypeSchema,
@@ -14,7 +8,6 @@ export {
   DictionaryCandidateSchema,
   DictionaryVersionSchema
 } from "./types.js";
-
 export type {
   DictionaryLanguageCode,
   DictionaryEntryType,
@@ -23,8 +16,8 @@ export type {
   DictionarySense,
   DictionaryVersion
 } from "./types.js";
-
-export {
-  normalizeDictionaryTerm,
-  createDictionaryLookupKey
-} from "./normalization.js";
+export { normalizeDictionaryTerm, createDictionaryLookupKey } from "./normalization.js";
+export { CandidateWorkflow, scoreDictionaryCandidate, findDictionaryDuplicate } from "./core/index.js";
+export type { DictionaryObservation } from "./core/index.js";
+export { MemoryDictionaryStore, IndexedDbDictionaryStore } from "./storage/index.js";
+export type { DictionaryStore } from "./storage/index.js";
