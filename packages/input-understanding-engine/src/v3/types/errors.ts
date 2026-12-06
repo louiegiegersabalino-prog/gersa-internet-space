@@ -2,8 +2,7 @@
  * GERSA Input Understanding Engine v3
  * Standardized Error Definitions
  *
- * Provides consistent, structured errors for engine processing,
- * validation, security, integration, and recovery.
+ * Separates safe public diagnostics from internal causes.
  */
 
 export type EngineErrorCode =
@@ -62,9 +61,26 @@ export interface EngineErrorOptions {
   cause?: unknown;
 }
 
-/**
- * Standard engine error class.
- */
+function redactSensitiveText(value: string): string {
+  return value
+    .replace(/\bBearer\s+[^\s,;]+/gi, "Bearer [REDACTED]")
+    .replace(/((?:api[_-]?key|access[_-]?token|secret|password)\s*[:=]\s*)[^\s,;]+/gi, "$1[REDACTED]");
+}
+
+function safePublicDetails(details?: EngineErrorDetails): EngineErrorDetails | undefined {
+  if (!details) return undefined;
+
+  const safe: EngineErrorDetails = {};
+  if (details.field !== undefined) safe.field = redactSensitiveText(details.field).slice(0, 128);
+  if (details.expected !== undefined) safe.expected = redactSensitiveText(details.expected).slice(0, 256);
+  if (details.stage !== undefined) safe.stage = redactSensitiveText(details.stage).slice(0, 128);
+  if (details.correlation_id !== undefined) safe.correlation_id = redactSensitiveText(details.correlation_id).slice(0, 128);
+
+  // received and reason are intentionally omitted from public serialization:
+  // they can contain raw user content, tokens, or internal exception details.
+  return Object.keys(safe).length > 0 ? safe : undefined;
+}
+
 export class GersaEngineError extends Error {
   readonly code: EngineErrorCode;
   readonly category: EngineErrorCategory;
@@ -74,14 +90,13 @@ export class GersaEngineError extends Error {
   readonly cause?: unknown;
 
   constructor(options: EngineErrorOptions) {
-    super(options.message);
-
+    super(redactSensitiveText(options.message));
     this.name = "GersaEngineError";
     this.code = options.code;
     this.category = options.category;
     this.severity = options.severity;
     this.retryable = options.retryable ?? false;
-    this.details = options.details;
+    this.details = options.details ? { ...options.details } : undefined;
     this.cause = options.cause;
 
     Object.setPrototypeOf(this, new.target.prototype);
@@ -93,16 +108,13 @@ export class GersaEngineError extends Error {
       code: this.code,
       category: this.category,
       severity: this.severity,
-      message: this.message,
+      message: redactSensitiveText(this.message),
       retryable: this.retryable,
-      details: this.details
+      details: safePublicDetails(this.details)
     };
   }
 }
 
-/**
- * Creates a standardized engine error.
- */
 export function createEngineError(
   options: EngineErrorOptions
 ): GersaEngineError {
@@ -110,33 +122,19 @@ export function createEngineError(
 }
 
 /**
- * Safely converts unknown errors into a standard format.
+ * Unknown exceptions are not safe to expose. Keep the original as an internal
+ * cause and return a generic public message.
  */
-export function normalizeEngineError(
-  error: unknown
-): GersaEngineError {
+export function normalizeEngineError(error: unknown): GersaEngineError {
   if (error instanceof GersaEngineError) {
     return error;
-  }
-
-  if (error instanceof Error) {
-    return createEngineError({
-      code: "INTERNAL_ERROR",
-      category: "system",
-      severity: "error",
-      message: error.message || "An unexpected engine error occurred.",
-      cause: error
-    });
   }
 
   return createEngineError({
     code: "INTERNAL_ERROR",
     category: "system",
     severity: "error",
-    message: "An unknown engine error occurred.",
-    details: {
-      reason: "Non-Error value was thrown."
-    },
+    message: "An unexpected engine error occurred.",
     cause: error
   });
 }

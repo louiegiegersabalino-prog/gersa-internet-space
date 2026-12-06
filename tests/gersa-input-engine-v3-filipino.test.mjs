@@ -99,6 +99,10 @@ describe("GERSA v3 Filipino Detector", () => {
     expect(result.detected).toBe(true);
   });
 
+  it("rejects non-string input through the exported function", () => {
+    expect(() => detectFilipino(null)).toThrow(TypeError);
+  });
+
   it("rejects non-string input through the class method", () => {
     const detector = new FilipinoDetector();
 

@@ -73,7 +73,7 @@ interface LanguageScores {
 }
 
 function tokenize(input: string): string[] {
-  return input.toLowerCase().match(/\p{L}+/gu) ?? [];
+  return input.normalize("NFC").toLowerCase().match(/\p{L}+/gu) ?? [];
 }
 
 function calculateScores(tokens: string[]): LanguageScores {
@@ -198,6 +198,10 @@ export class LanguageAnalyzer implements PipelineAnalyzer {
     input: string,
     current: InputUnderstanding
   ): AnalyzerOutput {
+    if (typeof input !== "string") {
+      throw new TypeError("LanguageAnalyzer input must be a string.");
+    }
+
     const languageResult = detectLanguage(input);
 
     return {

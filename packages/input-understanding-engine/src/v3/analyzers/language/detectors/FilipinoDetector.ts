@@ -94,6 +94,10 @@ function countPatternMatches(
 export function detectFilipino(
   input: string
 ): FilipinoDetectionResult {
+  if (typeof input !== "string") {
+    throw new TypeError("detectFilipino input must be a string.");
+  }
+
   const normalized = input.normalize("NFC").toLocaleLowerCase("fil-PH");
   const tokens = tokenize(normalized);
 

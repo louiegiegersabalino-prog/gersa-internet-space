@@ -1,13 +1,26 @@
-
 /**
  * GERSA Input Understanding Engine v3
  * Analyzer Registry
  *
- * Manages analyzer registration, lookup, removal,
- * validation, and ordered retrieval.
+ * Stores validated, shallow-frozen analyzer descriptors in registration order.
  */
 
 import type { PipelineAnalyzer } from "./pipeline.js";
+import { createEngineError } from "../types/errors.js";
+
+function snapshotAnalyzer(analyzer: PipelineAnalyzer): PipelineAnalyzer {
+  const name = analyzer.name;
+  const version = analyzer.version;
+  const feature = analyzer.feature;
+  const analyze = analyzer.analyze;
+
+  return Object.freeze({
+    name,
+    version,
+    feature,
+    analyze: analyze.bind(analyzer)
+  });
+}
 
 export class AnalyzerSet {
   private readonly analyzers = new Map<string, PipelineAnalyzer>();
@@ -16,30 +29,29 @@ export class AnalyzerSet {
     this.registerMany(initialAnalyzers);
   }
 
-  /**
-   * Register one analyzer.
-   */
   register(analyzer: PipelineAnalyzer): this {
     this.validateAnalyzer(analyzer);
 
     if (this.analyzers.has(analyzer.name)) {
-      throw new Error(
-        `Analyzer '${analyzer.name}' is already registered.`
-      );
+      throw createEngineError({
+        code: "ANALYSIS_FAILED",
+        category: "analysis",
+        severity: "error",
+        message: "An analyzer with this name is already registered.",
+        details: { stage: "analyzer_registration" }
+      });
     }
 
-    this.analyzers.set(analyzer.name, analyzer);
-
+    this.analyzers.set(analyzer.name, snapshotAnalyzer(analyzer));
     return this;
   }
 
   /**
-   * Register multiple analyzers.
-   * Validation is completed before modifying the registry.
+   * Validates the entire batch before changing registry state.
    */
   registerMany(analyzers: PipelineAnalyzer[]): this {
     if (!Array.isArray(analyzers)) {
-      throw new Error("Analyzers must be provided as an array.");
+      throw new TypeError("Analyzers must be provided as an array.");
     }
 
     const pending = new Map<string, PipelineAnalyzer>();
@@ -47,16 +59,17 @@ export class AnalyzerSet {
     for (const analyzer of analyzers) {
       this.validateAnalyzer(analyzer);
 
-      if (
-        this.analyzers.has(analyzer.name) ||
-        pending.has(analyzer.name)
-      ) {
-        throw new Error(
-          `Duplicate analyzer name: '${analyzer.name}'.`
-        );
+      if (this.analyzers.has(analyzer.name) || pending.has(analyzer.name)) {
+        throw createEngineError({
+          code: "ANALYSIS_FAILED",
+          category: "analysis",
+          severity: "error",
+          message: "Duplicate analyzer registration was rejected.",
+          details: { stage: "analyzer_registration" }
+        });
       }
 
-      pending.set(analyzer.name, analyzer);
+      pending.set(analyzer.name, snapshotAnalyzer(analyzer));
     }
 
     for (const [name, analyzer] of pending) {
@@ -66,97 +79,82 @@ export class AnalyzerSet {
     return this;
   }
 
-  /**
-   * Remove an analyzer by name.
-   */
   unregister(name: string): boolean {
-    return this.analyzers.delete(name);
+    return typeof name === "string" ? this.analyzers.delete(name) : false;
   }
 
-  /**
-   * Find an analyzer by name.
-   */
   get(name: string): PipelineAnalyzer | undefined {
     return this.analyzers.get(name);
   }
 
-  /**
-   * Check whether an analyzer is registered.
-   */
   has(name: string): boolean {
     return this.analyzers.has(name);
   }
 
   /**
-   * Return all registered analyzers in registration order.
-   * A new array is returned to protect the internal registry.
+   * A fresh array is returned. The registered descriptors themselves are
+   * shallow-frozen snapshots, so callers cannot replace their name/version/
+   * feature/analyze fields after registration.
    */
   getAll(): PipelineAnalyzer[] {
     return Array.from(this.analyzers.values());
   }
 
-  /**
-   * Return the number of registered analyzers.
-   */
   get size(): number {
     return this.analyzers.size;
   }
 
-  /**
-   * Remove all registered analyzers.
-   */
   clear(): void {
     this.analyzers.clear();
   }
 
-  /**
-   * Validate analyzer structure before registration.
-   */
-  private validateAnalyzer(
-    analyzer: PipelineAnalyzer
-  ): void {
-    if (!analyzer || typeof analyzer !== "object") {
-      throw new Error("Invalid analyzer: expected an object.");
+  private validateAnalyzer(analyzer: PipelineAnalyzer): void {
+    if (!analyzer || typeof analyzer !== "object" || Array.isArray(analyzer)) {
+      throw new TypeError("Invalid analyzer: expected an object.");
     }
 
     if (
       typeof analyzer.name !== "string" ||
-      analyzer.name.trim().length === 0
+      analyzer.name.trim().length === 0 ||
+      analyzer.name !== analyzer.name.trim()
     ) {
-      throw new Error(
-        "Invalid analyzer: a non-empty name is required."
-      );
-    }
-
-    if (analyzer.name !== analyzer.name.trim()) {
-      throw new Error(
-        "Invalid analyzer: name cannot contain leading or trailing spaces."
-      );
+      throw new TypeError("Invalid analyzer: name must be non-empty and trimmed.");
     }
 
     if (typeof analyzer.analyze !== "function") {
-      throw new Error(
-        `Invalid analyzer '${analyzer.name}': analyze must be a function.`
-      );
+      throw new TypeError("Invalid analyzer: analyze must be a function.");
     }
 
     if (
       analyzer.version !== undefined &&
       (
         typeof analyzer.version !== "string" ||
-        analyzer.version.trim().length === 0
+        analyzer.version.trim().length === 0 ||
+        analyzer.version !== analyzer.version.trim()
       )
     ) {
-      throw new Error(
-        `Invalid analyzer '${analyzer.name}': version must be a non-empty string.`
-      );
+      throw new TypeError("Invalid analyzer: version must be non-empty and trimmed.");
+    }
+
+    if (
+      analyzer.feature !== undefined &&
+      ![
+        "language_detection",
+        "intent_detection",
+        "entity_extraction",
+        "context_resolution",
+        "reference_resolution",
+        "instruction_analysis",
+        "risk_assessment",
+        "evidence_analysis",
+        "clarification_detection"
+      ].includes(analyzer.feature)
+    ) {
+      throw new TypeError("Invalid analyzer: feature is not a supported pipeline feature.");
     }
   }
 }
 
-/**
- * Create an empty or pre-populated analyzer registry.
- */
 export function createAnalyzerSet(
   analyzers: PipelineAnalyzer[] = []
 ): AnalyzerSet {

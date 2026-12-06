@@ -1,4 +1,3 @@
-
 /**
  * GERSA Input Understanding Engine v3
  * Public Entry Point
@@ -6,75 +5,139 @@
  * Central export point for the v3 engine.
  */
 
-// Core
-export {
-  runInputUnderstandingPipeline,
-} from "./core/pipeline.js";
-
+export { runInputUnderstandingPipeline } from "./core/pipeline.js";
 export type {
   PipelineAnalyzer,
+  PipelineInput,
+  PipelineExecutionResult,
   PipelineResult,
+  AnalyzerOutput
 } from "./core/pipeline.js";
 
-export {
-  AnalyzerSet,
-  createAnalyzerSet,
-} from "./core/AnalyzerSet.js";
+export { AnalyzerSet, createAnalyzerSet } from "./core/AnalyzerSet.js";
 
-// Pipeline Options
 export {
   createPipelineOptions,
   validatePipelineOptions,
   isPipelineCancelled,
   throwIfPipelineCancelled,
+  DEFAULT_PIPELINE_OPTIONS,
+  DEFAULT_PIPELINE_RESOURCE_LIMITS,
+  MAX_PIPELINE_RESOURCE_LIMITS,
+  DEFAULT_PIPELINE_FEATURES
 } from "./core/PipelineOptions.js";
 
 export type {
   PipelineOptions,
+  PipelineOptionsOverrides,
   PipelineResourceLimits,
-  PipelineFeatureOptions,
+  PipelineFeatureOptions
 } from "./core/PipelineOptions.js";
 
-// Canonical Schema
 export {
   InputUnderstandingSchema,
+  MessageTypeSchema,
+  IntentSchema,
+  LanguageSchema,
+  IntentCandidateSchema,
+  EntitySchema,
+  NegationSchema,
+  ContextReferenceSchema,
+  ContextSchema,
+  TaskDependencySchema,
+  TaskSchema,
+  TemporalEventSchema,
+  TemporalSchema,
+  ConfidenceSchema,
+  UncertaintySchema,
+  ClarificationSchema,
+  CorrectionSchema,
+  AuthoritySchema,
+  RiskSchema,
+  EvidenceProvenanceSchema,
+  EvidenceSchema,
+  MemoryAssessmentSchema,
+  ProcessingModeSchema,
+  ExecutionEnvironmentSchema,
+  RequestMetadataSchema,
+  ProcessingMetadataSchema,
+  ReproducibilityMetadataSchema,
+  EngineMetadataSchema,
+  MAX_INPUT_CHARACTERS,
   validateInputUnderstanding,
+  safeValidateInputUnderstanding
 } from "./types/schema.js";
 
-// Domain Types
-export type * from "./types/domain.js";
+export type {
+  InputUnderstanding,
+  Intent,
+  MessageType,
+  LanguageAssessment,
+  IntentCandidate,
+  Entity,
+  Negation,
+  ContextReference,
+  TaskDependency,
+  Task,
+  TemporalEvent,
+  Temporal,
+  Confidence,
+  Uncertainty,
+  Clarification,
+  Correction,
+  Authority,
+  Risk,
+  EvidenceProvenance,
+  Evidence,
+  MemoryAssessment,
+  ProcessingMode as SchemaProcessingMode,
+  ExecutionEnvironment as SchemaExecutionEnvironment,
+  RequestMetadataContract,
+  ProcessingMetadataContract,
+  ReproducibilityMetadataContract,
+  EngineMetadataContract
+} from "./types/schema.js";
 
-// Error Handling
+export type {
+  EngineVersion,
+  Language,
+  ConfidenceLevel,
+  RiskLevel,
+  UncertaintyType,
+  InstructionSource,
+  InputMessage,
+  InputUnderstandingResult
+} from "./types/domain.js";
+
 export {
-  EngineErrorCode,
-  EngineErrorCategory,
-  EngineErrorSeverity,
   GersaEngineError,
   createEngineError,
-  normalizeEngineError,
+  normalizeEngineError
 } from "./types/errors.js";
 
 export type {
+  EngineErrorCode,
+  EngineErrorCategory,
+  EngineErrorSeverity,
   EngineErrorDetails,
-  CreateEngineErrorOptions,
+  EngineErrorOptions
 } from "./types/errors.js";
 
-// Metadata
 export {
   ENGINE_NAME,
   ENGINE_VERSION,
   SCHEMA_VERSION,
-  ProcessingMode,
-  ExecutionEnvironment,
   createRequestId,
   createRequestMetadata,
   createProcessingMetadata,
-  completeProcessingMetadata,
+  completeProcessingMetadata
 } from "./types/metadata.js";
 
 export type {
+  ProcessingMode,
+  ExecutionEnvironment,
   RequestMetadata,
   ProcessingMetadata,
   ReproducibilityMetadata,
-  EngineMetadata,
+  EngineMetadata
 } from "./types/metadata.js";
