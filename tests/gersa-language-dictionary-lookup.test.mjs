@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  CandidateWorkflow,
   DictionaryEngine,
   MemoryDictionaryStore
 } from "../packages/language-dictionary/src/index.js";
@@ -65,11 +66,32 @@ describe("GERSA DictionaryEngine", () => {
     expect(await engine.lookup("fil", "word", "sige")).toBeNull();
   });
 
-  it("does not expose pending candidates as dictionary matches", async () => {
+  it("does not expose a stored pending candidate as a dictionary match", async () => {
     const store = new MemoryDictionaryStore();
-    const engine = new DictionaryEngine(store);
+    const workflow = new CandidateWorkflow(store);
+    await workflow.collect({
+      candidate_id: "candidate-unreviewed-word",
+      language_code: "fil",
+      entry_type: "word",
+      headword: "unreviewed-word",
+      proposed_forms: [],
+      language_hypotheses: ["fil"],
+      context_tags: [],
+      source_type: "user_input",
+      observed_at: at
+    });
 
+    const candidates = await store.listCandidates();
+    expect(candidates).toHaveLength(1);
+    expect(candidates[0]).toMatchObject({
+      candidate_id: "candidate-unreviewed-word",
+      state: "pending",
+      headword: "unreviewed-word"
+    });
+
+    const engine = new DictionaryEngine(store);
     expect(await engine.lookup("fil", "word", "unreviewed-word")).toBeNull();
+    expect(await engine.lookup("fil", "word", "UNREVIEWED-WORD")).toBeNull();
   });
 
   it("returns all matching entries in deterministic priority order", async () => {
