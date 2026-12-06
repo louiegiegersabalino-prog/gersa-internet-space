@@ -1,36 +1,20 @@
 import { z } from "zod";
 
-/**
- * GERSA Central Language Dictionary V1 contracts.
- * Language identifiers use BCP-47 language tags.
- * Taglish is represented as a language profile (tl-en), not a language code.
- */
-
+/** Shared GERSA language dictionary contracts. */
 export const DictionaryLanguageCodeSchema = z
   .string()
-  .regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/);
+  .regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/)
+  .refine((value) => value.toLowerCase() !== "tl-en", {
+    message: "Taglish is a language-analysis profile, not a dictionary language code."
+  });
 
 export const DictionaryEntryTypeSchema = z.enum([
-  "word",
-  "phrase",
-  "affix",
-  "expression",
-  "pattern"
+  "word", "phrase", "affix", "expression", "pattern"
 ]);
 
 export const DictionaryPartOfSpeechSchema = z.enum([
-  "noun",
-  "pronoun",
-  "verb",
-  "adjective",
-  "adverb",
-  "preposition",
-  "conjunction",
-  "interjection",
-  "particle",
-  "determiner",
-  "affix",
-  "other"
+  "noun", "pronoun", "verb", "adjective", "adverb", "preposition",
+  "conjunction", "interjection", "particle", "determiner", "affix", "other"
 ]);
 
 export const DictionarySenseSchema = z.object({

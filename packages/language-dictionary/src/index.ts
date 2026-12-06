@@ -21,3 +21,6 @@ export {
   normalizeDictionaryTerm,
   createDictionaryLookupKey
 } from "./normalization.js";
+
+export * from "./storage/index.js";
+export * from "./core/index.js";
