@@ -1,58 +1,61 @@
 # GERSA Central Language Dictionary V1
 
-The V1 package is the shared language-data foundation intended for GERSA Input
-Understanding Engine and future One Brain language modules.
+The V1 package begins with shared, validated language-data contracts for the
+GERSA Input Understanding Engine and future One Brain language modules.
 
-## Implemented in this proposal
+## Implemented in this foundation
 
-- Validated Zod contracts for dictionary entries, senses, candidates, and version metadata.
+- Zod contracts for dictionary entries, senses, candidates, and version metadata.
+- BCP-47-style language identifiers for dictionary entries. Taglish remains a
+  language-analysis/code-switch profile, not a dictionary language code.
 - Deterministic Unicode NFC normalization and language/type-specific lookup keys.
-- A storage contract with in-memory and browser IndexedDB implementations.
-- Shared dictionary lookup for approved entries and their forms.
-- Duplicate detection for approved entries, variants, and pending candidates.
-- Candidate observation aggregation, evidence scoring, and explicit reviewer approval/rejection.
-- Tests for validation, lookup, candidate aggregation, human approval, and sensitive-content exclusion.
+- Focused tests for schema validation and lookup normalization.
 
 ## Architecture decisions
 
 1. **One shared source of language data.** English, Filipino, typo assistance,
-   Taglish/code-switch analysis, and future language analyzers will use this package.
+   Taglish/code-switch analysis, and future language analyzers are intended to
+   consume this package through reviewed adapters.
 2. **Explicit language identity.** Entries use language tags such as `en`,
    `fil`, and `tl`. Taglish is a code-switch analysis profile, not a dictionary
    language code.
 3. **Separate entries, senses, forms, and variants.** A spelling variant does
    not automatically become a separate meaning. Inflected forms can point to a lemma.
-4. **Candidate collection is not approval.** Unknown terms are candidates.
-   Duplicate checks and evidence scoring do not establish truth. V1 never
-   automatically approves a candidate.
-5. **Privacy by design.** Candidate records store term-level evidence counts,
-   language hypotheses, and broad context tags only. They must not store full
-   user messages or private conversation excerpts. Sensitive/personal-pattern
-   candidates are excluded from human-review eligibility.
-6. **Local-first storage.** IndexedDB provides browser persistence without a
-   network dependency. The in-memory store supports tests and controlled fallback.
-   Optional synchronization adapters can be added later.
-7. **No silent destructive updates.** Approved entries have status and version
-   fields. Append-only revision history and conflict-safe multi-device sync are
-   still required before shared cloud editing.
-8. **Human authority.** A reviewer identity is required to approve or reject a
-   candidate. Candidate score is an evidence heuristic, not a probability.
+4. **Candidate collection is not approval.** Unknown terms may become candidates
+   in a later workflow. Duplicate checks and evidence scoring do not establish
+   truth. No candidate may be automatically approved.
+5. **Privacy by design.** Future candidate collection must avoid full user
+   messages and private conversation excerpts, and must exclude sensitive or
+   personal data from shared dictionary review.
+6. **Local-first storage.** Browser persistence and controlled in-memory
+   adapters are planned behind a storage contract; they are not implemented here.
+7. **No silent destructive updates.** Approved entries will need versioning,
+   append-only revision history, and conflict-safe synchronization before
+   shared editing is enabled.
+8. **Human authority.** A human reviewer must explicitly approve or reject
+   candidates. Any future candidate score is an evidence heuristic, not a probability.
 
-## Storage and integration boundaries
+## Scope and implementation boundaries
 
-The dictionary core does not depend on Supabase or an AI provider. IndexedDB is
-a local browser adapter; a future desktop runtime can provide a SQLite adapter,
-and optional cloud synchronization can be implemented behind the same store
-contract. Existing Supabase profile tables and API integrations remain untouched.
+This pull request is the data-contract and architecture foundation only.
+It does not implement storage adapters, candidate scoring or review workflows,
+dictionary lookup engines, revision/audit storage, seed lexicons, or detector
+integration.
 
-## Not yet implemented
+The package does not depend on Supabase or an AI provider. Existing Supabase
+profile tables, API routes, provider integrations, frontend code, and Input
+Understanding Engine V3 detectors remain untouched.
 
-- Append-only revision/audit storage and cross-device conflict resolution.
+## Planned subsequent stages
+
+- Storage interface and in-memory / IndexedDB adapters.
+- Duplicate detection, candidate evidence scoring, and explicit reviewer workflow.
+- Dictionary lookup across approved entries, forms, and variants.
+- Append-only revision/audit storage and conflict-safe synchronization.
 - Curated English and Filipino seed lexicons with source/license provenance.
 - Language morphology/affix and Taglish pattern catalogs.
-- Production detector adapters and integration into Input Understanding Engine V3.
-- Automated confidence calibration against a reviewed corpus.
-- Transactional multi-writer approval for synchronized repositories.
+- Reviewed adapters and integration into Input Understanding Engine V3.
+- Confidence calibration against a reviewed corpus and privacy/security testing.
 
-These remain separate reviewable stages; this package does not claim that the
-existing detectors already consume the central dictionary.
+These are planned capabilities, not implemented functionality. This foundation
+does not claim that existing detectors already consume a central dictionary.
