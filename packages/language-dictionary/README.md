@@ -1,7 +1,7 @@
 # GERSA Central Language Dictionary V1
 
-The package now includes validated contracts, deterministic lookup normalization,
-storage adapters, and an explicit candidate review workflow.
+The package includes validated contracts, deterministic lookup normalization,
+storage adapters, a candidate review workflow, and an approved-entry lookup engine.
 
 ## Implemented
 
@@ -18,6 +18,21 @@ storage adapters, and an explicit candidate review workflow.
   together in one storage transaction.
 - A bounded evidence heuristic. It is not a probability, quality guarantee, or
   automatic approval mechanism.
+- A deterministic DictionaryEngine that looks up approved headwords, forms, and
+  variants using normalized exact matching and returns the matching entry.
+
+## Lookup behavior and limitations
+
+DictionaryEngine only returns entries whose status is `approved`, and requires
+the requested language code and entry type to match. Headword matches rank before
+forms, then variants; ties are ordered by entry ID for deterministic results.
+Pending candidates and deprecated entries are not returned.
+
+Lookup is exact after Unicode NFC, whitespace, and case normalization. There is
+no fuzzy spelling correction, morphology or affix analysis, translation,
+semantic inference, Taglish code-switch resolution, or automatic meaning
+generation in this stage. A missing result means no approved exact match was
+found; it does not prove that a word does not exist.
 
 ## Safety and limitations
 
