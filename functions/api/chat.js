@@ -129,10 +129,28 @@ export async function onRequestPost({ request, env }) {
   } catch (err) {
     console.error("[GERSA AI ERROR]", err);
 
+    const genericMessage = "GERSA AI is temporarily unavailable. Please try again.";
+    const diagnosticsEnabled = env.GERSA_DEBUG_ERRORS === "true";
+
+    if (diagnosticsEnabled) {
+      const rawMessage = err instanceof Error
+        ? err.message
+        : "Unknown server error";
+      const safeMessage = rawMessage
+        .slice(0, 300)
+        .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[REDACTED]")
+        .replace(/Bearer\s+\S+/gi, "Bearer [REDACTED]");
+
+      return Response.json(
+        {
+          error: `GERSA diagnostic: ${safeMessage}`
+        },
+        { status: 502 }
+      );
+    }
+
     return Response.json(
-      {
-        error: "GERSA AI is temporarily unavailable. Please try again."
-      },
+      { error: genericMessage },
       { status: 502 }
     );
   }
