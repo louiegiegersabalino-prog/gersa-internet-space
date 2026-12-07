@@ -6,31 +6,57 @@ export async function generateWithGemini({ message, env }) {
 
   const model = env.GEMINI_MODEL || "gemini-2.5-flash";
 
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": env.GEMINI_API_KEY
-      },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: message }]
-          }
-        ]
-      })
-    }
-  );
+  let res;
 
-  const data = await res.json();
+  try {
+    res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": env.GEMINI_API_KEY
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              role: "user",
+              parts: [{ text: message }]
+            }
+          ]
+        })
+      }
+    );
+  } catch (err) {
+    console.error("[GERSA GEMINI NETWORK ERROR]", err?.message);
+    throw new Error("Gemini network request failed");
+  }
+
+  const raw = await res.text();
+  let data;
+
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    console.error("[GERSA GEMINI INVALID RESPONSE]", {
+      status: res.status,
+      body: raw.slice(0, 1000)
+    });
+    throw new Error(`Gemini returned invalid JSON (HTTP ${res.status})`);
+  }
 
   if (!res.ok) {
-    throw new Error(
-      data.error?.message || `Gemini HTTP ${res.status}`
-    );
+    const errorMessage =
+      data?.error?.message || `Gemini HTTP ${res.status}`;
+
+    console.error("[GERSA GEMINI API ERROR]", {
+      status: res.status,
+      statusText: res.statusText,
+      message: errorMessage,
+      model
+    });
+
+    throw new Error(`Gemini HTTP ${res.status}: ${errorMessage}`);
   }
 
   const answer = data?.candidates?.[0]?.content?.parts
@@ -38,6 +64,10 @@ export async function generateWithGemini({ message, env }) {
     .join("");
 
   if (!answer?.trim()) {
+    console.error("[GERSA GEMINI EMPTY RESPONSE]", {
+      model,
+      finishReason: data?.candidates?.[0]?.finishReason
+    });
     throw new Error("Gemini returned empty response");
   }
 
