@@ -11,6 +11,24 @@ const ENGINES = {
   groq: generateWithGroq,
 };
 
+function shouldAutomaticallyUseGroq(provider, error, env) {
+  if (provider !== "gemini" || !env.GROQ_API_KEY) return false;
+
+  const message = error?.message || "";
+  const isLocationRejection =
+    /user location is not supported for the api use/i.test(message);
+  const isTemporaryCapacityOrServerFailure =
+    /Gemini HTTP (?:429|5\d\d)\b/i.test(message);
+  const isNetworkFailure =
+    /Gemini network request failed/i.test(message);
+
+  return (
+    isLocationRejection ||
+    isTemporaryCapacityOrServerFailure ||
+    isNetworkFailure
+  );
+}
+
 export async function runEngine({ provider, message, env }) {
   const selected = (
     provider || env.DEFAULT_AI_PROVIDER || "gemini"
@@ -30,19 +48,14 @@ export async function runEngine({ provider, message, env }) {
   } catch (err) {
     console.error(`[GERSA] ${selected} failed:`, err.message);
 
-    // Cloudflare edge egress can be geolocated incorrectly by Google.
-    // If Gemini rejects only because of request location, use Groq when
-    // its server-side key is configured, even without a manual fallback.
-    const isGeminiLocationError =
-      selected === "gemini" &&
-      /user location is not supported for the api use/i.test(err?.message || "");
-
+    // Keep an explicitly configured fallback authoritative for existing
+    // deployments. Otherwise, automatically use Groq for Gemini location
+    // rejection and transient capacity/server/network failures.
     const configuredFallback = (
       env.FALLBACK_AI_PROVIDER || ""
     ).toLowerCase().trim();
-
     const fallback = configuredFallback ||
-      (isGeminiLocationError && env.GROQ_API_KEY ? "groq" : "");
+      (shouldAutomaticallyUseGroq(selected, err, env) ? "groq" : "");
 
     if (fallback && fallback !== selected && ENGINES[fallback]) {
       console.log(`[GERSA] Falling back from ${selected} to ${fallback}`);
