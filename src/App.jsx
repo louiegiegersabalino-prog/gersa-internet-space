@@ -155,7 +155,8 @@ export default function App() {
         ...current,
         {
           role: "assistant",
-          text: result.reply || "Walang natanggap na sagot mula sa AI."
+          text: result.reply || "Walang natanggap na sagot mula sa AI.",
+          provider: result.provider || null
         }
       ]);
 
@@ -308,7 +309,7 @@ export default function App() {
                     <h1>GERSA AI Workspace</h1>
                     <p>Your dedicated workspace for questions, planning, writing and creative work.</p>
                   </div>
-                  <span className="ai-studio-engine">Current response engine: Google Gemini</span>
+                  <span className="ai-studio-engine">The provider used for each reply is shown above its response.</span>
                 </header>
                 <div className="ai-studio-conversation" role="log" aria-live="polite" aria-relevant="additions">
                   {chatMessages.length === 0 ? (
@@ -326,7 +327,7 @@ export default function App() {
                     <div className="ai-studio-message-list">
                       {chatMessages.map((message, index) => (
                         <div key={`${message.role}-${index}`} className={`ai-studio-message ${message.role}`}>
-                          <span className="ai-studio-message-role">{message.role === "user" ? "You" : "GERSA AI"}</span>
+                          <span className="ai-studio-message-role">{message.role === "user" ? "You" : message.provider ? `${message.provider.toUpperCase()} • GERSA AI` : "GERSA AI"}</span>
                           <div>{message.text}</div>
                         </div>
                       ))}
@@ -457,6 +458,9 @@ export default function App() {
                   <div className="chat-message-list">
                     {chatMessages.map((message, index) => (
                       <div key={index} className={`chat-message ${message.role}`}>
+                        {message.role === "assistant" && message.provider && (
+                          <span className="chat-message-provider">{message.provider.toUpperCase()} • GERSA AI</span>
+                        )}
                         {message.text}
                       </div>
                     ))}
