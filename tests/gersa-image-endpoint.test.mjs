@@ -22,7 +22,7 @@ function makeEnv(ai = { run: vi.fn().mockResolvedValue({ image: "ZmFrZS1wbmc=" }
 }
 
 describe("GERSA image generation endpoint", () => {
-  it("authenticates the member and calls the configured Workers AI image model", async () => {
+  it("authenticates the member and sends FLUX.2 Klein multipart input", async () => {
     const ai = { run: vi.fn().mockResolvedValue({ image: "ZmFrZS1wbmc=" }) };
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 200 })));
 
@@ -36,11 +36,16 @@ describe("GERSA image generation endpoint", () => {
     expect(data.image).toBe("ZmFrZS1wbmc=");
     expect(data.mimeType).toBe("image/png");
     expect(data.model).toBe(IMAGE_MODEL);
-    expect(ai.run).toHaveBeenCalledWith(IMAGE_MODEL, {
-      prompt: "A cinematic city street at night",
-      width: 1024,
-      height: 1024
-    });
+
+    const [model, options] = ai.run.mock.calls[0];
+    expect(model).toBe(IMAGE_MODEL);
+    expect(options.multipart.contentType).toContain("multipart/form-data");
+    const submittedForm = await new Response(options.multipart.body, {
+      headers: { "Content-Type": options.multipart.contentType }
+    }).formData();
+    expect(submittedForm.get("prompt")).toBe("A cinematic city street at night");
+    expect(submittedForm.get("width")).toBe("1024");
+    expect(submittedForm.get("height")).toBe("1024");
     vi.unstubAllGlobals();
   });
 
