@@ -62,3 +62,61 @@
   .ai-studio-composer-footer{align-items:flex-start;flex-direction:column}
   .ai-studio-send{width:100%}
 }
+
+
+/* GERSA AI CHAT — expanded conversation window for long replies and image previews */
+.ai-chat-dock:not(.chat-is-minimized){
+  display:flex;
+  flex-direction:column;
+  height:min(560px, calc(100vh - 48px));
+  max-height:calc(100vh - 32px);
+  width:min(900px, calc(100vw - 320px));
+}
+.ai-chat-dock:not(.chat-is-minimized) .chat-body{
+  flex:1 1 auto;
+  min-height:0;
+  max-height:none;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.ai-chat-dock:not(.chat-is-minimized) .chat-message{
+  max-width:92%;
+  font-size:13px;
+  line-height:1.65;
+}
+.ai-chat-dock:not(.chat-is-minimized) .chat-message img{
+  display:block;
+  max-width:100%;
+  height:auto;
+  max-height:420px;
+  object-fit:contain;
+  margin-top:8px;
+  border-radius:10px;
+}
+.member-main:not(.member-main-ai){padding-bottom:620px}
+@media(max-width:1050px){
+  .ai-chat-dock:not(.chat-is-minimized){width:calc(100vw - 290px)}
+}
+@media(max-width:700px){
+  .ai-chat-dock:not(.chat-is-minimized){
+    height:min(62dvh, 600px);
+    min-height:360px;
+    max-height:calc(100dvh - 24px);
+    left:12px;
+    right:12px;
+    bottom:10px;
+    width:auto;
+  }
+  .ai-chat-dock:not(.chat-is-minimized) .chat-body{
+    max-height:none;
+    padding:13px;
+  }
+  .ai-chat-dock:not(.chat-is-minimized) .chat-message{
+    max-width:96%;
+    font-size:12px;
+  }
+  .member-main:not(.member-main-ai){padding-bottom:calc(62dvh + 100px)}
+}
+@media(max-width:390px){
+  .ai-chat-dock:not(.chat-is-minimized){min-height:320px;height:58dvh}
+}
