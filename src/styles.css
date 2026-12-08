@@ -120,3 +120,78 @@
 @media(max-width:390px){
   .ai-chat-dock:not(.chat-is-minimized){min-height:320px;height:58dvh}
 }
+
+
+/* GERSA AI STUDIO — generated image results and explicit image action */
+.ai-studio-composer-actions{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:9px;
+  flex-wrap:wrap;
+}
+.ai-studio-image-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  padding:10px 14px;
+  border:1px solid rgba(85,228,255,.34);
+  border-radius:9px;
+  background:rgba(85,228,255,.08);
+  color:#bceefa;
+  font-size:11px;
+  font-weight:700;
+}
+.ai-studio-image-button:hover:not(:disabled){
+  border-color:rgba(85,228,255,.7);
+  background:rgba(85,228,255,.14);
+}
+.ai-studio-image-button:disabled{
+  opacity:.4;
+  cursor:not-allowed;
+}
+.ai-studio-image-result{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:9px;
+  width:100%;
+  margin-top:12px;
+}
+.ai-studio-image-result img{
+  display:block;
+  width:min(100%,720px);
+  max-height:640px;
+  height:auto;
+  object-fit:contain;
+  border:1px solid rgba(120,190,230,.2);
+  border-radius:12px;
+  background:rgba(2,14,25,.5);
+}
+.ai-studio-image-result a{
+  color:#78dff2;
+  font-size:11px;
+  font-weight:700;
+  text-decoration:none;
+}
+.ai-studio-image-result a:hover{
+  color:#eafaff;
+  text-decoration:underline;
+}
+@media(max-width:700px){
+  .ai-studio-composer-actions{
+    width:100%;
+  }
+  .ai-studio-composer-actions button{
+    flex:1 1 0;
+  }
+}
+@media(max-width:420px){
+  .ai-studio-composer-actions{
+    flex-direction:column;
+  }
+  .ai-studio-composer-actions button{
+    width:100%;
+  }
+}
