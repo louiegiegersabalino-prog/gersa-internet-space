@@ -1,0 +1,104 @@
+import { IMAGE_MODEL } from "../_lib/image-model.js";
+
+const MAX_PROMPT_LENGTH = 4000;
+
+export async function onRequestPost({ request, env }) {
+  try {
+    if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
+      return Response.json(
+        { error: "GERSA image service configuration is incomplete." },
+        { status: 503 }
+      );
+    }
+
+    const authHeader = request.headers.get("Authorization") || "";
+    const token = authHeader.startsWith("Bearer ")
+      ? authHeader.slice(7).trim()
+      : "";
+
+    if (!token) {
+      return Response.json(
+        { error: "Please sign in to use GERSA image generation." },
+        { status: 401 }
+      );
+    }
+
+    const supabaseUrl = env.SUPABASE_URL.replace(/\/+$/, "");
+    const authResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      method: "GET",
+      headers: {
+        apikey: env.SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${token}`
+      }
+    });
+
+    if (!authResponse.ok) {
+      return Response.json(
+        { error: "Your session is invalid. Please sign in again." },
+        { status: 401 }
+      );
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return Response.json(
+        { error: "Invalid request body." },
+        { status: 400 }
+      );
+    }
+
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return Response.json(
+        { error: "Invalid request data." },
+        { status: 400 }
+      );
+    }
+
+    const prompt = body.prompt;
+    if (
+      typeof prompt !== "string" ||
+      !prompt.trim() ||
+      prompt.length > MAX_PROMPT_LENGTH
+    ) {
+      return Response.json(
+        { error: "Please enter a valid image prompt (maximum 4,000 characters)." },
+        { status: 400 }
+      );
+    }
+
+    if (!env.AI || typeof env.AI.run !== "function") {
+      return Response.json(
+        { error: "GERSA image generation is not configured yet." },
+        { status: 503 }
+      );
+    }
+
+    const result = await env.AI.run(IMAGE_MODEL, {
+      prompt: prompt.trim(),
+      width: 1024,
+      height: 1024
+    });
+
+    if (!result || typeof result.image !== "string" || !result.image) {
+      console.error("[GERSA IMAGE] Workers AI returned an unexpected image response.");
+      return Response.json(
+        { error: "GERSA could not generate the image. Please try again." },
+        { status: 502 }
+      );
+    }
+
+    return Response.json({
+      image: result.image,
+      mimeType: "image/png",
+      model: IMAGE_MODEL
+    });
+  } catch (error) {
+    console.error("[GERSA IMAGE ERROR]", error);
+    return Response.json(
+      { error: "GERSA image generation is temporarily unavailable. Please try again." },
+      { status: 502 }
+    );
+  }
+}
