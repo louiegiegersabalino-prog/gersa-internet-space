@@ -12,12 +12,21 @@ const GERSA_SYSTEM_INSTRUCTION = [
   "PROMPT QUALITY: Avoid generic advice and unnecessary preambles. Make each prompt specific, visually concrete, and directly usable. Respect requested aspect ratio, duration, number of characters, genre, and platform. If not specified, use practical defaults and label them."
 ].join(" ");
 
+const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
+const RETIRED_GROQ_MODEL = "llama-3.3-70b-versatile";
+
 export async function generateWithGroq({ message, env }) {
   if (!env.GROQ_API_KEY) {
     throw new Error("Missing GROQ_API_KEY");
   }
 
-  const model = env.GROQ_MODEL || "llama-3.3-70b-versatile";
+  // Groq retired llama-3.3-70b-versatile for Free and Developer tiers.
+  // Automatically replace that legacy value if it remains in Cloudflare env.
+  const configuredModel = (env.GROQ_MODEL || "").trim();
+  const model =
+    !configuredModel || configuredModel === RETIRED_GROQ_MODEL
+      ? DEFAULT_GROQ_MODEL
+      : configuredModel;
 
   const res = await fetch(
     "https://api.groq.com/openai/v1/chat/completions",
