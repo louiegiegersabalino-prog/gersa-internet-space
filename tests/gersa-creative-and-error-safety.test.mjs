@@ -1,0 +1,88 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { onRequestPost } from "../functions/api/chat.js";
+import { generateWithGemini } from "../functions/_lib/engines/gemini.js";
+import { generateWithGroq } from "../functions/_lib/engines/groq.js";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("GERSA member-safe errors", () => {
+  it("does not expose provider diagnostics even when the legacy debug flag is enabled", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({ id: "member-1" }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        error: { message: "gemini model internal provider detail" }
+      }), {
+        status: 503,
+        headers: { "Content-Type": "application/json" }
+      }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const request = new Request("https://gersa.example/api/chat", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer test-session-token",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ message: "hello gersa" })
+    });
+
+    const response = await onRequestPost({
+      request,
+      env: {
+        SUPABASE_URL: "https://supabase.example",
+        SUPABASE_ANON_KEY: "test-public-key",
+        GEMINI_API_KEY: "test-gemini-key",
+        GEMINI_MODEL: "test-model",
+        GERSA_DEBUG_ERRORS: "true"
+      }
+    });
+
+    const result = await response.json();
+    expect(response.status).toBe(502);
+    expect(result.error).toBe("GERSA AI is temporarily unavailable. Please try again.");
+    expect(result.error).not.toContain("diagnostic");
+    expect(result.error).not.toContain("Gemini");
+    expect(result.error).not.toContain("test-model");
+  });
+});
+
+describe("GERSA creative prompt instructions", () => {
+  it("sends scene-by-scene and per-scene image guidance to Gemini", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({
+      status: "completed",
+      output_text: "A complete drama outline."
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await generateWithGemini({
+      message: "Gawan mo ako ng drama scene by scene, image bawat scene.",
+      env: { GEMINI_API_KEY: "test-key", GEMINI_MODEL: "test-model" }
+    });
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.system_instruction).toContain("SCENE-BY-SCENE DRAMA");
+    expect(body.system_instruction).toContain("IMAGE CONTINUITY");
+    expect(body.system_instruction).toContain("usable first draft immediately");
+  });
+
+  it("sends the same creative guidance to Groq fallback", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({
+      choices: [{ message: { content: "A complete drama outline." } }]
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await generateWithGroq({
+      message: "Gawan mo ako ng drama scene by scene, image bawat scene.",
+      env: { GROQ_API_KEY: "test-key" }
+    });
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    const systemMessage = body.messages.find(message => message.role === "system");
+    expect(systemMessage.content).toContain("SCENE-BY-SCENE DRAMA");
+    expect(systemMessage.content).toContain("IMAGE CONTINUITY");
+    expect(systemMessage.content).toContain("usable first draft immediately");
+  });
+});
