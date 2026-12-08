@@ -232,7 +232,7 @@ export default function App() {
           />
         )}
 
-        <div className="member-main" id="member-home">
+        <div className={`member-main ${activeSection === "ai" ? "member-main-ai" : ""}`} id="member-home">
           <header className="member-topbar">
             <button
               className="mobile-toggle member-menu-toggle"
@@ -247,7 +247,7 @@ export default function App() {
             </div>
 
             <div className="topbar-actions">
-              <button className="icon-button" aria-label="Notifications">
+              <button className="icon-button" aria-label="Notifications coming soon" title="Notifications are not available yet" disabled>
                 <Bell size={18}/>
               </button>
               <div className="topbar-avatar">{display.slice(0, 1).toUpperCase()}</div>
@@ -301,12 +301,56 @@ export default function App() {
             </>}
 
             {activeSection === "ai" && (
-              <section className="module-placeholder panel">
-                <Sparkles/>
-                <div className="section-kicker">GERSA AI STUDIO</div>
-                <h1>Your AI workspace</h1>
-                <p>AI tools will be connected here in a future development phase.</p>
-                <span className="coming-soon">In development</span>
+              <section className="ai-studio panel">
+                <header className="ai-studio-heading">
+                  <div>
+                    <div className="section-kicker">GERSA AI STUDIO</div>
+                    <h1>GERSA AI Workspace</h1>
+                    <p>Your dedicated workspace for questions, planning, writing and creative work.</p>
+                  </div>
+                  <span className="ai-studio-engine">Current response engine: Google Gemini</span>
+                </header>
+                <div className="ai-studio-conversation" role="log" aria-live="polite" aria-relevant="additions">
+                  {chatMessages.length === 0 ? (
+                    <div className="ai-studio-empty">
+                      <span className="workspace-icon"><Sparkles size={22}/></span>
+                      <h2>What would you like to work on?</h2>
+                      <p>Start a conversation with GERSA AI. Ask questions, develop ideas or create a detailed plan.</p>
+                      <div className="chat-suggestions">
+                        <button type="button" onClick={() => setChatInput("Help me plan a project step by step.")}>Plan a project</button>
+                        <button type="button" onClick={() => setChatInput("Help me write a professional document.")}>Write a document</button>
+                        <button type="button" onClick={() => setChatInput("Explain a technical concept in simple terms.")}>Explain a concept</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="ai-studio-message-list">
+                      {chatMessages.map((message, index) => (
+                        <div key={`${message.role}-${index}`} className={`ai-studio-message ${message.role}`}>
+                          <span className="ai-studio-message-role">{message.role === "user" ? "You" : "GERSA AI"}</span>
+                          <div>{message.text}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {chatBusy && <div className="ai-studio-thinking" role="status">GERSA AI is preparing a response...</div>}
+                </div>
+                <form className="ai-studio-composer" onSubmit={sendChat}>
+                  <textarea
+                    value={chatInput}
+                    onChange={event => setChatInput(event.target.value)}
+                    placeholder={chatBusy ? "GERSA AI is preparing a response..." : "Write your message to GERSA AI..."}
+                    aria-label="Message GERSA AI in AI Studio"
+                    rows={3}
+                    maxLength={10000}
+                    disabled={chatBusy}
+                  />
+                  <div className="ai-studio-composer-footer">
+                    <span>Maximum 10,000 characters. Do not share passwords or API keys.</span>
+                    <button type="submit" className="ai-studio-send" disabled={!chatInput.trim() || chatBusy}>
+                      <Send size={16}/> Send message
+                    </button>
+                  </div>
+                </form>
               </section>
             )}
 
@@ -351,13 +395,12 @@ export default function App() {
             )}
           </main>
 
-          <section className={`ai-chat-dock ${transparentChat ? "chat-transparent" : "chat-solid"} ${chatMinimized ? "chat-is-minimized" : ""}`}>
+          {activeSection !== "ai" && <section className={`ai-chat-dock ${transparentChat ? "chat-transparent" : "chat-solid"} ${chatMinimized ? "chat-is-minimized" : ""}`}>
             {chatMinimized ? (
               <div className="chat-minimized-bar">
                 <div className="chat-title">
                   <Sparkles size={18}/>
                   <b>GERSA AI Assistant</b>
-                  <span className="online-status"><i/>Online</span>
                 </div>
 
                 <button
@@ -431,6 +474,7 @@ export default function App() {
                   onChange={event => setChatInput(event.target.value)}
                   placeholder={chatBusy ? "GERSA AI is thinking..." : "Ask GERSA AI or tell it what to create..."}
                   aria-label="Message GERSA AI"
+                  maxLength={10000}
                   disabled={chatBusy}
                 />
 
@@ -439,6 +483,7 @@ export default function App() {
                   className="chat-attach"
                   aria-label="Attach file"
                   title="File attachment will be added later"
+                  disabled
                 >
                   <Paperclip size={18}/>
                 </button>
@@ -453,7 +498,7 @@ export default function App() {
                 </button>
               </form>
             </>}
-          </section>
+          </section>}
         </div>
       </div>
     );
