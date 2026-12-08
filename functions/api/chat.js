@@ -1,4 +1,3 @@
-
 import { runEngine } from "../_lib/engines/index.js";
 
 const ALLOWED_PROVIDERS = [
@@ -11,7 +10,6 @@ const ALLOWED_PROVIDERS = [
 
 export async function onRequestPost({ request, env }) {
   try {
-    // Check Supabase configuration
     if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
       return Response.json(
         { error: "GERSA AI configuration is incomplete." },
@@ -19,7 +17,6 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    // Verify member session
     const authHeader = request.headers.get("Authorization") || "";
     const token = authHeader.startsWith("Bearer ")
       ? authHeader.slice(7).trim()
@@ -33,17 +30,13 @@ export async function onRequestPost({ request, env }) {
     }
 
     const supabaseUrl = env.SUPABASE_URL.replace(/\/+$/, "");
-
-    const authResponse = await fetch(
-      `${supabaseUrl}/auth/v1/user`,
-      {
-        method: "GET",
-        headers: {
-          apikey: env.SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${token}`
-        }
+    const authResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      method: "GET",
+      headers: {
+        apikey: env.SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${token}`
       }
-    );
+    });
 
     if (!authResponse.ok) {
       return Response.json(
@@ -52,9 +45,7 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    // Read request body
     let body;
-
     try {
       body = await request.json();
     } catch {
@@ -71,9 +62,7 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    // Validate message
     const message = body.message;
-
     if (
       typeof message !== "string" ||
       !message.trim() ||
@@ -85,9 +74,7 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    // Select AI provider
     let provider;
-
     if (
       body.provider === undefined ||
       body.provider === null ||
@@ -103,7 +90,6 @@ export async function onRequestPost({ request, env }) {
           { status: 400 }
         );
       }
-
       provider = body.provider.toLowerCase().trim();
     }
 
@@ -114,18 +100,16 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    // Run selected AI engine
-    const reply = await runEngine({
+    const result = await runEngine({
       provider,
       message: message.trim(),
       env
     });
 
     return Response.json({
-      reply,
-      provider
+      reply: result.reply,
+      provider: result.provider
     });
-
   } catch (err) {
     console.error("[GERSA AI ERROR]", err);
 
@@ -142,9 +126,7 @@ export async function onRequestPost({ request, env }) {
         .replace(/Bearer\s+\S+/gi, "Bearer [REDACTED]");
 
       return Response.json(
-        {
-          error: `GERSA diagnostic: ${safeMessage}`
-        },
+        { error: `GERSA diagnostic: ${safeMessage}` },
         { status: 502 }
       );
     }
