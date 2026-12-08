@@ -132,10 +132,23 @@ export default function App() {
         body: JSON.stringify({ message })
       });
 
-      const result = await response.json();
+      const contentType = response.headers.get("content-type") || "";
+      const responseText = await response.text();
+
+      let result;
+      try {
+        result = responseText ? JSON.parse(responseText) : {};
+      } catch {
+        const responseFormat = contentType || "unknown content type";
+        throw new Error(
+          `GERSA server returned a non-JSON response (HTTP ${response.status}; ${responseFormat}). Please check the server response.`
+        );
+      }
 
       if (!response.ok) {
-        throw new Error(result.error || "Hindi nakasagot ang GERSA AI.");
+        throw new Error(
+          result.error || `Hindi nakasagot ang GERSA AI. (HTTP ${response.status})`
+        );
       }
 
       setChatMessages(current => [
