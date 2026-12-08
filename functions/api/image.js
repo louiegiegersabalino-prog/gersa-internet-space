@@ -23,7 +23,7 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    const supabaseUrl = env.SUPABASE_URL.replace(/\\/+$/, "");
+    const supabaseUrl = env.SUPABASE_URL.replace(/\/+$/, "");
     const authResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
       method: "GET",
       headers: {
