@@ -75,10 +75,19 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
+    // FLUX.2 Klein requires multipart/form-data, even for text-only prompts.
+    const form = new FormData();
+    form.append("prompt", prompt.trim());
+    form.append("width", "1024");
+    form.append("height", "1024");
+
+    // Response serializes FormData and supplies the required multipart boundary.
+    const formResponse = new Response(form);
     const result = await env.AI.run(IMAGE_MODEL, {
-      prompt: prompt.trim(),
-      width: 1024,
-      height: 1024
+      multipart: {
+        body: formResponse.body,
+        contentType: formResponse.headers.get("content-type")
+      }
     });
 
     if (!result || typeof result.image !== "string" || !result.image) {
