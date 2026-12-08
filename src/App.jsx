@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import {
   ArrowRight, ShieldCheck, Cloud, Cpu, Layers3, Menu, X, LogIn,
   UserPlus, LogOut, LayoutDashboard, Sparkles, FolderOpen, Settings,
-  Bell, Send, Paperclip, Minimize2, Maximize2
+  Bell, Send, Paperclip, ImagePlus, Minimize2, Maximize2
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
@@ -23,6 +23,7 @@ export default function App() {
   const [chatInput, setChatInput] = useState("");
   const [chatMessages, setChatMessages] = useState([]);
   const [chatBusy, setChatBusy] = useState(false);
+  const [chatBusyMode, setChatBusyMode] = useState(null);
 
   useEffect(() => {
     if (!supabase) return;
@@ -106,6 +107,7 @@ export default function App() {
 
     setChatInput("");
     setChatBusy(true);
+    setChatBusyMode("chat");
 
     setChatMessages(current => [
       ...current,
@@ -170,6 +172,111 @@ export default function App() {
       ]);
     } finally {
       setChatBusy(false);
+      setChatBusyMode(null);
+    }
+  }
+
+  async function generateImage(event) {
+    event.preventDefault();
+
+    const prompt = chatInput.trim();
+
+    if (!prompt || chatBusy) return;
+
+    if (prompt.length > 4000) {
+      setChatMessages(current => [
+        ...current,
+        {
+          role: "assistant",
+          text: "Image prompts must be 4,000 characters or fewer."
+        }
+      ]);
+      return;
+    }
+
+    if (!supabase) {
+      setChatMessages(current => [
+        ...current,
+        { role: "user", text: `Generate image: ${prompt}` },
+        { role: "assistant", text: "Hindi available ang Supabase connection." }
+      ]);
+      setChatInput("");
+      return;
+    }
+
+    setChatInput("");
+    setChatBusy(true);
+    setChatBusyMode("image");
+
+    setChatMessages(current => [
+      ...current,
+      { role: "user", text: `Generate image: ${prompt}` }
+    ]);
+
+    try {
+      const { data, error } = await supabase.auth.getSession();
+
+      if (error) throw error;
+
+      const accessToken = data.session?.access_token;
+
+      if (!accessToken) {
+        throw new Error("Mag-login muli para magamit ang GERSA image generation.");
+      }
+
+      const response = await fetch("/api/image", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({ prompt })
+      });
+
+      const contentType = response.headers.get("content-type") || "";
+      const responseText = await response.text();
+
+      let result;
+      try {
+        result = responseText ? JSON.parse(responseText) : {};
+      } catch {
+        throw new Error(
+          `GERSA image service returned a non-JSON response (HTTP ${response.status}; ${contentType || "unknown content type"}).`
+        );
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          result.error || `Hindi nakagawa ng image ang GERSA. (HTTP ${response.status})`
+        );
+      }
+
+      if (typeof result.image !== "string" || !result.image.trim()) {
+        throw new Error("Walang image data na natanggap mula sa GERSA image service.");
+      }
+
+      setChatMessages(current => [
+        ...current,
+        {
+          role: "assistant",
+          text: "Image generated successfully.",
+          imageModel: result.model === "@cf/black-forest-labs/flux-2-klein-4b"
+            ? "FLUX.2 KLEIN"
+            : "GERSA IMAGE",
+          imageDataUrl: `data:image/png;base64,${result.image}`
+        }
+      ]);
+    } catch (error) {
+      setChatMessages(current => [
+        ...current,
+        {
+          role: "assistant",
+          text: error.message || "Hindi available ang GERSA image generation. Subukan muli."
+        }
+      ]);
+    } finally {
+      setChatBusy(false);
+      setChatBusyMode(null);
     }
   }
 
@@ -327,13 +434,34 @@ export default function App() {
                     <div className="ai-studio-message-list">
                       {chatMessages.map((message, index) => (
                         <div key={`${message.role}-${index}`} className={`ai-studio-message ${message.role}`}>
-                          <span className="ai-studio-message-role">{message.role === "user" ? "You" : message.provider ? `${message.provider.toUpperCase()} • GERSA AI` : "GERSA AI"}</span>
+                          <span className="ai-studio-message-role">{message.role === "user" ? "You" : message.imageModel ? `${message.imageModel} • GERSA IMAGE` : message.provider ? `${message.provider.toUpperCase()} • GERSA AI` : "GERSA AI"}</span>
                           <div>{message.text}</div>
+                          {message.imageDataUrl && (
+                            <div className="ai-studio-image-result">
+                              <img
+                                src={message.imageDataUrl}
+                                alt="Image generated by GERSA AI"
+                                loading="lazy"
+                              />
+                              <a
+                                href={message.imageDataUrl}
+                                download="gersa-generated-image.png"
+                              >
+                                Download image
+                              </a>
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>
                   )}
-                  {chatBusy && <div className="ai-studio-thinking" role="status">GERSA AI is preparing a response...</div>}
+                  {chatBusy && (
+                    <div className="ai-studio-thinking" role="status">
+                      {chatBusyMode === "image"
+                        ? "GERSA AI is generating your image..."
+                        : "GERSA AI is preparing a response..."}
+                    </div>
+                  )}
                 </div>
                 <form className="ai-studio-composer" onSubmit={sendChat}>
                   <textarea
@@ -346,10 +474,20 @@ export default function App() {
                     disabled={chatBusy}
                   />
                   <div className="ai-studio-composer-footer">
-                    <span>Maximum 10,000 characters. Do not share passwords or API keys.</span>
-                    <button type="submit" className="ai-studio-send" disabled={!chatInput.trim() || chatBusy}>
-                      <Send size={16}/> Send message
-                    </button>
+                    <span>Chat: maximum 10,000 characters. Image prompt: maximum 4,000 characters.</span>
+                    <div className="ai-studio-composer-actions">
+                      <button
+                        type="button"
+                        className="ai-studio-image-button"
+                        onClick={generateImage}
+                        disabled={!chatInput.trim() || chatBusy}
+                      >
+                        <ImagePlus size={16}/> Generate image
+                      </button>
+                      <button type="submit" className="ai-studio-send" disabled={!chatInput.trim() || chatBusy}>
+                        <Send size={16}/> Send message
+                      </button>
+                    </div>
                   </div>
                 </form>
               </section>
