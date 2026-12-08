@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 describe("GERSA Gemini fallback routing", () => {
-  it("falls back to Groq when Gemini is temporarily overloaded with HTTP 503", async () => {
+  it("falls back to Groq with the current default model when Gemini is temporarily overloaded", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(geminiError(
         503,
@@ -52,6 +52,9 @@ describe("GERSA Gemini fallback routing", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.mock.calls[1][0]).toBe(
       "https://api.groq.com/openai/v1/chat/completions"
+    );
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).model).toBe(
+      "openai/gpt-oss-120b"
     );
   });
 
@@ -85,6 +88,29 @@ describe("GERSA Gemini fallback routing", () => {
       message: "Hello GERSA",
       env
     })).resolves.toMatchObject({ provider: "groq" });
+  });
+
+  it("replaces a retired GROQ_MODEL environment value with the current default", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(geminiError(
+        400,
+        "User location is not supported for the API use"
+      ))
+      .mockResolvedValueOnce(groqSuccess());
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(runEngine({
+      provider: "gemini",
+      message: "Hello GERSA",
+      env: {
+        ...env,
+        GROQ_MODEL: "llama-3.3-70b-versatile"
+      }
+    })).resolves.toMatchObject({ provider: "groq" });
+
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).model).toBe(
+      "openai/gpt-oss-120b"
+    );
   });
 
   it("does not automatically hide unrelated Gemini HTTP 400 errors", async () => {
