@@ -6,6 +6,7 @@ import {
   Bell, Send, Paperclip, ImagePlus, Minimize2, Maximize2
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
+import MyFiles from "./components/MyFiles";
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -493,15 +494,7 @@ export default function App() {
               </section>
             )}
 
-            {activeSection === "files" && (
-              <section className="module-placeholder panel">
-                <FolderOpen/>
-                <div className="section-kicker">PERSONAL STORAGE</div>
-                <h1>My Files</h1>
-                <p>Your private Media Library will be built here. File uploads are not enabled yet.</p>
-                <span className="coming-soon">Coming in a future phase</span>
-              </section>
-            )}
+            {activeSection === "files" && <MyFiles userId={session.user.id} />}
 
             {activeSection === "projects" && (
               <section className="module-placeholder panel">
