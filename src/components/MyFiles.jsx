@@ -28,7 +28,7 @@ function safeFolderName(value) {
   return value.trim()
     .replace(/[\\/]+/g, "-")
     .replace(/[^a-zA-Z0-9 _.-]/g, "")
-    .replace(/\\s+/g, "-")
+    .replace(/\s+/g, "-")
     .slice(0, 60);
 }
 
