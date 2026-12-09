@@ -105,12 +105,12 @@ export async function onRequestPost({ request, env }) {
       ? body.sceneCount
       : null;
 
-    const generatedText = await runEngine({
+    const engineResult = await runEngine({
       provider,
       message: buildDramaGenerationMessage({ prompt, language, visualStyle, sceneCount }),
       env
     });
-    const drama = normalizeDramaPackage(generatedText);
+    const drama = normalizeDramaPackage(engineResult.reply);
 
     const [project] = await insertRows({
       supabaseUrl, token, anonKey: env.SUPABASE_ANON_KEY,
@@ -128,7 +128,7 @@ export async function onRequestPost({ request, env }) {
       rows: [{ ...drama.episode, project_id: projectId, user_id: userId }]
     });
 
-    await insertRows({
+    const savedCharacters = await insertRows({
       supabaseUrl, token, anonKey: env.SUPABASE_ANON_KEY,
       table: "drama_characters",
       rows: drama.characters.map(character => ({
@@ -153,9 +153,9 @@ export async function onRequestPost({ request, env }) {
       success: true,
       project: { id: project.id, ...drama.project },
       episode: { id: episode.id, ...drama.episode },
-      characters: drama.characters,
+      characters: savedCharacters,
       scenes: savedScenes,
-      provider
+      provider: engineResult.provider
     }, { status: 201 });
   } catch (error) {
     console.error("[GERSA DRAMA GENERATION ERROR]", error);
