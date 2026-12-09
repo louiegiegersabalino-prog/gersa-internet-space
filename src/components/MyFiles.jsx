@@ -26,14 +26,14 @@ function formatBytes(bytes = 0) {
 
 function safeFolderName(value) {
   return value.trim()
-    .replace(/[\\\\/]+/g, "-")
+    .replace(/[\\/]+/g, "-")
     .replace(/[^a-zA-Z0-9 _.-]/g, "")
     .replace(/\\s+/g, "-")
     .slice(0, 60);
 }
 
 function safeFileName(value) {
-  return value.replace(/[\\\\/]+/g, "-").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 150) || "file";
+  return value.replace(/[\\/]+/g, "-").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 150) || "file";
 }
 
 export default function MyFiles({ userId }) {
