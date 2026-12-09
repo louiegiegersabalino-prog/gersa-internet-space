@@ -1,0 +1,296 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft, Download, FileText, Folder, FolderOpen, Image as ImageIcon,
+  LoaderCircle, Plus, RefreshCw, Trash2, Upload, Video
+} from "lucide-react";
+import { supabase } from "../lib/supabase";
+import "./MyFiles.css";
+
+const BUCKET = "gersa-personal-storage";
+const MAX_FILE_SIZE = 50 * 1024 * 1024;
+
+const CATEGORIES = [
+  { id: "Images", label: "Images", icon: ImageIcon, accept: "image/jpeg,image/png,image/webp,image/gif" },
+  { id: "Documents", label: "Documents", icon: FileText, accept: "application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
+  { id: "Videos", label: "Videos", icon: Video, accept: "video/mp4,video/webm" },
+  { id: "Folders", label: "Folders", icon: Folder, accept: "image/jpeg,image/png,image/webp,image/gif,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,video/mp4,video/webm" }
+];
+
+const ALLOWED_TYPES = new Set(CATEGORIES.flatMap(category => category.accept.split(",")));
+
+function formatBytes(bytes = 0) {
+  if (!bytes) return "—";
+  if (bytes < 1024 * 1024) return \`\${(bytes / 1024).toFixed(0)} KB\`;
+  return \`\${(bytes / (1024 * 1024)).toFixed(1)} MB\`;
+}
+
+function safeFolderName(value) {
+  return value.trim()
+    .replace(/[\\\\/]+/g, "-")
+    .replace(/[^a-zA-Z0-9 _.-]/g, "")
+    .replace(/\\s+/g, "-")
+    .slice(0, 60);
+}
+
+function safeFileName(value) {
+  return value.replace(/[\\\\/]+/g, "-").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 150) || "file";
+}
+
+export default function MyFiles({ userId }) {
+  const [categoryId, setCategoryId] = useState("Images");
+  const [currentFolder, setCurrentFolder] = useState("");
+  const [folderName, setFolderName] = useState("");
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const fileInputRef = useRef(null);
+
+  const category = CATEGORIES.find(item => item.id === categoryId) || CATEGORIES[0];
+  const isFolderRoot = categoryId === "Folders" && !currentFolder;
+
+  const loadItems = useCallback(async () => {
+    if (!supabase || !userId) {
+      setError("Hindi available ang Supabase connection. Mag-refresh o mag-login muli.");
+      setItems([]);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    const path = [userId, categoryId, currentFolder].filter(Boolean).join("/");
+    const { data, error: listError } = await supabase.storage
+      .from(BUCKET)
+      .list(path, { limit: 100, sortBy: { column: "name", order: "asc" } });
+
+    if (listError) {
+      setError(listError.message || "Hindi ma-load ang files. Pakisubukan muli.");
+      setItems([]);
+    } else {
+      const entries = data || [];
+      setItems(isFolderRoot
+        ? entries.filter(item => item.id === null || item.metadata === null)
+        : entries.filter(item => item.id !== null && item.metadata !== null));
+    }
+    setLoading(false);
+  }, [categoryId, currentFolder, isFolderRoot, userId]);
+
+  useEffect(() => {
+    loadItems();
+  }, [loadItems]);
+
+  function chooseCategory(nextCategory) {
+    setCategoryId(nextCategory);
+    setCurrentFolder("");
+    setFolderName("");
+    setNotice("");
+    setError("");
+  }
+
+  async function uploadSelectedFile(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    if (file.size > MAX_FILE_SIZE) {
+      setError("Lampas sa 50 MB ang file. Hindi ito matatanggap ng GERSA Personal Storage.");
+      return;
+    }
+    if (!ALLOWED_TYPES.has(file.type)) {
+      setError("Hindi suportado ang file type na ito. Images, PDF/DOC/DOCX at MP4/WEBM lamang muna.");
+      return;
+    }
+
+    const destinationFolder = categoryId === "Folders"
+      ? (currentFolder || safeFolderName(folderName))
+      : "";
+    if (categoryId === "Folders" && !destinationFolder) {
+      setError("Maglagay muna ng pangalan ng folder bago mag-upload.");
+      return;
+    }
+
+    const path = [
+      userId,
+      categoryId,
+      destinationFolder,
+      \`\${Date.now()}-\${safeFileName(file.name)}\`
+    ].filter(Boolean).join("/");
+
+    setUploading(true);
+    setError("");
+    setNotice("");
+    const { error: uploadError } = await supabase.storage
+      .from(BUCKET)
+      .upload(path, file, { cacheControl: "3600", contentType: file.type, upsert: false });
+
+    if (uploadError) {
+      setError(uploadError.message || "Hindi na-upload ang file. Pakisubukan muli.");
+    } else {
+      setNotice("Matagumpay na na-upload ang file sa iyong private storage.");
+      if (categoryId === "Folders" && !currentFolder) {
+        setCurrentFolder(destinationFolder);
+        setFolderName("");
+      } else {
+        await loadItems();
+      }
+    }
+    setUploading(false);
+  }
+
+  async function downloadFile(item) {
+    const path = [userId, categoryId, currentFolder, item.name].filter(Boolean).join("/");
+    setError("");
+    const { data, error: urlError } = await supabase.storage
+      .from(BUCKET)
+      .createSignedUrl(path, 60);
+
+    if (urlError || !data?.signedUrl) {
+      setError(urlError?.message || "Hindi makagawa ng secure download link.");
+      return;
+    }
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+  }
+
+  async function deleteFile(item) {
+    const path = [userId, categoryId, currentFolder, item.name].filter(Boolean).join("/");
+    if (!window.confirm(\`Burahin ang "\${item.name}"? Hindi na ito maibabalik mula sa GERSA Storage.\`)) return;
+
+    setError("");
+    setNotice("");
+    const { error: deleteError } = await supabase.storage.from(BUCKET).remove([path]);
+    if (deleteError) {
+      setError(deleteError.message || "Hindi nabura ang file.");
+      return;
+    }
+    setNotice("Nabura na ang file.");
+    await loadItems();
+  }
+
+  return (
+    <section className="my-files panel">
+      <header className="my-files-heading">
+        <div>
+          <div className="section-kicker">GERSA PERSONAL STORAGE</div>
+          <h1>My Files</h1>
+          <p>Your private space for images, documents, videos and organized folders.</p>
+        </div>
+        <button className="my-files-refresh" type="button" onClick={loadItems} disabled={loading || uploading} aria-label="Refresh files">
+          <RefreshCw size={16}/> Refresh
+        </button>
+      </header>
+
+      <div className="my-files-categories" role="tablist" aria-label="Storage categories">
+        {CATEGORIES.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={categoryId === id}
+            className={categoryId === id ? "my-files-tab active" : "my-files-tab"}
+            onClick={() => chooseCategory(id)}
+          >
+            <Icon size={17}/> {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="my-files-toolbar">
+        <div className="my-files-location">
+          {currentFolder ? (
+            <>
+              <button type="button" className="my-files-back" onClick={() => setCurrentFolder("")} aria-label="Back to folders">
+                <ArrowLeft size={16}/>
+              </button>
+              <FolderOpen size={17}/> <span>Folders / {currentFolder}</span>
+            </>
+          ) : (
+            <>
+              <FolderOpen size={17}/> <span>{category.label}</span>
+            </>
+          )}
+        </div>
+
+        {categoryId === "Folders" && !currentFolder && (
+          <input
+            className="my-files-folder-input"
+            value={folderName}
+            onChange={event => setFolderName(event.target.value)}
+            placeholder="Folder name for your upload"
+            maxLength={60}
+            aria-label="Folder name"
+          />
+        )}
+
+        <input
+          ref={fileInputRef}
+          className="my-files-file-input"
+          type="file"
+          accept={category.accept}
+          onChange={uploadSelectedFile}
+          disabled={uploading || (categoryId === "Folders" && !currentFolder && !safeFolderName(folderName))}
+        />
+        <button
+          type="button"
+          className="my-files-upload"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={uploading || (categoryId === "Folders" && !currentFolder && !safeFolderName(folderName))}
+        >
+          {uploading ? <LoaderCircle className="my-files-spin" size={16}/> : <Upload size={16}/>}
+          {uploading ? "Uploading..." : "Upload file"}
+        </button>
+      </div>
+
+      <p className="my-files-helper">
+        Private to your signed-in GERSA account · Maximum 50 MB per file · Supported: JPG, PNG, WEBP, GIF, PDF, DOC, DOCX, MP4 and WEBM.
+      </p>
+
+      {error && <div className="my-files-alert error" role="alert">{error}</div>}
+      {notice && <div className="my-files-alert success" role="status">{notice}</div>}
+
+      <div className="my-files-list">
+        {loading ? (
+          <div className="my-files-empty"><LoaderCircle className="my-files-spin" size={22}/> Loading your files...</div>
+        ) : items.length === 0 ? (
+          <div className="my-files-empty">
+            {isFolderRoot ? <Folder size={28}/> : <category.icon size={28}/>}
+            <b>{isFolderRoot ? "No folders yet" : "No files here yet"}</b>
+            <span>
+              {isFolderRoot
+                ? "Enter a folder name above and upload a file to create your first folder."
+                : "Upload a file to start building your personal library."}
+            </span>
+          </div>
+        ) : (
+          items.map(item => (
+            isFolderRoot ? (
+              <button
+                type="button"
+                key={item.name}
+                className="my-files-row my-files-folder-row"
+                onClick={() => setCurrentFolder(item.name)}
+              >
+                <span className="my-files-file-icon"><Folder size={19}/></span>
+                <span className="my-files-file-info"><b>{item.name}</b><small>Personal folder</small></span>
+                <ArrowLeft className="my-files-folder-arrow" size={16}/>
+              </button>
+            ) : (
+              <div className="my-files-row" key={item.name}>
+                <span className="my-files-file-icon"><category.icon size={19}/></span>
+                <span className="my-files-file-info">
+                  <b title={item.name}>{item.name.replace(/^\\d+-/, "")}</b>
+                  <small>{formatBytes(item.metadata?.size)} · {item.updated_at ? new Date(item.updated_at).toLocaleString() : "Stored in GERSA"}</small>
+                </span>
+                <div className="my-files-row-actions">
+                  <button type="button" onClick={() => downloadFile(item)} aria-label={\`Download \${item.name}\`} title="Secure download"><Download size={16}/></button>
+                  <button type="button" onClick={() => deleteFile(item)} aria-label={\`Delete \${item.name}\`} title="Delete file"><Trash2 size={16}/></button>
+                </div>
+              </div>
+            )
+          ))
+        )}
+      </div>
+    </section>
+  );
+}
