@@ -62,9 +62,7 @@ describe("GERSA Drama Creator package", () => {
   });
 
   it("accepts a JSON object surrounded by a Markdown code fence", () => {
-    const drama = normalizeDramaPackage(```json
-${JSON.stringify(validPackage)}
-```);
+    const drama = normalizeDramaPackage("```json\n" + JSON.stringify(validPackage) + "\n```");
 
     expect(drama.scenes).toHaveLength(1);
   });
