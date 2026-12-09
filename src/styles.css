@@ -195,3 +195,25 @@
     width:100%;
   }
 }
+
+/* GERSA DRAMA CREATOR — authenticated API test interface */
+.drama-creator{padding:26px;max-width:980px}
+.drama-creator h1{font:700 clamp(25px,3vw,35px)/1.15 'Space Grotesk';letter-spacing:-1px;margin:10px 0}
+.drama-intro{max-width:760px;color:#93a9bf;font-size:13px;line-height:1.7}
+.drama-form{display:flex;flex-direction:column;gap:10px;margin-top:22px;padding:18px;border:1px solid rgba(120,190,230,.17);border-radius:13px;background:rgba(2,14,25,.38)}
+.drama-form label{color:#c9e8f4;font-size:12px;font-weight:700}
+.drama-form textarea{width:100%;min-height:130px;padding:12px;border:1px solid rgba(120,190,230,.22);border-radius:9px;background:rgba(3,17,29,.7);color:#effaff;font:13px/1.6 inherit;resize:vertical}
+.drama-form-meta,.drama-footnote{color:#7896ad;font-size:10px;line-height:1.6}
+.drama-submit{align-self:flex-start;margin-top:5px}
+.drama-status{margin-top:18px;color:#9cdef0;font-size:12px}
+.drama-error,.drama-success{margin-top:20px;padding:18px;border:1px solid rgba(120,190,230,.2);border-radius:12px;background:rgba(3,17,29,.48)}
+.drama-error{border-color:rgba(255,120,120,.35);color:#ffc1c1}
+.drama-error p,.drama-success p{font-size:12px;line-height:1.7}
+.drama-success{border-color:rgba(91,220,170,.3)}
+.drama-success h2{margin:8px 0;color:#eafaff;font:600 20px 'Space Grotesk'}
+.drama-result-stats{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
+.drama-result-stats span{padding:9px 12px;border:1px solid rgba(120,190,230,.16);border-radius:9px;color:#a8c5d5;font-size:11px}
+.drama-result-stats b{color:#78dff2}
+.drama-save-note{color:#a8ddec}
+.drama-footnote{margin-top:16px}
+@media(max-width:700px){.drama-creator{padding:19px}.drama-submit{width:100%}.drama-result-stats{gap:7px}}
