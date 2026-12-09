@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import MyFiles from "./components/MyFiles";
+import DramaCreator from "./components/DramaCreator";
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -496,15 +497,7 @@ export default function App() {
 
             {activeSection === "files" && <MyFiles userId={session.user.id} />}
 
-            {activeSection === "projects" && (
-              <section className="module-placeholder panel">
-                <Layers3/>
-                <div className="section-kicker">YOUR WORK</div>
-                <h1>My Projects</h1>
-                <p>Create and organize your GERSA projects here when the project module is ready.</p>
-                <span className="coming-soon">Coming in a future phase</span>
-              </section>
-            )}
+            {activeSection === "projects" && <DramaCreator />}
 
             {activeSection === "security" && (
               <section className="module-placeholder panel">
