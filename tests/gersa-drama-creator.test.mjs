@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { onRequestPost } from "../functions/api/drama/generate.js";
 import {
   buildDramaGenerationMessage,
   isAllowedDramaProvider,
@@ -90,5 +91,92 @@ describe("GERSA Drama Creator package", () => {
   it("allows only supported AI providers", () => {
     expect(isAllowedDramaProvider("groq")).toBe(true);
     expect(isAllowedDramaProvider("unknown")).toBe(false);
+  });
+});
+
+
+describe("GERSA Drama Creator API", () => {
+  it("authenticates, generates, and persists a complete drama package", async () => {
+    const savedTables = [];
+    const generated = JSON.stringify(validPackage);
+    vi.stubGlobal("fetch", vi.fn(async (url, options = {}) => {
+      if (url.endsWith("/auth/v1/user")) {
+        return Response.json({ id: "member-123" });
+      }
+      if (url === "https://api.groq.com/openai/v1/chat/completions") {
+        return Response.json({
+          choices: [{ message: { content: generated } }]
+        });
+      }
+      if (url.endsWith("/rest/v1/drama_projects")) {
+        savedTables.push("drama_projects");
+        return Response.json([{ id: "project-123" }]);
+      }
+      if (url.endsWith("/rest/v1/drama_episodes")) {
+        savedTables.push("drama_episodes");
+        return Response.json([{ id: "episode-123" }]);
+      }
+      if (url.endsWith("/rest/v1/drama_characters")) {
+        savedTables.push("drama_characters");
+        return Response.json([{ id: "character-123", name: "Mara" }]);
+      }
+      if (url.endsWith("/rest/v1/drama_scenes")) {
+        savedTables.push("drama_scenes");
+        return Response.json([{ id: "scene-123", scene_number: 1 }]);
+      }
+      return new Response("Not found", { status: 404 });
+    }));
+
+    const response = await onRequestPost({
+      request: new Request("https://gersa.example/api/drama/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer valid-session"
+        },
+        body: JSON.stringify({
+          prompt: "Create a Filipino mystery drama",
+          provider: "groq"
+        })
+      }),
+      env: {
+        SUPABASE_URL: "https://supabase.example",
+        SUPABASE_ANON_KEY: "public-test-key",
+        GROQ_API_KEY: "test-groq-key",
+        DEFAULT_AI_PROVIDER: "groq"
+      }
+    });
+
+    const result = await response.json();
+    expect(response.status).toBe(201);
+    expect(result.success).toBe(true);
+    expect(result.project.id).toBe("project-123");
+    expect(result.episode.id).toBe("episode-123");
+    expect(result.characters[0].id).toBe("character-123");
+    expect(result.scenes[0].id).toBe("scene-123");
+    expect(result.provider).toBe("groq");
+    expect(savedTables).toEqual([
+      "drama_projects",
+      "drama_episodes",
+      "drama_characters",
+      "drama_scenes"
+    ]);
+    vi.unstubAllGlobals();
+  });
+
+  it("rejects a request without a signed-in member", async () => {
+    const response = await onRequestPost({
+      request: new Request("https://gersa.example/api/drama/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: "Create a drama" })
+      }),
+      env: {
+        SUPABASE_URL: "https://supabase.example",
+        SUPABASE_ANON_KEY: "public-test-key"
+      }
+    });
+
+    expect(response.status).toBe(401);
   });
 });
