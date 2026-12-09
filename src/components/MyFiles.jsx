@@ -20,8 +20,8 @@ const ALLOWED_TYPES = new Set(CATEGORIES.flatMap(category => category.accept.spl
 
 function formatBytes(bytes = 0) {
   if (!bytes) return "—";
-  if (bytes < 1024 * 1024) return \`\${(bytes / 1024).toFixed(0)} KB\`;
-  return \`\${(bytes / (1024 * 1024)).toFixed(1)} MB\`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function safeFolderName(value) {
@@ -115,7 +115,7 @@ export default function MyFiles({ userId }) {
       userId,
       categoryId,
       destinationFolder,
-      \`\${Date.now()}-\${safeFileName(file.name)}\`
+      `${Date.now()}-${safeFileName(file.name)}`
     ].filter(Boolean).join("/");
 
     setUploading(true);
@@ -155,7 +155,7 @@ export default function MyFiles({ userId }) {
 
   async function deleteFile(item) {
     const path = [userId, categoryId, currentFolder, item.name].filter(Boolean).join("/");
-    if (!window.confirm(\`Burahin ang "\${item.name}"? Hindi na ito maibabalik mula sa GERSA Storage.\`)) return;
+    if (!window.confirm(`Burahin ang "${item.name}"? Hindi na ito maibabalik mula sa GERSA Storage.`)) return;
 
     setError("");
     setNotice("");
@@ -283,8 +283,8 @@ export default function MyFiles({ userId }) {
                   <small>{formatBytes(item.metadata?.size)} · {item.updated_at ? new Date(item.updated_at).toLocaleString() : "Stored in GERSA"}</small>
                 </span>
                 <div className="my-files-row-actions">
-                  <button type="button" onClick={() => downloadFile(item)} aria-label={\`Download \${item.name}\`} title="Secure download"><Download size={16}/></button>
-                  <button type="button" onClick={() => deleteFile(item)} aria-label={\`Delete \${item.name}\`} title="Delete file"><Trash2 size={16}/></button>
+                  <button type="button" onClick={() => downloadFile(item)} aria-label={`Download ${item.name}`} title="Secure download"><Download size={16}/></button>
+                  <button type="button" onClick={() => deleteFile(item)} aria-label={`Delete ${item.name}`} title="Delete file"><Trash2 size={16}/></button>
                 </div>
               </div>
             )
