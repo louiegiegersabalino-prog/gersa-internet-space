@@ -43,6 +43,7 @@ export default function MyFiles({ userId }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [downloading, setDownloading] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const fileInputRef = useRef(null);
@@ -142,15 +143,30 @@ export default function MyFiles({ userId }) {
   async function downloadFile(item) {
     const path = [userId, categoryId, currentFolder, item.name].filter(Boolean).join("/");
     setError("");
-    const { data, error: urlError } = await supabase.storage
-      .from(BUCKET)
-      .createSignedUrl(path, 60);
+    setNotice("");
+    setDownloading(item.name);
 
-    if (urlError || !data?.signedUrl) {
-      setError(urlError?.message || "Hindi makagawa ng secure download link.");
+    const { data, error: downloadError } = await supabase.storage
+      .from(BUCKET)
+      .download(path);
+
+    if (downloadError || !data) {
+      setError(downloadError?.message || "Hindi ma-download ang file. Pakisubukan muli.");
+      setDownloading("");
       return;
     }
-    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+
+    const objectUrl = URL.createObjectURL(data);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = item.name.replace(/^\\d+-/, "") || item.name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+
+    setNotice("Sinimulan ang pag-download ng file.");
+    setDownloading("");
   }
 
   async function deleteFile(item) {
@@ -283,7 +299,17 @@ export default function MyFiles({ userId }) {
                   <small>{formatBytes(item.metadata?.size)} · {item.updated_at ? new Date(item.updated_at).toLocaleString() : "Stored in GERSA"}</small>
                 </span>
                 <div className="my-files-row-actions">
-                  <button type="button" onClick={() => downloadFile(item)} aria-label={`Download ${item.name}`} title="Secure download"><Download size={16}/></button>
+                  <button
+                    type="button"
+                    className="my-files-download"
+                    onClick={() => downloadFile(item)}
+                    disabled={downloading === item.name}
+                    aria-label={`Download ${item.name}`}
+                    title="Download to your device"
+                  >
+                    {downloading === item.name ? <LoaderCircle className="my-files-spin" size={15}/> : <Download size={15}/>}
+                    {downloading === item.name ? "Downloading..." : "Download"}
+                  </button>
                   <button type="button" onClick={() => deleteFile(item)} aria-label={`Delete ${item.name}`} title="Delete file"><Trash2 size={16}/></button>
                 </div>
               </div>

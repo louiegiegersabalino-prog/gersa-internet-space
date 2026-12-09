@@ -31,6 +31,8 @@
 .my-files-file-info small{color:#7896ad;font-size:10px}
 .my-files-row-actions{display:flex;gap:6px}
 .my-files-row-actions button{width:32px;height:32px;display:grid;place-items:center;border:1px solid rgba(120,190,230,.16);border-radius:8px;background:rgba(85,228,255,.05);color:#a9d7e7}
+.my-files-row-actions button.my-files-download{width:auto;min-height:32px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 11px;font-size:11px;font-weight:700;white-space:nowrap}
+.my-files-row-actions button:disabled{opacity:.55;cursor:wait}
 .my-files-row-actions button:hover,.my-files-back:hover{border-color:rgba(85,228,255,.5);color:#fff}
 .my-files-folder-arrow{transform:rotate(180deg);color:#6e9db6}
 .my-files-spin{animation:my-files-rotate 1s linear infinite}
