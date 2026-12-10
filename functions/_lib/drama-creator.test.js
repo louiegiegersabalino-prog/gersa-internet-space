@@ -100,8 +100,22 @@ describe("GERSA character consistency package", () => {
     expect(caught?.code).toBe("DRAMA_INVALID_JSON");
   });
 
-  it("attaches a safe diagnostic code when required scene fields are missing", () => {
+  it("recovers missing scene action and image prompt from validated source details", () => {
+    const incomplete = structuredClone(validPackage);
+    incomplete.scenes[0].action = "";
+    incomplete.scenes[0].positive_prompt = "";
+
+    const result = normalizeDramaPackage(JSON.stringify(incomplete));
+    expect(result.scenes[0].action).toBe("Introduce Mara");
+    expect(result.scenes[0].positive_prompt).toContain("Action: Introduce Mara");
+    expect(result.scenes[0].positive_prompt).toContain("Mara: Short black hair, blue jacket");
+  });
+
+  it("keeps rejecting scenes when no action basis or image prompt exists", () => {
     const invalid = structuredClone(validPackage);
+    invalid.scenes[0].action = "";
+    invalid.scenes[0].purpose = "";
+    invalid.scenes[0].dialogue = [];
     invalid.scenes[0].positive_prompt = "";
     let caught;
     try {

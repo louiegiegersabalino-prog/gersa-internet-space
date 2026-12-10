@@ -80,12 +80,14 @@ describe("GERSA Drama Creator package", () => {
     }))).toThrow("at least one scene");
   });
 
-  it("rejects scenes without usable actions and image prompts", () => {
-    const invalid = structuredClone(validPackage);
-    invalid.scenes[0].positive_prompt = "";
+  it("recovers a missing image prompt from scene action and character details", () => {
+    const incomplete = structuredClone(validPackage);
+    incomplete.scenes[0].character_keys = ["mara"];
+    incomplete.scenes[0].positive_prompt = "";
 
-    expect(() => normalizeDramaPackage(JSON.stringify(invalid)))
-      .toThrow("action details and an image prompt");
+    const result = normalizeDramaPackage(JSON.stringify(incomplete));
+    expect(result.scenes[0].positive_prompt).toContain("Action: Mara opens an old wooden box.");
+    expect(result.scenes[0].positive_prompt).toContain("Mara: Young woman with shoulder-length black hair and a red jacket.");
   });
 
   it("allows only supported AI providers", () => {
