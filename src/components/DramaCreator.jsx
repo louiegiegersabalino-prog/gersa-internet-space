@@ -146,6 +146,7 @@ export default function DramaCreator() {
           {selectedProject.visual_style && <span>{selectedProject.visual_style}</span>}
           {selectedProject.metadata?.production_profile?.durationLabel && <span>{selectedProject.metadata.production_profile.durationLabel}</span>}
           {selectedProject.metadata?.production_profile?.productionMode && <span>{selectedProject.metadata.production_profile.productionMode} production</span>}
+          {Number.isInteger(selectedProject.metadata?.scene_runtime?.planned_total_seconds) && <span>Planned runtime: {Math.floor(selectedProject.metadata.scene_runtime.planned_total_seconds / 60)}m {selectedProject.metadata.scene_runtime.planned_total_seconds % 60}s</span>}
           <span>Created {formatDate(selectedProject.created_at)}</span>
         </div>
         {detailsBusy && <p className="drama-status" role="status">Loading episodes, characters, and scenes...</p>}
@@ -207,6 +208,7 @@ export default function DramaCreator() {
                   <h3>{scene.title || `Scene ${scene.scene_number}`}</h3>
                   {scene.purpose && <p><b>Purpose:</b> {scene.purpose}</p>}
                   {(scene.location || scene.time_of_day || scene.duration_seconds) && <p className="drama-detail-muted">{[scene.location, scene.time_of_day, scene.duration_seconds ? `${scene.duration_seconds}s` : ""].filter(Boolean).join(" · ")}</p>}
+                  {scene.metadata?.scene_plan && <div className="drama-dialogue"><b>Scene production plan</b>{scene.metadata.scene_plan.slug && <p><b>Slug:</b> {scene.metadata.scene_plan.slug}</p>}{scene.metadata.scene_plan.shot_type && <p><b>Shot:</b> {scene.metadata.scene_plan.shot_type}</p>}{scene.metadata.scene_plan.camera_angle && <p><b>Camera angle:</b> {scene.metadata.scene_plan.camera_angle}</p>}{scene.metadata.scene_plan.camera_movement && <p><b>Camera movement:</b> {scene.metadata.scene_plan.camera_movement}</p>}{scene.metadata.scene_plan.audio_cues?.length > 0 && <p><b>Audio cues:</b> {scene.metadata.scene_plan.audio_cues.join("; ")}</p>}{scene.metadata.scene_plan.dialogue_timing?.length > 0 && <div><b>Dialogue timing</b>{scene.metadata.scene_plan.dialogue_timing.map((timing, index) => <p key={index}>{timing.speaker || "Speaker"}: {timing.start_seconds ?? "?"}s–{timing.end_seconds ?? "?"}s</p>)}</div>}</div>}
                   {scene.action && <p><b>Action:</b> {scene.action}</p>}
                   {Array.isArray(scene.dialogue) && scene.dialogue.length > 0 && <div className="drama-dialogue"><b>Dialogue</b>{scene.dialogue.map((line, index) => <p key={index}><strong>{line.speaker || "Speaker"}:</strong> {line.line}</p>)}</div>}
                   {Array.isArray(scene.metadata?.character_keys) && scene.metadata.character_keys.length > 0 && <p><b>Characters in scene:</b> {scene.metadata.character_keys.map(key => details.characters.find(character => character.character_key === key)?.name || key).join(", ")}</p>}
