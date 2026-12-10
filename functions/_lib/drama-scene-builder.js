@@ -25,6 +25,11 @@ export function normalizeDramaScenePlan(scene, sceneNumber) {
     if (item.start_seconds !== null && item.end_seconds !== null && item.end_seconds < item.start_seconds) {
       throw new Error(`Scene ${sceneNumber} has dialogue timing that ends before it starts.`);
     }
+    if (Number.isInteger(scene?.duration_seconds) && scene.duration_seconds > 0 &&
+        ((item.start_seconds !== null && item.start_seconds > scene.duration_seconds) ||
+         (item.end_seconds !== null && item.end_seconds > scene.duration_seconds))) {
+      throw new Error(`Scene ${sceneNumber} has dialogue timing outside its duration.`);
+    }
   }
 
   return {
