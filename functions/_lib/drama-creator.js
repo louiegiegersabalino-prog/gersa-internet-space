@@ -72,9 +72,9 @@ export function buildDramaGenerationMessage({ prompt, language, visualStyle, sce
     "- Match the requested scene count and distribute scene durations across the requested total runtime.",
     " - When production mode is all, make the story and scene direction adaptable to cinematic realistic, animated/3D/anime, and image-based production.",
     " - Keep character identity, clothing, props, setting, and continuity consistent across all visual styles.",
-    "- Include at least one character and at least one scene.
+    "- Include at least one character and at least one scene.",
     "- Every scene MUST include a non-empty action and positive_prompt; never omit either field.",
-    "- If scene action is missing, use the scene purpose or its dialogue as the action basis; if an image prompt is missing, derive a standalone prompt from the scene action, setting, camera details, visual style and assigned character identities.",",
+    "- If scene action is missing, use the scene purpose or its dialogue as the action basis; if an image prompt is missing, derive a standalone prompt from the scene action, setting, camera details, visual style and assigned character identities.",
     "- Use empty strings only for optional descriptive fields that genuinely do not apply.",
     "",
     "Member's drama request:",
