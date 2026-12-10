@@ -89,4 +89,27 @@ describe("GERSA character consistency package", () => {
     expect(message).toContain("production-ready scene plan");
     expect(message).toContain("dialogue_timing");
   });
+
+  it("attaches a safe diagnostic code when the model returns malformed JSON", () => {
+    let caught;
+    try {
+      normalizeDramaPackage("{not valid json");
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught?.code).toBe("DRAMA_INVALID_JSON");
+  });
+
+  it("attaches a safe diagnostic code when required scene fields are missing", () => {
+    const invalid = structuredClone(validPackage);
+    invalid.scenes[0].positive_prompt = "";
+    let caught;
+    try {
+      normalizeDramaPackage(JSON.stringify(invalid));
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught?.code).toBe("DRAMA_SCENE_FIELDS_MISSING");
+  });
+
 });

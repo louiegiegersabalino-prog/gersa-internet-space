@@ -100,9 +100,15 @@ function asText(value, fallback = "") {
   return typeof value === "string" ? value.trim() : fallback;
 }
 
+function dramaNormalizationError(code, message) {
+  const error = new Error(message);
+  error.code = code;
+  return error;
+}
+
 function parseJsonResponse(raw) {
   if (typeof raw !== "string" || !raw.trim()) {
-    throw new Error("The AI engine returned an empty drama package.");
+    throw dramaNormalizationError("DRAMA_EMPTY_RESPONSE", "The AI engine returned an empty drama package.");
   }
 
   const cleaned = raw.trim()
@@ -116,12 +122,12 @@ function parseJsonResponse(raw) {
     const first = cleaned.indexOf("{");
     const last = cleaned.lastIndexOf("}");
     if (first < 0 || last <= first) {
-      throw new Error("The AI engine did not return a valid drama JSON package.");
+      throw dramaNormalizationError("DRAMA_INVALID_JSON", "The AI engine did not return a valid drama JSON package.");
     }
     try {
       return JSON.parse(cleaned.slice(first, last + 1));
     } catch {
-      throw new Error("The AI engine returned malformed drama JSON.");
+      throw dramaNormalizationError("DRAMA_MALFORMED_JSON", "The AI engine returned malformed drama JSON.");
     }
   }
 }
@@ -134,13 +140,13 @@ export function normalizeDramaPackage(raw, productionProfile = null) {
   const scenes = parsed?.scenes;
 
   if (!project || typeof project !== "object" || !episode || typeof episode !== "object") {
-    throw new Error("The generated drama is missing its project or episode details.");
+    throw dramaNormalizationError("DRAMA_MISSING_PROJECT_EPISODE", "The generated drama is missing its project or episode details.");
   }
   if (!Array.isArray(characters) || characters.length < 1) {
-    throw new Error("The generated drama must include at least one character.");
+    throw dramaNormalizationError("DRAMA_MISSING_CHARACTERS", "The generated drama must include at least one character.");
   }
   if (!Array.isArray(scenes) || scenes.length < 1) {
-    throw new Error("The generated drama must include at least one scene.");
+    throw dramaNormalizationError("DRAMA_MISSING_SCENES", "The generated drama must include at least one scene.");
   }
 
   const normalizedCharacters = characters.map((character, index) => ({
@@ -198,18 +204,18 @@ export function normalizeDramaPackage(raw, productionProfile = null) {
   }));
 
   if (normalizedCharacters.some(character => !character.name || !character.visual_description)) {
-    throw new Error("Each generated character needs a name and visual description.");
+    throw dramaNormalizationError("DRAMA_CHARACTER_FIELDS_MISSING", "Each generated character needs a name and visual description.");
   }
   const characterKeys = new Set(normalizedCharacters.map(character => character.character_key));
   if (characterKeys.size !== normalizedCharacters.length) {
-    throw new Error("Each character must have a unique character_key.");
+    throw dramaNormalizationError("DRAMA_DUPLICATE_CHARACTER_KEYS", "Each character must have a unique character_key.");
   }
   if (normalizedScenes.some(scene => !scene.positive_prompt || !scene.action)) {
-    throw new Error("Each generated scene needs action details and an image prompt.");
+    throw dramaNormalizationError("DRAMA_SCENE_FIELDS_MISSING", "Each generated scene needs action details and an image prompt.");
   }
   for (const scene of normalizedScenes) {
     if (scene.metadata.character_keys.some(key => !characterKeys.has(key))) {
-      throw new Error(`Scene ${scene.scene_number} references an unknown character_key.`);
+      throw dramaNormalizationError("DRAMA_UNKNOWN_CHARACTER_KEY", `Scene ${scene.scene_number} references an unknown character_key.`);
     }
   }
 
