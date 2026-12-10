@@ -137,7 +137,8 @@ export async function onRequestPost({ request, env }) {
         sceneCount: productionProfile.sceneCount,
         productionProfile
       }),
-      env
+      env,
+      jsonMode: true
     });
     failureStage = "response_normalization";
     const drama = normalizeDramaPackage(engineResult.reply, productionProfile);
