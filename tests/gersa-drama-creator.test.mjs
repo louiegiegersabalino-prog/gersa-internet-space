@@ -166,6 +166,48 @@ describe("GERSA Drama Creator API", () => {
     vi.unstubAllGlobals();
   });
 
+
+  it("returns a clear retryable rate-limit diagnostic without saving a project", async () => {
+    const savedTables = [];
+    vi.stubGlobal("fetch", vi.fn(async url => {
+      if (url.endsWith("/auth/v1/user")) return Response.json({ id: "member-123" });
+      if (url === "https://api.groq.com/openai/v1/chat/completions") {
+        return Response.json(
+          { error: { code: "RATE_LIMIT_EXCEEDED", message: "Rate limit reached" } },
+          { status: 429, headers: { "Retry-After": "30" } }
+        );
+      }
+      if (String(url).includes("/rest/v1/")) savedTables.push(String(url));
+      return new Response("Not found", { status: 404 });
+    }));
+
+    const response = await onRequestPost({
+      request: new Request("https://gersa.example/api/drama/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer valid-session" },
+        body: JSON.stringify({ prompt: "Create a Filipino mystery drama", provider: "groq" })
+      }),
+      env: {
+        SUPABASE_URL: "https://supabase.example",
+        SUPABASE_ANON_KEY: "public-test-key",
+        GROQ_API_KEY: "test-groq-key",
+        DEFAULT_AI_PROVIDER: "groq"
+      }
+    });
+
+    const result = await response.json();
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("30");
+    expect(result.diagnostic).toMatchObject({
+      code: "DRAMA_PROVIDER_RATE_LIMITED",
+      stage: "provider_execution",
+      detailCode: "RATE_LIMIT_EXCEEDED",
+      retryAfterSeconds: 30
+    });
+    expect(savedTables).toEqual([]);
+    vi.unstubAllGlobals();
+  });
+
   it("rejects a request without a signed-in member", async () => {
     const response = await onRequestPost({
       request: new Request("https://gersa.example/api/drama/generate", {
