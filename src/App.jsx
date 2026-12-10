@@ -23,6 +23,7 @@ export default function App() {
   const [transparentChat, setTransparentChat] = useState(true);
   const [chatMinimized, setChatMinimized] = useState(false);
   const [chatInput, setChatInput] = useState("");
+  const [selectedAiProvider, setSelectedAiProvider] = useState("auto");
   const [chatMessages, setChatMessages] = useState([]);
   const [chatBusy, setChatBusy] = useState(false);
   const [chatBusyMode, setChatBusyMode] = useState(null);
@@ -133,7 +134,10 @@ export default function App() {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${accessToken}`
         },
-        body: JSON.stringify({ message })
+        body: JSON.stringify({
+          message,
+          ...(selectedAiProvider !== "auto" ? { provider: selectedAiProvider } : {})
+        })
       });
 
       const contentType = response.headers.get("content-type") || "";
@@ -418,7 +422,22 @@ export default function App() {
                     <h1>GERSA AI Workspace</h1>
                     <p>Your dedicated workspace for questions, planning, writing and creative work.</p>
                   </div>
-                  <span className="ai-studio-engine">The provider used for each reply is shown above its response.</span>
+                  <div className="ai-studio-provider-control">
+                    <label htmlFor="ai-studio-provider">Response provider</label>
+                    <select
+                      id="ai-studio-provider"
+                      value={selectedAiProvider}
+                      onChange={event => setSelectedAiProvider(event.target.value)}
+                      disabled={chatBusy}
+                    >
+                      <option value="auto">Automatic (Gemini primary · Groq fallback)</option>
+                      <option value="gemini">Google Gemini</option>
+                      <option value="groq">Groq</option>
+                      <option value="openai" disabled>OpenAI (API key not configured)</option>
+                      <option value="anthropic" disabled>Anthropic (API key not configured)</option>
+                    </select>
+                    <span className="ai-studio-engine">The actual provider is shown above each reply.</span>
+                  </div>
                 </header>
                 <div className="ai-studio-conversation" role="log" aria-live="polite" aria-relevant="additions">
                   {chatMessages.length === 0 ? (
