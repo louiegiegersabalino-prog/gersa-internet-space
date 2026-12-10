@@ -18,7 +18,7 @@ function jsonError(message, status, diagnostic, headers = {}) {
 function isProviderRateLimitError(error) {
   return error?.statusCode === 429 ||
     /(?:RATE_LIMIT|TOO_MANY_REQUESTS|HTTP_429|GROQ_HTTP_429)/i.test(error?.code || "") ||
-    /(?:HTTP|status) 429\\b/i.test(error?.message || "");
+    /(?:HTTP|status) 429\b/i.test(error?.message || "");
 }
 
 async function supabaseRequest(url, token, anonKey, options = {}) {
