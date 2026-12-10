@@ -6,8 +6,11 @@ import {
 } from "../../_lib/drama-creator.js";
 import { normalizeDramaProductionProfile } from "../../_lib/drama-production-profile.js";
 
-function jsonError(message, status) {
-  return Response.json({ error: message }, { status });
+function jsonError(message, status, diagnostic) {
+  return Response.json({
+    error: message,
+    ...(diagnostic ? { diagnostic } : {})
+  }, { status });
 }
 
 async function supabaseRequest(url, token, anonKey, options = {}) {
@@ -35,9 +38,18 @@ async function insertRows({ supabaseUrl, token, anonKey, table, rows }) {
   );
 
   if (!response.ok) {
-    const detail = await response.text();
-    console.error(`[GERSA DRAMA] Failed to save ${table}:`, response.status, detail);
-    throw new Error(`Could not save generated drama ${table}.`);
+    let databaseCode = "";
+    try {
+      const detail = await response.json();
+      if (typeof detail?.code === "string" && /^[A-Z0-9_]{1,32}$/.test(detail.code)) {
+        databaseCode = detail.code;
+      }
+    } catch {
+      // Do not log or return raw database response bodies.
+    }
+    const error = new Error("Drama project persistence failed.");
+    error.code = databaseCode || `SUPABASE_HTTP_${response.status}`;
+    throw error;
   }
 
   return response.json();
@@ -48,12 +60,14 @@ export async function onRequestPost({ request, env }) {
   let token = "";
   let userId = "";
   let projectId = "";
+  let failureStage = "configuration";
 
   try {
     if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
       return jsonError("GERSA Drama Creator configuration is incomplete.", 503);
     }
 
+    failureStage = "session_verification";
     const authHeader = request.headers.get("Authorization") || "";
     token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
     if (!token) {
@@ -113,6 +127,7 @@ export async function onRequestPost({ request, env }) {
       return jsonError(profileError.message || "Invalid drama production settings.", 400);
     }
 
+    failureStage = "provider_execution";
     const engineResult = await runEngine({
       provider,
       message: buildDramaGenerationMessage({
@@ -124,8 +139,10 @@ export async function onRequestPost({ request, env }) {
       }),
       env
     });
+    failureStage = "response_normalization";
     const drama = normalizeDramaPackage(engineResult.reply, productionProfile);
 
+    failureStage = "save_project";
     const [project] = await insertRows({
       supabaseUrl, token, anonKey: env.SUPABASE_ANON_KEY,
       table: "drama_projects",
@@ -136,12 +153,14 @@ export async function onRequestPost({ request, env }) {
       throw new Error("GERSA could not confirm the saved drama project.");
     }
 
+    failureStage = "save_episode";
     const [episode] = await insertRows({
       supabaseUrl, token, anonKey: env.SUPABASE_ANON_KEY,
       table: "drama_episodes",
       rows: [{ ...drama.episode, project_id: projectId, user_id: userId }]
     });
 
+    failureStage = "save_characters";
     const savedCharacters = await insertRows({
       supabaseUrl, token, anonKey: env.SUPABASE_ANON_KEY,
       table: "drama_characters",
@@ -152,6 +171,7 @@ export async function onRequestPost({ request, env }) {
       }))
     });
 
+    failureStage = "save_scenes";
     const savedScenes = await insertRows({
       supabaseUrl, token, anonKey: env.SUPABASE_ANON_KEY,
       table: "drama_scenes",
@@ -172,22 +192,49 @@ export async function onRequestPost({ request, env }) {
       provider: engineResult.provider
     }, { status: 201 });
   } catch (error) {
-    console.error("[GERSA DRAMA GENERATION ERROR]", error);
+    const diagnosticCodeByStage = {
+      configuration: "DRAMA_CONFIG_FAILED",
+      session_verification: "DRAMA_SESSION_FAILED",
+      provider_execution: "DRAMA_PROVIDER_FAILED",
+      response_normalization: "DRAMA_RESPONSE_INVALID",
+      save_project: "DRAMA_SAVE_PROJECT_FAILED",
+      save_episode: "DRAMA_SAVE_EPISODE_FAILED",
+      save_characters: "DRAMA_SAVE_CHARACTERS_FAILED",
+      save_scenes: "DRAMA_SAVE_SCENES_FAILED"
+    };
+    const diagnostic = {
+      stage: failureStage,
+      code: diagnosticCodeByStage[failureStage] || "DRAMA_INTERNAL_ERROR",
+      ...(typeof error?.code === "string" && /^[A-Z0-9_]{1,32}$/.test(error.code)
+        ? { detailCode: error.code }
+        : {})
+    };
+
+    // Log only safe diagnostic metadata. Never log prompts, model output, tokens, or raw provider/database errors.
+    console.error("[GERSA DRAMA GENERATION ERROR]", diagnostic);
 
     // Remove a partially-created project and its children if a later insert fails.
     if (projectId && supabaseUrl && token && userId) {
       try {
-        await supabaseRequest(
+        const cleanupResponse = await supabaseRequest(
           `${supabaseUrl}/rest/v1/drama_projects?id=eq.${encodeURIComponent(projectId)}&user_id=eq.${encodeURIComponent(userId)}`,
           token,
           env.SUPABASE_ANON_KEY,
           { method: "DELETE" }
         );
-      } catch (cleanupError) {
-        console.error("[GERSA DRAMA CLEANUP ERROR]", cleanupError);
+        if (!cleanupResponse.ok) {
+          console.error("[GERSA DRAMA CLEANUP ERROR]", {
+            code: "DRAMA_PARTIAL_SAVE_CLEANUP_FAILED",
+            httpStatus: cleanupResponse.status
+          });
+        }
+      } catch {
+        console.error("[GERSA DRAMA CLEANUP ERROR]", {
+          code: "DRAMA_PARTIAL_SAVE_CLEANUP_FAILED"
+        });
       }
     }
 
-    return jsonError("GERSA could not complete the drama project. Please try again.", 502);
+    return jsonError("GERSA could not complete the drama project. Please try again.", 502, diagnostic);
   }
 }
