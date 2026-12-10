@@ -90,6 +90,40 @@ describe("GERSA character consistency package", () => {
     expect(message).toContain("dialogue_timing");
   });
 
+  it("asks the model to choose scene count based on story complexity in automatic mode", () => {
+    const message = buildDramaGenerationMessage({
+      prompt: "A layered science-fiction mystery",
+      productionProfile: {
+        productionMode: "all",
+        durationLabel: "5–30 minutes",
+        targetDurationMinSeconds: 300,
+        targetDurationMaxSeconds: 1800,
+        sceneCountMode: "auto",
+        sceneCount: null
+      }
+    });
+    expect(message).toContain("AUTOMATIC SCENE PLANNING");
+    expect(message).toContain("story's complexity");
+    expect(message).toContain("Do not use a fixed default scene count");
+    expect(message).toContain("Automatic — choose the appropriate number of scenes");
+  });
+
+  it("preserves an explicit fixed scene-count override in the generation instructions", () => {
+    const message = buildDramaGenerationMessage({
+      prompt: "A short action story",
+      sceneCount: 5,
+      productionProfile: {
+        durationLabel: "1–5 minutes",
+        targetDurationMinSeconds: 60,
+        targetDurationMaxSeconds: 300,
+        sceneCountMode: "manual",
+        sceneCount: 5
+      }
+    });
+    expect(message).toContain("FIXED SCENE COUNT: create exactly 5 scenes");
+    expect(message).toContain("Requested scene count:\\n5");
+  });
+
   it("attaches a safe diagnostic code when the model returns malformed JSON", () => {
     let caught;
     try {
