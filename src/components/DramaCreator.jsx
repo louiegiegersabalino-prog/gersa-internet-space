@@ -130,7 +130,7 @@ export default function DramaCreator() {
     const details = projectDetails || { episodes: [], characters: [], scenes: [] };
     return (
       <section className="drama-creator panel drama-project-details">
-        <button type="button" className="saved-projects-refresh drama-back-button" onClick={closeProject}>← Back to My Projects</button>
+        <button type="button" className="saved-projects-refresh drama-back-button" onClick={closeProject}>← Back to Video Generator</button>
         <div className="section-kicker">GERSA DRAMA WORKSPACE</div>
         <h1>{selectedProject.title || "Untitled project"}</h1>
         <p className="drama-intro">{selectedProject.premise || "No project description available."}</p>
