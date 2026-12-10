@@ -82,6 +82,7 @@ describe("GERSA Drama Creator package", () => {
 
   it("recovers a missing image prompt from scene action and character details", () => {
     const incomplete = structuredClone(validPackage);
+    incomplete.scenes[0].character_keys = ["mara"];
     incomplete.scenes[0].positive_prompt = "";
 
     const result = normalizeDramaPackage(JSON.stringify(incomplete));
