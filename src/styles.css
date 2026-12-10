@@ -262,3 +262,27 @@
 .drama-prompt-details summary{color:#85dff2;font-size:11px;font-weight:700;cursor:pointer}
 .drama-prompt-details p{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:700px){.drama-detail-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.drama-detail-counts span{padding:10px 8px;font-size:10px}.drama-detail-counts b{font-size:17px}.drama-detail-card{padding:13px}}
+
+
+/* GERSA Drama Project Editing */
+.drama-edit-workspace { display: grid; gap: 14px; margin: 24px 0; padding: 20px; border: 1px solid rgba(100, 190, 255, .2); border-radius: 16px; background: rgba(8, 24, 43, .34); }
+.drama-edit-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.drama-edit-heading h2 { margin: 4px 0; }
+.drama-edit-heading p { max-width: 360px; margin: 4px 0; color: var(--muted, #9fb2c8); font-size: .9rem; }
+.drama-edit-card { display: grid; gap: 14px; padding: 16px; border: 1px solid rgba(130, 180, 220, .16); border-radius: 12px; background: rgba(5, 17, 32, .34); }
+.drama-edit-card-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.drama-edit-card-title h3 { margin: 0; font-size: 1rem; }
+.drama-edit-button, .drama-edit-cancel, .drama-edit-save { border: 1px solid rgba(105, 190, 255, .36); border-radius: 9px; padding: 8px 13px; color: inherit; background: rgba(30, 90, 135, .2); cursor: pointer; }
+.drama-edit-button:hover, .drama-edit-cancel:hover { background: rgba(40, 120, 180, .3); }
+.drama-edit-form { display: grid; gap: 12px; }
+.drama-edit-field { display: grid; gap: 6px; color: var(--text, #eaf4ff); font-size: .9rem; font-weight: 600; }
+.drama-edit-field input, .drama-edit-field textarea { width: 100%; box-sizing: border-box; border: 1px solid rgba(130, 180, 220, .28); border-radius: 9px; padding: 10px 12px; color: inherit; background: rgba(2, 12, 25, .62); font: inherit; font-weight: 400; }
+.drama-edit-field textarea { resize: vertical; min-height: 82px; }
+.drama-edit-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.drama-edit-save { color: #041525; border-color: transparent; background: #75d5ff; font-weight: 700; }
+.drama-edit-save:disabled, .drama-edit-cancel:disabled, .drama-edit-button:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 640px) {
+  .drama-edit-workspace { padding: 14px; }
+  .drama-edit-card { padding: 12px; }
+  .drama-edit-card-title { align-items: flex-start; }
+}
