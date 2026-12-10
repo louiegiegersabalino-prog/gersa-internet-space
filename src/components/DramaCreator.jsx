@@ -267,7 +267,7 @@ export default function DramaCreator() {
           <label>
             Scene count
             <select value={sceneCount} onChange={event => setSceneCount(event.target.value)} disabled={busy}>
-              <option value="auto">Automatic for selected duration</option>
+              <option value="auto">Automatic — AI chooses from story and runtime</option>
               {[3, 5, 8, 12, 18, 24, 30, 40].map(count => <option key={count} value={count}>{count} scenes</option>)}
             </select>
           </label>
