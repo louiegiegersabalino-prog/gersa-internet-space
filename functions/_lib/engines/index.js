@@ -29,7 +29,7 @@ function shouldAutomaticallyUseGroq(provider, error, env) {
   );
 }
 
-export async function runEngine({ provider, message, env }) {
+export async function runEngine({ provider, message, env, jsonMode = false }) {
   const selected = (
     provider || env.DEFAULT_AI_PROVIDER || "gemini"
   ).toLowerCase().trim();
@@ -42,7 +42,7 @@ export async function runEngine({ provider, message, env }) {
 
   try {
     return {
-      reply: await engine({ message, env }),
+      reply: await engine({ message, env, jsonMode }),
       provider: selected
     };
   } catch (err) {
@@ -60,7 +60,7 @@ export async function runEngine({ provider, message, env }) {
     if (fallback && fallback !== selected && ENGINES[fallback]) {
       console.log(`[GERSA] Falling back from ${selected} to ${fallback}`);
       return {
-        reply: await ENGINES[fallback]({ message, env }),
+        reply: await ENGINES[fallback]({ message, env, jsonMode }),
         provider: fallback
       };
     }
