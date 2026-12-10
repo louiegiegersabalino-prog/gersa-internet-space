@@ -120,30 +120,25 @@ export default function DramaProjectEditor({ project, details, onSaved }) {
 
   function renderEditor(type, record) {
     const isEditing = editing?.type === type && editing.id === record.id;
-    if (!isEditing) {
-      return <button type="button" className="drama-edit-button" onClick={() => startEdit(type, record)}>Edit</button>;
-    }
+    if (isEditing) return null;
+    return <button type="button" className="drama-edit-button" onClick={() => startEdit(type, record)}>Edit</button>;
+  }
+
+  function renderEditForm(type, record) {
     return (
       <form className="drama-edit-form" onSubmit={saveEdit}>
         {EDITABLE_FIELDS[type].map(([key, label, kind]) => (
           <label className="drama-edit-field" key={key}>
             {label}
             {kind === "textarea" || kind === "json" ? (
-              <textarea
-                rows={kind === "json" ? 7 : 4}
-                value={values[key] ?? ""}
+              <textarea rows={kind === "json" ? 7 : 4} value={values[key] ?? ""}
                 onChange={event => setValues(current => ({ ...current, [key]: event.target.value }))}
-                disabled={busy}
-                spellCheck={kind !== "json"}
-              />
+                disabled={busy} spellCheck={kind !== "json"} />
             ) : (
-              <input
-                type={kind === "number" ? "number" : "text"}
-                min={kind === "number" ? "1" : undefined}
+              <input type={kind === "number" ? "number" : "text"} min={kind === "number" ? "1" : undefined}
                 value={values[key] ?? ""}
                 onChange={event => setValues(current => ({ ...current, [key]: event.target.value }))}
-                disabled={busy}
-              />
+                disabled={busy} />
             )}
           </label>
         ))}
@@ -165,24 +160,24 @@ export default function DramaProjectEditor({ project, details, onSaved }) {
       {notice && <p className="drama-save-note" role="status">{notice}</p>}
       <article className="drama-edit-card">
         <div className="drama-edit-card-title"><h3>Project details</h3>{renderEditor("project", project)}</div>
-        {editing?.type === "project" && renderEditor("project", project)}
+        {editing?.type === "project" && renderEditForm("project", project)}
       </article>
       {details.episodes.map(record => (
         <article className="drama-edit-card" key={record.id}>
           <div className="drama-edit-card-title"><h3>Episode {record.episode_number}</h3>{renderEditor("episode", record)}</div>
-          {editing?.type === "episode" && editing.id === record.id && renderEditor("episode", record)}
+          {editing?.type === "episode" && editing.id === record.id && renderEditForm("episode", record)}
         </article>
       ))}
       {details.characters.map(record => (
         <article className="drama-edit-card" key={record.id}>
           <div className="drama-edit-card-title"><h3>{record.name}</h3>{renderEditor("character", record)}</div>
-          {editing?.type === "character" && editing.id === record.id && renderEditor("character", record)}
+          {editing?.type === "character" && editing.id === record.id && renderEditForm("character", record)}
         </article>
       ))}
       {details.scenes.map(record => (
         <article className="drama-edit-card" key={record.id}>
           <div className="drama-edit-card-title"><h3>Scene {record.scene_number}: {record.title}</h3>{renderEditor("scene", record)}</div>
-          {editing?.type === "scene" && editing.id === record.id && renderEditor("scene", record)}
+          {editing?.type === "scene" && editing.id === record.id && renderEditForm("scene", record)}
         </article>
       ))}
       <p className="drama-footnote">Note: Ang edit form na ito ay hindi gumagawa ng bagong version history record. Ang current record ang ina-update; idaragdag ang version history matapos ma-verify ang aktuwal na database schema.</p>
