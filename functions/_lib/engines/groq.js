@@ -17,7 +17,9 @@ const RETIRED_GROQ_MODEL = "llama-3.3-70b-versatile";
 
 export async function generateWithGroq({ message, env, jsonMode = false }) {
   if (!env.GROQ_API_KEY) {
-    throw new Error("Missing GROQ_API_KEY");
+    const error = new Error("Missing GROQ_API_KEY");
+    error.code = "GROQ_API_KEY_MISSING";
+    throw error;
   }
 
   // Groq retired llama-3.3-70b-versatile for Free and Developer tiers.
@@ -28,45 +30,71 @@ export async function generateWithGroq({ message, env, jsonMode = false }) {
       ? DEFAULT_GROQ_MODEL
       : configuredModel;
 
-  const res = await fetch(
-    "https://api.groq.com/openai/v1/chat/completions",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${env.GROQ_API_KEY}`
-      },
-      body: JSON.stringify({
-        model,
-        ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
-        messages: [
-          {
-            role: "system",
-            content: jsonMode
-              ? `${GERSA_SYSTEM_INSTRUCTION} API TASK OVERRIDE: You are generating a structured GERSA Drama Creator production package. Ignore conversational and free-form creative-writing behavior for this request. Return only the complete JSON object requested by the user. Do not add explanations, Markdown, or code fences. Every required project, episode, character, and scene field must be present.`
-              : GERSA_SYSTEM_INSTRUCTION
-          },
-          {
-            role: "user",
-            content: message
-          }
-        ]
-      })
-    }
-  );
+  let res;
+  try {
+    res = await fetch(
+      "https://api.groq.com/openai/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${env.GROQ_API_KEY}`
+        },
+        body: JSON.stringify({
+          model,
+          ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
+          // GPT-OSS exposes reasoning separately by default. Disable it for
+          // JSON-mode tasks so the content field contains only the JSON result.
+          ...(jsonMode && model.startsWith("openai/gpt-oss-")
+            ? { include_reasoning: false }
+            : {}),
+          messages: [
+            {
+              role: "system",
+              content: jsonMode
+                ? `${GERSA_SYSTEM_INSTRUCTION} API TASK OVERRIDE: You are generating a structured GERSA Drama Creator production package. Ignore conversational and free-form creative-writing behavior for this request. Return only the complete JSON object requested by the user. Do not add explanations, Markdown, or code fences. Every required project, episode, character, and scene field must be present.`
+                : GERSA_SYSTEM_INSTRUCTION
+            },
+            {
+              role: "user",
+              content: message
+            }
+          ]
+        })
+      }
+    );
+  } catch {
+    const error = new Error("Groq network request failed.");
+    error.code = "GROQ_NETWORK_ERROR";
+    throw error;
+  }
 
-  const data = await res.json();
+  let data;
+  try {
+    data = await res.json();
+  } catch {
+    const error = new Error("Groq returned an unreadable API response.");
+    error.code = "GROQ_INVALID_API_RESPONSE";
+    throw error;
+  }
 
   if (!res.ok) {
-    throw new Error(
-      data.error?.message || `Groq HTTP ${res.status}`
-    );
+    const providerCode =
+      typeof data?.error?.code === "string" &&
+      /^[A-Z0-9_]{1,32}$/i.test(data.error.code)
+        ? data.error.code.toUpperCase()
+        : `GROQ_HTTP_${res.status}`;
+    const error = new Error("Groq API request failed.");
+    error.code = providerCode;
+    throw error;
   }
 
   const answer = data?.choices?.[0]?.message?.content;
 
   if (typeof answer !== "string" || !answer.trim()) {
-    throw new Error("Groq returned empty response");
+    const error = new Error("Groq returned empty response.");
+    error.code = "GROQ_EMPTY_RESPONSE";
+    throw error;
   }
 
   return answer.trim();
