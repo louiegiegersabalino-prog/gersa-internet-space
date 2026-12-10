@@ -1,6 +1,6 @@
 const ALLOWED_PROVIDERS = ["gemini", "openai", "anthropic", "claude", "groq"];
 
-export function buildDramaGenerationMessage({ prompt, language, visualStyle, sceneCount }) {
+export function buildDramaGenerationMessage({ prompt, language, visualStyle, sceneCount, productionProfile }) {
   return [
     "Create a complete original AI drama production package for GERSA.",
     "Return ONLY valid JSON. Do not use Markdown fences or commentary.",
@@ -43,7 +43,9 @@ export function buildDramaGenerationMessage({ prompt, language, visualStyle, sce
     "- Keep each character's visual appearance and clothing consistent in every scene prompt where they appear.",
     "- Make each scene prompt independently usable by an image generator.",
     "- Scene numbers must start at 1 and be sequential.",
-    "- Use 5 to 7 scenes by default unless a different scene count is requested.",
+    "- Match the requested scene count and distribute scene durations across the requested total runtime.",
+    " - When production mode is all, make the story and scene direction adaptable to cinematic realistic, animated/3D/anime, and image-based production.",
+    " - Keep character identity, clothing, props, setting, and continuity consistent across all visual styles.",
     "- Include at least one character and at least one scene.",
     "- Use empty strings only for optional descriptive fields that genuinely do not apply.",
     "",
@@ -56,8 +58,15 @@ export function buildDramaGenerationMessage({ prompt, language, visualStyle, sce
     "Requested visual style:",
     visualStyle || "Cinematic, coherent visual continuity; choose a fitting style if unspecified.",
     "",
+    "Requested production mode:",
+    productionProfile?.productionMode || "all",
+    "",
+    "Requested target duration:",
+    productionProfile?.durationLabel || "1–5 minutes",
+    `Target runtime range: ${productionProfile?.targetDurationMinSeconds ?? 60} to ${productionProfile?.targetDurationMaxSeconds ?? 300} seconds.`,
+    "",
     "Requested scene count:",
-    sceneCount ? String(sceneCount) : "Use 5 to 7 scenes."
+    String(sceneCount || productionProfile?.sceneCount || 8)
   ].join("\n");
 }
 
@@ -91,7 +100,7 @@ function parseJsonResponse(raw) {
   }
 }
 
-export function normalizeDramaPackage(raw) {
+export function normalizeDramaPackage(raw, productionProfile = null) {
   const parsed = parseJsonResponse(raw);
   const project = parsed?.project;
   const episode = parsed?.episode;
@@ -158,7 +167,7 @@ export function normalizeDramaPackage(raw) {
       language: asText(project.language, "English"),
       visual_style: asText(project.visual_style),
       status: "draft",
-      metadata: {}
+      metadata: productionProfile ? { production_profile: productionProfile } : {}
     },
     episode: {
       episode_number: 1,
