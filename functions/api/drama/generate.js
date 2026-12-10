@@ -8,11 +8,17 @@ import {
 } from "../../_lib/drama-creator.js";
 import { normalizeDramaProductionProfile } from "../../_lib/drama-production-profile.js";
 
-function jsonError(message, status, diagnostic) {
+function jsonError(message, status, diagnostic, headers = {}) {
   return Response.json({
     error: message,
     ...(diagnostic ? { diagnostic } : {})
-  }, { status });
+  }, { status, headers });
+}
+
+function isProviderRateLimitError(error) {
+  return error?.statusCode === 429 ||
+    /(?:RATE_LIMIT|TOO_MANY_REQUESTS|HTTP_429|GROQ_HTTP_429)/i.test(error?.code || "") ||
+    /(?:HTTP|status) 429\\b/i.test(error?.message || "");
 }
 
 async function supabaseRequest(url, token, anonKey, options = {}) {
@@ -155,6 +161,7 @@ export async function onRequestPost({ request, env }) {
       const recoveryMessage = buildDramaSceneRecoveryMessage(engineResult.reply, productionProfile);
       if (!recoveryMessage) throw normalizationError;
 
+      failureStage = "provider_recovery";
       const recoveryResult = await runEngine({
         provider: engineResult.provider || provider,
         message: recoveryMessage,
@@ -222,18 +229,24 @@ export async function onRequestPost({ request, env }) {
       configuration: "DRAMA_CONFIG_FAILED",
       session_verification: "DRAMA_SESSION_FAILED",
       provider_execution: "DRAMA_PROVIDER_FAILED",
+      provider_recovery: "DRAMA_PROVIDER_RECOVERY_FAILED",
       response_normalization: "DRAMA_RESPONSE_INVALID",
       save_project: "DRAMA_SAVE_PROJECT_FAILED",
       save_episode: "DRAMA_SAVE_EPISODE_FAILED",
       save_characters: "DRAMA_SAVE_CHARACTERS_FAILED",
       save_scenes: "DRAMA_SAVE_SCENES_FAILED"
     };
+    const providerRateLimited = isProviderRateLimitError(error);
+    const retryAfterSeconds = Number.isInteger(error?.retryAfterSeconds) && error.retryAfterSeconds > 0
+      ? Math.min(3600, error.retryAfterSeconds)
+      : null;
     const diagnostic = {
       stage: failureStage,
-      code: diagnosticCodeByStage[failureStage] || "DRAMA_INTERNAL_ERROR",
+      code: providerRateLimited ? "DRAMA_PROVIDER_RATE_LIMITED" : diagnosticCodeByStage[failureStage] || "DRAMA_INTERNAL_ERROR",
       ...(typeof error?.code === "string" && /^[A-Z0-9_]{1,32}$/.test(error.code)
         ? { detailCode: error.code }
-        : {})
+        : {}),
+      ...(retryAfterSeconds ? { retryAfterSeconds } : {})
     };
 
     // Log only safe diagnostic metadata. Never log prompts, model output, tokens, or raw provider/database errors.
@@ -259,6 +272,15 @@ export async function onRequestPost({ request, env }) {
           code: "DRAMA_PARTIAL_SAVE_CLEANUP_FAILED"
         });
       }
+    }
+
+    if (providerRateLimited) {
+      return jsonError(
+        "The selected AI provider is temporarily rate-limited. Please wait before trying again. No drama project was saved.",
+        429,
+        diagnostic,
+        retryAfterSeconds ? { "Retry-After": String(retryAfterSeconds) } : {}
+      );
     }
 
     return jsonError("GERSA could not complete the drama project. Please try again.", 502, diagnostic);
