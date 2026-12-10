@@ -121,7 +121,7 @@ describe("GERSA character consistency package", () => {
       }
     });
     expect(message).toContain("FIXED SCENE COUNT: create exactly 5 scenes");
-    expect(message).toContain("Requested scene count:\\n5");
+    expect(message).toContain("Requested scene count:\n5");
   });
 
   it("attaches a safe diagnostic code when the model returns malformed JSON", () => {
