@@ -14,6 +14,51 @@ const GERSA_SYSTEM_INSTRUCTION = [
 
 const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
 const RETIRED_GROQ_MODEL = "llama-3.3-70b-versatile";
+const GROQ_CHAT_COMPLETIONS_URL = "https://api.groq.com/openai/v1/chat/completions";
+
+function groqError(code) {
+  const error = new Error("Groq API request failed.");
+  error.code = code;
+  return error;
+}
+
+async function requestGroqCompletion(body, apiKey) {
+  let response;
+  try {
+    response = await fetch(GROQ_CHAT_COMPLETIONS_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`
+      },
+      body: JSON.stringify(body)
+    });
+  } catch {
+    const error = new Error("Groq network request failed.");
+    error.code = "GROQ_NETWORK_ERROR";
+    throw error;
+  }
+
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    const error = new Error("Groq returned an unreadable API response.");
+    error.code = "GROQ_INVALID_API_RESPONSE";
+    throw error;
+  }
+
+  if (!response.ok) {
+    const providerCode =
+      typeof data?.error?.code === "string" &&
+      /^[A-Z0-9_]{1,32}$/i.test(data.error.code)
+        ? data.error.code.toUpperCase()
+        : `GROQ_HTTP_${response.status}`;
+    throw groqError(providerCode);
+  }
+
+  return data;
+}
 
 export async function generateWithGroq({ message, env, jsonMode = false }) {
   if (!env.GROQ_API_KEY) {
@@ -30,63 +75,42 @@ export async function generateWithGroq({ message, env, jsonMode = false }) {
       ? DEFAULT_GROQ_MODEL
       : configuredModel;
 
-  let res;
-  try {
-    res = await fetch(
-      "https://api.groq.com/openai/v1/chat/completions",
+  const requestBody = {
+    model,
+    ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
+    // GPT-OSS exposes reasoning separately by default. Disable it for
+    // JSON-mode tasks so the content field contains only the JSON result.
+    ...(jsonMode && model.startsWith("openai/gpt-oss-")
+      ? { include_reasoning: false }
+      : {}),
+    messages: [
       {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${env.GROQ_API_KEY}`
-        },
-        body: JSON.stringify({
-          model,
-          ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
-          // GPT-OSS exposes reasoning separately by default. Disable it for
-          // JSON-mode tasks so the content field contains only the JSON result.
-          ...(jsonMode && model.startsWith("openai/gpt-oss-")
-            ? { include_reasoning: false }
-            : {}),
-          messages: [
-            {
-              role: "system",
-              content: jsonMode
-                ? `${GERSA_SYSTEM_INSTRUCTION} API TASK OVERRIDE: You are generating a structured GERSA Drama Creator production package. Ignore conversational and free-form creative-writing behavior for this request. Return only the complete JSON object requested by the user. Do not add explanations, Markdown, or code fences. Every required project, episode, character, and scene field must be present.`
-                : GERSA_SYSTEM_INSTRUCTION
-            },
-            {
-              role: "user",
-              content: message
-            }
-          ]
-        })
+        role: "system",
+        content: jsonMode
+          ? `${GERSA_SYSTEM_INSTRUCTION} API TASK OVERRIDE: You are generating a structured GERSA Drama Creator production package. Ignore conversational and free-form creative-writing behavior for this request. Return only the complete JSON object requested by the user. Do not add explanations, Markdown, or code fences. Every required project, episode, character, and scene field must be present.`
+          : GERSA_SYSTEM_INSTRUCTION
+      },
+      {
+        role: "user",
+        content: message
       }
-    );
-  } catch {
-    const error = new Error("Groq network request failed.");
-    error.code = "GROQ_NETWORK_ERROR";
-    throw error;
-  }
+    ]
+  };
 
   let data;
   try {
-    data = await res.json();
-  } catch {
-    const error = new Error("Groq returned an unreadable API response.");
-    error.code = "GROQ_INVALID_API_RESPONSE";
-    throw error;
-  }
+    data = await requestGroqCompletion(requestBody, env.GROQ_API_KEY);
+  } catch (error) {
+    // Groq can reject a JSON-mode completion with JSON_VALIDATE_FAILED.
+    // Retry that specific failure once without response_format. The system
+    // instruction still requires JSON, and Drama Creator's own parser and
+    // normalizer remain the authority before any database write.
+    if (!jsonMode || error?.code !== "JSON_VALIDATE_FAILED") {
+      throw error;
+    }
 
-  if (!res.ok) {
-    const providerCode =
-      typeof data?.error?.code === "string" &&
-      /^[A-Z0-9_]{1,32}$/i.test(data.error.code)
-        ? data.error.code.toUpperCase()
-        : `GROQ_HTTP_${res.status}`;
-    const error = new Error("Groq API request failed.");
-    error.code = providerCode;
-    throw error;
+    const { response_format: _ignored, ...plainJsonRequestBody } = requestBody;
+    data = await requestGroqCompletion(plainJsonRequestBody, env.GROQ_API_KEY);
   }
 
   const answer = data?.choices?.[0]?.message?.content;
