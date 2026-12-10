@@ -128,8 +128,11 @@ export default function DramaCreator() {
         const diagnosticStage = typeof payload.diagnostic?.stage === "string"
           ? payload.diagnostic.stage
           : "";
+        const diagnosticDetail = typeof payload.diagnostic?.detailCode === "string"
+          ? payload.diagnostic.detailCode
+          : "";
         const diagnosticText = diagnosticCode
-          ? `\nDiagnostic: ${diagnosticCode}${diagnosticStage ? ` (${diagnosticStage})` : ""}`
+          ? `\nDiagnostic: ${diagnosticCode}${diagnosticStage ? ` (${diagnosticStage})` : ""}${diagnosticDetail ? ` · ${diagnosticDetail}` : ""}`
           : "";
         throw new Error(`${payload.error || `Hindi nagtagumpay ang Drama Creator (HTTP ${response.status}).`}${diagnosticText}`);
       }
