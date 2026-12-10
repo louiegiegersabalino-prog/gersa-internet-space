@@ -121,7 +121,18 @@ export default function DramaCreator() {
       let payload;
       try { payload = responseText ? JSON.parse(responseText) : {}; }
       catch { throw new Error(`Hindi JSON ang server response (HTTP ${response.status}).`); }
-      if (!response.ok) throw new Error(payload.error || `Hindi nagtagumpay ang Drama Creator (HTTP ${response.status}).`);
+      if (!response.ok) {
+        const diagnosticCode = typeof payload.diagnostic?.code === "string"
+          ? payload.diagnostic.code
+          : "";
+        const diagnosticStage = typeof payload.diagnostic?.stage === "string"
+          ? payload.diagnostic.stage
+          : "";
+        const diagnosticText = diagnosticCode
+          ? `\nDiagnostic: ${diagnosticCode}${diagnosticStage ? ` (${diagnosticStage})` : ""}`
+          : "";
+        throw new Error(`${payload.error || `Hindi nagtagumpay ang Drama Creator (HTTP ${response.status}).`}${diagnosticText}`);
+      }
       setResult(payload);
       await loadProjects();
     } catch (requestError) {
