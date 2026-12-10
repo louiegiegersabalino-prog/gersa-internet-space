@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import {
   ArrowRight, ShieldCheck, Cloud, Cpu, Layers3, Menu, X, LogIn,
   UserPlus, LogOut, LayoutDashboard, Sparkles, FolderOpen, Settings,
-  Bell, Send, Paperclip, ImagePlus, Minimize2, Maximize2
+  Bell, Send, Paperclip, ImagePlus, Minimize2, Maximize2, Video
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import MyFiles from "./components/MyFiles";
@@ -286,7 +286,7 @@ export default function App() {
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "ai", label: "AI Studio", icon: Sparkles },
     { id: "files", label: "My Files", icon: FolderOpen },
-    { id: "projects", label: "My Projects", icon: Layers3 },
+    { id: "projects", label: "Video Generator", icon: Video },
     { id: "security", label: "Security Center", icon: ShieldCheck },
     { id: "settings", label: "Settings", icon: Settings }
   ];
