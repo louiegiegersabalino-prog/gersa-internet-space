@@ -212,7 +212,7 @@ export function buildDramaSceneRecoveryMessage(raw, productionProfile = null) {
     Number.isInteger(productionProfile?.sceneCount)
       ? `Exactly ${productionProfile.sceneCount} scenes.`
       : "Automatic — choose the appropriate number of scenes."
-  ].join("\\n");
+  ].join("\n");
 }
 
 export function normalizeDramaPackageWithRecoveredScenes(raw, recoveredRaw, productionProfile = null) {
