@@ -46,7 +46,7 @@ const validPackage = {
 
 describe("GERSA character consistency package", () => {
   it("preserves canonical identity profiles and scene character assignments", () => {
-    const result = normalizeDramaPackage(JSON.stringify(validPackage));
+    const result = normalizeDramaPackage(JSON.stringify(validPackage), { targetDurationMinSeconds: 60, targetDurationMaxSeconds: 300 });
     expect(result.characters[0].metadata.identity_profile).toMatchObject({
       face_and_features: "Oval face, small beauty mark",
       hair: "Short black hair",
