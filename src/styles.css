@@ -286,3 +286,12 @@
   .drama-edit-card { padding: 12px; }
   .drama-edit-card-title { align-items: flex-start; }
 }
+
+
+/* GERSA AI DRAMA STUDIO — production profile controls */
+.drama-production-settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:8px}
+.drama-production-settings label{display:grid;gap:7px;color:#c9e8f4;font-size:11px;font-weight:700}
+.drama-production-settings select{width:100%;min-width:0;padding:11px 12px;border:1px solid rgba(120,190,230,.22);border-radius:9px;background:#071a2b;color:#effaff;font:12px 'DM Sans',sans-serif}
+.drama-production-settings select:focus{outline:2px solid rgba(85,228,255,.35);outline-offset:1px}
+.drama-production-settings select:disabled{opacity:.55;cursor:wait}
+@media(max-width:700px){.drama-production-settings{grid-template-columns:1fr}}
