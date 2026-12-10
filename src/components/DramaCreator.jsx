@@ -65,11 +65,11 @@ export default function DramaCreator() {
           .eq("project_id", project.id)
           .order("order_index", { ascending: true }),
         supabase.from("drama_characters")
-          .select("id, character_key, name, age_range, personality, visual_description, reference_image_path")
+          .select("id, character_key, name, age_range, personality, visual_description, reference_image_path, metadata")
           .eq("project_id", project.id)
           .order("created_at", { ascending: true }),
         supabase.from("drama_scenes")
-          .select("id, episode_id, scene_number, title, purpose, location, time_of_day, duration_seconds, action, dialogue, positive_prompt, negative_prompt, generation_status, version")
+          .select("id, episode_id, scene_number, title, purpose, location, time_of_day, duration_seconds, action, dialogue, positive_prompt, negative_prompt, generation_status, version, metadata")
           .eq("project_id", project.id)
           .order("scene_number", { ascending: true })
       ]);
@@ -186,6 +186,16 @@ export default function DramaCreator() {
                   {character.age_range && <p><b>Age:</b> {character.age_range}</p>}
                   {character.personality && <p><b>Personality:</b> {character.personality}</p>}
                   {character.visual_description && <p><b>Visual description:</b> {character.visual_description}</p>}
+                  {character.metadata?.identity_profile && <div className="drama-dialogue">
+                    <b>Canonical identity profile</b>
+                    {character.metadata.identity_profile.face_and_features && <p><b>Face:</b> {character.metadata.identity_profile.face_and_features}</p>}
+                    {character.metadata.identity_profile.hair && <p><b>Hair:</b> {character.metadata.identity_profile.hair}</p>}
+                    {character.metadata.identity_profile.body_and_build && <p><b>Build:</b> {character.metadata.identity_profile.body_and_build}</p>}
+                    {character.metadata.identity_profile.default_wardrobe && <p><b>Default wardrobe:</b> {character.metadata.identity_profile.default_wardrobe}</p>}
+                    {character.metadata.identity_profile.signature_details?.length > 0 && <p><b>Signature details:</b> {character.metadata.identity_profile.signature_details.join(", ")}</p>}
+                    {character.metadata.identity_profile.wardrobe_variants?.length > 0 && <p><b>Wardrobe variants:</b> {character.metadata.identity_profile.wardrobe_variants.join("; ")}</p>}
+                    {character.metadata.identity_profile.reference_prompt && <details className="drama-prompt-details"><summary>View character reference prompt</summary><p>{character.metadata.identity_profile.reference_prompt}</p></details>}
+                  </div>}
                 </article>
               ))}
             </section>
@@ -199,6 +209,7 @@ export default function DramaCreator() {
                   {(scene.location || scene.time_of_day || scene.duration_seconds) && <p className="drama-detail-muted">{[scene.location, scene.time_of_day, scene.duration_seconds ? `${scene.duration_seconds}s` : ""].filter(Boolean).join(" · ")}</p>}
                   {scene.action && <p><b>Action:</b> {scene.action}</p>}
                   {Array.isArray(scene.dialogue) && scene.dialogue.length > 0 && <div className="drama-dialogue"><b>Dialogue</b>{scene.dialogue.map((line, index) => <p key={index}><strong>{line.speaker || "Speaker"}:</strong> {line.line}</p>)}</div>}
+                  {Array.isArray(scene.metadata?.character_keys) && scene.metadata.character_keys.length > 0 && <p><b>Characters in scene:</b> {scene.metadata.character_keys.map(key => details.characters.find(character => character.character_key === key)?.name || key).join(", ")}</p>}
                   {scene.positive_prompt && <details className="drama-prompt-details"><summary>View image prompt</summary><p>{scene.positive_prompt}</p></details>}
                   {scene.negative_prompt && <details className="drama-prompt-details"><summary>View negative prompt</summary><p>{scene.negative_prompt}</p></details>}
                 </article>

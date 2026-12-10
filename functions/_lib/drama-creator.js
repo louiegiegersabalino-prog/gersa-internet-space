@@ -22,7 +22,16 @@ export function buildDramaGenerationMessage({ prompt, language, visualStyle, sce
         name: "string",
         age_range: "string",
         personality: "string",
-        visual_description: "detailed consistent appearance and clothing"
+        visual_description: "detailed consistent appearance and clothing",
+        identity_profile: {
+          face_and_features: "stable facial identity and distinguishing features",
+          hair: "stable hair color, style and texture",
+          body_and_build: "stable non-sensitive physical design details",
+          signature_details: ["recognizable accessories or visual details"],
+          default_wardrobe: "consistent default clothing",
+          wardrobe_variants: ["approved story-appropriate outfit variants"],
+          reference_prompt: "reusable character-only visual reference prompt"
+        }
       }],
       scenes: [{
         scene_number: 1,
@@ -31,16 +40,22 @@ export function buildDramaGenerationMessage({ prompt, language, visualStyle, sce
         location: "string",
         time_of_day: "string",
         duration_seconds: 10,
+        character_keys: ["stable-lowercase-key"],
         action: "string",
         dialogue: [{ speaker: "string", line: "string" }],
-        positive_prompt: "complete standalone English image prompt with consistent character appearance, setting, props, camera, lighting, mood and visual style",
+        positive_prompt: "complete standalone English image prompt naming the exact character keys and repeating their stable identity details, setting, props, camera, lighting, mood and visual style",
         negative_prompt: "string"
       }]
     }, null, 2),
     "Requirements:",
     "- Create a coherent complete first episode with a beginning, development and ending or deliberate cliffhanger.",
     "- Use the requested language for story, synopsis, action and dialogue.",
-    "- Keep each character's visual appearance and clothing consistent in every scene prompt where they appear.",
+    "- Give every character a stable character_key and a structured identity_profile.",
+    "- Treat face/features, hair, body/build, signature details, and default wardrobe as canonical identity details.",
+    "- Only use wardrobe_variants when the story explicitly changes clothing; do not silently redesign a character.",
+    "- Assign every visible character to each scene using character_keys; every key must match a defined character_key.",
+    "- Every scene prompt must repeat the stable visual identity of each assigned character so the prompt works independently.",
+    "- Keep character face, hairstyle, age presentation, proportions, signature details and continuity consistent across all scenes and visual styles.",
     "- Make each scene prompt independently usable by an image generator.",
     "- Scene numbers must start at 1 and be sequential.",
     "- Match the requested scene count and distribute scene durations across the requested total runtime.",
@@ -125,7 +140,21 @@ export function normalizeDramaPackage(raw, productionProfile = null) {
     personality: asText(character?.personality),
     visual_description: asText(character?.visual_description),
     reference_image_path: null,
-    metadata: {}
+    metadata: {
+      identity_profile: {
+        face_and_features: asText(character?.identity_profile?.face_and_features),
+        hair: asText(character?.identity_profile?.hair),
+        body_and_build: asText(character?.identity_profile?.body_and_build),
+        signature_details: Array.isArray(character?.identity_profile?.signature_details)
+          ? character.identity_profile.signature_details.filter(item => typeof item === "string").map(item => item.trim()).filter(Boolean).slice(0, 12)
+          : [],
+        default_wardrobe: asText(character?.identity_profile?.default_wardrobe),
+        wardrobe_variants: Array.isArray(character?.identity_profile?.wardrobe_variants)
+          ? character.identity_profile.wardrobe_variants.filter(item => typeof item === "string").map(item => item.trim()).filter(Boolean).slice(0, 12)
+          : [],
+        reference_prompt: asText(character?.identity_profile?.reference_prompt)
+      }
+    }
   }));
 
   const normalizedScenes = scenes.map((scene, index) => ({
@@ -149,14 +178,27 @@ export function normalizeDramaPackage(raw, productionProfile = null) {
     image_storage_path: null,
     generation_status: "draft",
     version: 1,
-    metadata: {}
+    metadata: {
+      character_keys: Array.isArray(scene?.character_keys)
+        ? [...new Set(scene.character_keys.filter(key => typeof key === "string").map(key => key.trim().toLowerCase()).filter(Boolean))]
+        : []
+    }
   }));
 
   if (normalizedCharacters.some(character => !character.name || !character.visual_description)) {
     throw new Error("Each generated character needs a name and visual description.");
   }
+  const characterKeys = new Set(normalizedCharacters.map(character => character.character_key));
+  if (characterKeys.size !== normalizedCharacters.length) {
+    throw new Error("Each character must have a unique character_key.");
+  }
   if (normalizedScenes.some(scene => !scene.positive_prompt || !scene.action)) {
     throw new Error("Each generated scene needs action details and an image prompt.");
+  }
+  for (const scene of normalizedScenes) {
+    if (scene.metadata.character_keys.some(key => !characterKeys.has(key))) {
+      throw new Error(`Scene ${scene.scene_number} references an unknown character_key.`);
+    }
   }
 
   return {
