@@ -135,7 +135,7 @@ export default function DramaCreator() {
           ? payload.diagnostic.retryAfterSeconds
           : null;
         const diagnosticText = diagnosticCode
-          ? `\\nDiagnostic: ${diagnosticCode}${diagnosticStage ? ` (${diagnosticStage})` : ""}${diagnosticDetail ? ` · ${diagnosticDetail}` : ""}`
+          ? `\nDiagnostic: ${diagnosticCode}${diagnosticStage ? ` (${diagnosticStage})` : ""}${diagnosticDetail ? ` · ${diagnosticDetail}` : ""}`
           : "";
         const userMessage = diagnosticCode === "DRAMA_PROVIDER_RATE_LIMITED"
           ? `Pansamantalang naabot ng AI provider ang request limit. ${retryAfterSeconds ? `Maghintay ng humigit-kumulang ${retryAfterSeconds} segundo bago subukan muli. ` : "Maghintay muna bago subukan muli. "}Hindi na-save ang drama project.`
