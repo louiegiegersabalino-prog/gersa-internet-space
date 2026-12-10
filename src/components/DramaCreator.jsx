@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import DramaProjectEditor from "./DramaProjectEditor";
 
 const TEST_PROMPT = "GERSA API LIVE TEST. Gumawa ng original na maikling Filipino drama. Isama ang GERSA API LIVE TEST sa pamagat. Gumawa ng isang episode, mga character at limang scenes. Test data lamang ito.";
 
@@ -149,7 +150,18 @@ export default function DramaCreator() {
               <span><b>{details.episodes.length}</b> Episodes</span>
               <span><b>{details.characters.length}</b> Characters</span>
               <span><b>{details.scenes.length}</b> Scenes</span>
-            </div>
+            </div>            <DramaProjectEditor
+              project={selectedProject}
+              details={details}
+              onSaved={async updatedProject => {
+                const nextProject = updatedProject
+                  ? { ...selectedProject, ...updatedProject }
+                  : selectedProject;
+                if (updatedProject) setSelectedProject(nextProject);
+                await openProject(nextProject);
+                await loadProjects();
+              }}
+            />
             <section className="drama-detail-section">
               <h2>Episodes</h2>
               {details.episodes.length === 0 ? <p className="drama-empty-note">Wala pang episodes sa project na ito.</p> : details.episodes.map(episode => (
