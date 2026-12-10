@@ -16,10 +16,25 @@ const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
 const RETIRED_GROQ_MODEL = "llama-3.3-70b-versatile";
 const GROQ_CHAT_COMPLETIONS_URL = "https://api.groq.com/openai/v1/chat/completions";
 
-function groqError(code) {
+function groqError(code, statusCode, retryAfterSeconds) {
   const error = new Error("Groq API request failed.");
   error.code = code;
+  error.statusCode = statusCode;
+  if (Number.isInteger(retryAfterSeconds) && retryAfterSeconds > 0) {
+    error.retryAfterSeconds = retryAfterSeconds;
+  }
   return error;
+}
+
+function readRetryAfterSeconds(response) {
+  const value = response.headers.get("retry-after");
+  if (!value) return null;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds > 0) return Math.min(3600, Math.ceil(seconds));
+  const date = Date.parse(value);
+  if (!Number.isFinite(date)) return null;
+  const remaining = Math.ceil((date - Date.now()) / 1000);
+  return remaining > 0 ? Math.min(3600, remaining) : null;
 }
 
 async function requestGroqCompletion(body, apiKey) {
@@ -54,7 +69,7 @@ async function requestGroqCompletion(body, apiKey) {
       /^[A-Z0-9_]{1,32}$/i.test(data.error.code)
         ? data.error.code.toUpperCase()
         : `GROQ_HTTP_${response.status}`;
-    throw groqError(providerCode);
+    throw groqError(providerCode, response.status, readRetryAfterSeconds(response));
   }
 
   return data;

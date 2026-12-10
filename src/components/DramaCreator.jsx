@@ -131,10 +131,16 @@ export default function DramaCreator() {
         const diagnosticDetail = typeof payload.diagnostic?.detailCode === "string"
           ? payload.diagnostic.detailCode
           : "";
+        const retryAfterSeconds = Number.isInteger(payload.diagnostic?.retryAfterSeconds)
+          ? payload.diagnostic.retryAfterSeconds
+          : null;
         const diagnosticText = diagnosticCode
           ? `\nDiagnostic: ${diagnosticCode}${diagnosticStage ? ` (${diagnosticStage})` : ""}${diagnosticDetail ? ` · ${diagnosticDetail}` : ""}`
           : "";
-        throw new Error(`${payload.error || `Hindi nagtagumpay ang Drama Creator (HTTP ${response.status}).`}${diagnosticText}`);
+        const userMessage = diagnosticCode === "DRAMA_PROVIDER_RATE_LIMITED"
+          ? `Pansamantalang naabot ng AI provider ang request limit. ${retryAfterSeconds ? `Maghintay ng humigit-kumulang ${retryAfterSeconds} segundo bago subukan muli. ` : "Maghintay muna bago subukan muli. "}Hindi na-save ang drama project.`
+          : payload.error || `Hindi nagtagumpay ang Drama Creator (HTTP ${response.status}).`;
+        throw new Error(`${userMessage}${diagnosticText}`);
       }
       setResult(payload);
       await loadProjects();
