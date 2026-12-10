@@ -1,3 +1,5 @@
+import { normalizeDramaScenePlan, summarizeDramaSceneRuntime } from "./drama-scene-builder.js";
+
 const ALLOWED_PROVIDERS = ["gemini", "openai", "anthropic", "claude", "groq"];
 
 export function buildDramaGenerationMessage({ prompt, language, visualStyle, sceneCount, productionProfile }) {
@@ -40,6 +42,12 @@ export function buildDramaGenerationMessage({ prompt, language, visualStyle, sce
         location: "string",
         time_of_day: "string",
         duration_seconds: 10,
+        slug: "scene-slug",
+        shot_type: "wide shot / medium shot / close-up",
+        camera_angle: "eye-level / high-angle / low-angle / overhead",
+        camera_movement: "static / pan / tilt / tracking / dolly",
+        dialogue_timing: [{ speaker: "string", start_seconds: 0, end_seconds: 3 }],
+        audio_cues: ["ambient sound, effects or music cue"],
         character_keys: ["stable-lowercase-key"],
         action: "string",
         dialogue: [{ speaker: "string", line: "string" }],
@@ -58,6 +66,9 @@ export function buildDramaGenerationMessage({ prompt, language, visualStyle, sce
     "- Keep character face, hairstyle, age presentation, proportions, signature details and continuity consistent across all scenes and visual styles.",
     "- Make each scene prompt independently usable by an image generator.",
     "- Scene numbers must start at 1 and be sequential.",
+    "- Build every scene as a production-ready scene plan: provide a short slug, shot type, camera angle, camera movement, audio cues, and dialogue timing relative to the start of that scene.",
+    "- Dialogue timing must use non-negative seconds and each end_seconds must be greater than or equal to its start_seconds; keep dialogue timing within the scene duration.",
+    "- Include useful audio cues for ambience, sound effects and music where appropriate; use an empty array when none apply.",
     "- Match the requested scene count and distribute scene durations across the requested total runtime.",
     " - When production mode is all, make the story and scene direction adaptable to cinematic realistic, animated/3D/anime, and image-based production.",
     " - Keep character identity, clothing, props, setting, and continuity consistent across all visual styles.",
@@ -181,7 +192,8 @@ export function normalizeDramaPackage(raw, productionProfile = null) {
     metadata: {
       character_keys: Array.isArray(scene?.character_keys)
         ? [...new Set(scene.character_keys.filter(key => typeof key === "string").map(key => key.trim().toLowerCase()).filter(Boolean))]
-        : []
+        : [],
+      scene_plan: normalizeDramaScenePlan(scene, index + 1)
     }
   }));
 
@@ -209,7 +221,10 @@ export function normalizeDramaPackage(raw, productionProfile = null) {
       language: asText(project.language, "English"),
       visual_style: asText(project.visual_style),
       status: "draft",
-      metadata: productionProfile ? { production_profile: productionProfile } : {}
+      metadata: {
+        ...(productionProfile ? { production_profile: productionProfile } : {}),
+        scene_runtime: summarizeDramaSceneRuntime(normalizedScenes, productionProfile)
+      }
     },
     episode: {
       episode_number: 1,
