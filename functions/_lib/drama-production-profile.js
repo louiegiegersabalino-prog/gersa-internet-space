@@ -4,26 +4,22 @@ export const DRAMA_DURATION_PRESETS = {
   micro: {
     label: "10–30 seconds",
     minSeconds: 10,
-    maxSeconds: 30,
-    defaultSceneCount: 3
+    maxSeconds: 30
   },
   short: {
     label: "1–5 minutes",
     minSeconds: 60,
-    maxSeconds: 300,
-    defaultSceneCount: 8
+    maxSeconds: 300
   },
   episode: {
     label: "5–30 minutes",
     minSeconds: 300,
-    maxSeconds: 1800,
-    defaultSceneCount: 18
+    maxSeconds: 1800
   },
   feature: {
     label: "30–120 minutes",
     minSeconds: 1800,
-    maxSeconds: 7200,
-    defaultSceneCount: 30
+    maxSeconds: 7200
   }
 };
 
@@ -37,12 +33,12 @@ export function normalizeDramaProductionProfile(input = {}) {
     : "short";
 
   const duration = DRAMA_DURATION_PRESETS[durationPreset];
-  const requestedSceneCount = Number.isInteger(input.sceneCount)
-    ? input.sceneCount
-    : duration.defaultSceneCount;
+  const automaticSceneCount = input.sceneCount === undefined || input.sceneCount === null;
+  const requestedSceneCount = automaticSceneCount ? null : input.sceneCount;
 
-  if (requestedSceneCount < 1 || requestedSceneCount > 40) {
-    throw new Error("Scene count must be between 1 and 40.");
+  if (!automaticSceneCount &&
+      (!Number.isInteger(requestedSceneCount) || requestedSceneCount < 1 || requestedSceneCount > 40)) {
+    throw new Error("Scene count must be an integer between 1 and 40, or Automatic.");
   }
 
   return {
@@ -51,6 +47,7 @@ export function normalizeDramaProductionProfile(input = {}) {
     durationLabel: duration.label,
     targetDurationMinSeconds: duration.minSeconds,
     targetDurationMaxSeconds: duration.maxSeconds,
+    sceneCountMode: automaticSceneCount ? "auto" : "manual",
     sceneCount: requestedSceneCount
   };
 }

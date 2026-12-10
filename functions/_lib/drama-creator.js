@@ -3,6 +3,11 @@ import { normalizeDramaScenePlan, summarizeDramaSceneRuntime } from "./drama-sce
 const ALLOWED_PROVIDERS = ["gemini", "openai", "anthropic", "claude", "groq"];
 
 export function buildDramaGenerationMessage({ prompt, language, visualStyle, sceneCount, productionProfile }) {
+  const resolvedSceneCount = Number.isInteger(sceneCount)
+    ? sceneCount
+    : productionProfile?.sceneCount;
+  const sceneCountMode = Number.isInteger(resolvedSceneCount) ? "manual" : "auto";
+
   return [
     "Create a complete original AI drama production package for GERSA.",
     "Return ONLY valid JSON. Do not use Markdown fences or commentary.",
@@ -69,7 +74,10 @@ export function buildDramaGenerationMessage({ prompt, language, visualStyle, sce
     "- Build every scene as a production-ready scene plan: provide a short slug, shot type, camera angle, camera movement, audio cues, and dialogue timing relative to the start of that scene.",
     "- Dialogue timing must use non-negative seconds and each end_seconds must be greater than or equal to its start_seconds; keep dialogue timing within the scene duration.",
     "- Include useful audio cues for ambience, sound effects and music where appropriate; use an empty array when none apply.",
-    "- Match the requested scene count and distribute scene durations across the requested total runtime.",
+    sceneCountMode === "auto"
+      ? "- AUTOMATIC SCENE PLANNING: choose the scene count yourself from the story's complexity, number of story beats, locations, character arcs, action requirements, pacing, and target runtime. Do not use a fixed default scene count. Use fewer scenes for a compact, focused story and more scenes when the narrative genuinely needs them. Keep the plan within 1–40 scenes; use multiple clearly described shots inside a scene when needed rather than creating unnecessary scenes."
+      : `- FIXED SCENE COUNT: create exactly ${resolvedSceneCount} scenes, as explicitly requested by the member.`,
+    "- Allocate scene durations across the target runtime; ensure the sum of all scene durations is inside the requested runtime range. Do not treat the duration preset's maximum as the planned runtime.",
     " - When production mode is all, make the story and scene direction adaptable to cinematic realistic, animated/3D/anime, and image-based production.",
     " - Keep character identity, clothing, props, setting, and continuity consistent across all visual styles.",
     "- Include at least one character and at least one scene.",
@@ -94,7 +102,9 @@ export function buildDramaGenerationMessage({ prompt, language, visualStyle, sce
     `Target runtime range: ${productionProfile?.targetDurationMinSeconds ?? 60} to ${productionProfile?.targetDurationMaxSeconds ?? 300} seconds.`,
     "",
     "Requested scene count:",
-    String(sceneCount || productionProfile?.sceneCount || 8)
+    sceneCountMode === "auto"
+      ? "Automatic — choose the appropriate number of scenes based on story complexity and target runtime (1–40)"
+      : String(resolvedSceneCount)
   ].join("\n");
 }
 
