@@ -15,7 +15,7 @@ const GERSA_SYSTEM_INSTRUCTION = [
 const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
 const RETIRED_GROQ_MODEL = "llama-3.3-70b-versatile";
 
-export async function generateWithGroq({ message, env }) {
+export async function generateWithGroq({ message, env, jsonMode = false }) {
   if (!env.GROQ_API_KEY) {
     throw new Error("Missing GROQ_API_KEY");
   }
@@ -38,10 +38,13 @@ export async function generateWithGroq({ message, env }) {
       },
       body: JSON.stringify({
         model,
+        ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
         messages: [
           {
             role: "system",
-            content: GERSA_SYSTEM_INSTRUCTION
+            content: jsonMode
+              ? `${GERSA_SYSTEM_INSTRUCTION} API TASK OVERRIDE: You are generating a structured GERSA Drama Creator production package. Ignore conversational and free-form creative-writing behavior for this request. Return only the complete JSON object requested by the user. Do not add explanations, Markdown, or code fences. Every required project, episode, character, and scene field must be present.`
+              : GERSA_SYSTEM_INSTRUCTION
           },
           {
             role: "user",
