@@ -29,6 +29,13 @@ describe("GERSA Scene Builder V1", () => {
     }, 2)).toThrow("Scene 2 has dialogue timing that ends before it starts.");
   });
 
+  it("rejects dialogue timing beyond the scene duration", () => {
+    expect(() => normalizeDramaScenePlan({
+      duration_seconds: 10,
+      dialogue_timing: [{ speaker: "Mara", start_seconds: 2, end_seconds: 12 }]
+    }, 3)).toThrow("Scene 3 has dialogue timing outside its duration.");
+  });
+
   it("reports total planned runtime and whether it fits the selected target", () => {
     expect(summarizeDramaSceneRuntime([
       { duration_seconds: 30 }, { duration_seconds: 45 }
