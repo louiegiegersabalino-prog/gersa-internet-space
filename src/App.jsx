@@ -8,6 +8,7 @@ import {
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import MyFiles from "./components/MyFiles";
 import DramaCreator from "./components/DramaCreator";
+import MetaVideoGenerator from "./components/MetaVideoGenerator";
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -290,7 +291,8 @@ export default function App() {
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "ai", label: "AI Studio", icon: Sparkles },
     { id: "files", label: "My Files", icon: FolderOpen },
-    { id: "projects", label: "Video Generator", icon: Video },
+    { id: "projects", label: "Story & Scene Creator", icon: Layers3 },
+    { id: "meta-video", label: "Meta Video Generator", icon: Video },
     { id: "security", label: "Security Center", icon: ShieldCheck },
     { id: "settings", label: "Settings", icon: Settings }
   ];
@@ -517,6 +519,8 @@ export default function App() {
             {activeSection === "files" && <MyFiles userId={session.user.id} />}
 
             {activeSection === "projects" && <DramaCreator />}
+
+            {activeSection === "meta-video" && <MetaVideoGenerator />}
 
             {activeSection === "security" && (
               <section className="module-placeholder panel">
