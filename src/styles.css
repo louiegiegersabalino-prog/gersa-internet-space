@@ -295,3 +295,52 @@
 .drama-production-settings select:focus{outline:2px solid rgba(85,228,255,.35);outline-offset:1px}
 .drama-production-settings select:disabled{opacity:.55;cursor:wait}
 @media(max-width:700px){.drama-production-settings{grid-template-columns:1fr}}
+
+
+/* GERSA AI STUDIO — response provider selector */
+.ai-studio-provider-control{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:6px;
+  min-width:min(100%,280px);
+}
+.ai-studio-provider-control label{
+  color:#a8ddec;
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.35px;
+}
+.ai-studio-provider-control select{
+  width:100%;
+  max-width:330px;
+  padding:10px 12px;
+  border:1px solid rgba(85,228,255,.3);
+  border-radius:9px;
+  background:#071a2b;
+  color:#effaff;
+  font:12px 'DM Sans',sans-serif;
+}
+.ai-studio-provider-control select:focus{
+  outline:2px solid rgba(85,228,255,.35);
+  outline-offset:2px;
+}
+.ai-studio-provider-control select:disabled{
+  opacity:.55;
+  cursor:wait;
+}
+.ai-studio-provider-control .ai-studio-engine{
+  text-align:right;
+}
+@media(max-width:700px){
+  .ai-studio-provider-control{
+    width:100%;
+    align-items:stretch;
+  }
+  .ai-studio-provider-control select{
+    max-width:none;
+  }
+  .ai-studio-provider-control .ai-studio-engine{
+    text-align:left;
+  }
+}
