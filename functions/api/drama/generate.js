@@ -1,8 +1,10 @@
 import { runEngine } from "../../_lib/engines/index.js";
 import {
   buildDramaGenerationMessage,
+  buildDramaSceneRecoveryMessage,
   isAllowedDramaProvider,
-  normalizeDramaPackage
+  normalizeDramaPackage,
+  normalizeDramaPackageWithRecoveredScenes
 } from "../../_lib/drama-creator.js";
 import { normalizeDramaProductionProfile } from "../../_lib/drama-production-profile.js";
 
@@ -141,7 +143,30 @@ export async function onRequestPost({ request, env }) {
       jsonMode: true
     });
     failureStage = "response_normalization";
-    const drama = normalizeDramaPackage(engineResult.reply, productionProfile);
+    let drama;
+    try {
+      drama = normalizeDramaPackage(engineResult.reply, productionProfile);
+    } catch (normalizationError) {
+      if (normalizationError?.code !== "DRAMA_MISSING_SCENES") throw normalizationError;
+
+      // Recover only the missing scene list instead of regenerating the entire
+      // project. This keeps the original story and character identities stable
+      // and substantially reduces the output size for longer runtime presets.
+      const recoveryMessage = buildDramaSceneRecoveryMessage(engineResult.reply, productionProfile);
+      if (!recoveryMessage) throw normalizationError;
+
+      const recoveryResult = await runEngine({
+        provider: engineResult.provider || provider,
+        message: recoveryMessage,
+        env,
+        jsonMode: true
+      });
+      drama = normalizeDramaPackageWithRecoveredScenes(
+        engineResult.reply,
+        recoveryResult.reply,
+        productionProfile
+      );
+    }
 
     failureStage = "save_project";
     const [project] = await insertRows({

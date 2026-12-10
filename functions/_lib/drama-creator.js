@@ -184,6 +184,53 @@ function buildSceneImagePrompt(scene, action, characters, characterKeys, visualS
   ].filter(Boolean).join(". ") + ".";
 }
 
+export function buildDramaSceneRecoveryMessage(raw, productionProfile = null) {
+  const parsed = parseJsonResponse(raw);
+  if (Array.isArray(parsed?.scenes) && parsed.scenes.length > 0) return "";
+
+  const storyContext = {
+    project: parsed?.project || {},
+    episode: parsed?.episode || {},
+    characters: Array.isArray(parsed?.characters) ? parsed.characters : []
+  };
+
+  return [
+    "SCENE RECOVERY TASK: The previous valid JSON package omitted its required top-level scenes array.",
+    "Use the project, episode and character information below as canonical context. Do not rename or redesign existing characters.",
+    "Return ONLY a valid JSON object with exactly one top-level property: scenes.",
+    "The scenes property must be a non-empty array with enough scenes to tell the complete requested story and fit the target runtime.",
+    "Choose the scene count automatically from story complexity and runtime, within 1–40 scenes, unless a fixed count is explicitly stated in the production profile.",
+    "Each scene must include: scene_number, title, purpose, location, time_of_day, duration_seconds, slug, shot_type, camera_angle, camera_movement, dialogue_timing, audio_cues, character_keys, action, dialogue, positive_prompt, negative_prompt.",
+    "Every scene needs a non-empty action and positive_prompt. Use only character_keys defined in the supplied character list. Scene numbers must start at 1 and be sequential.",
+    "Allocate scene durations so their total falls within the target runtime range when practical.",
+    "Canonical story and character context:",
+    JSON.stringify(storyContext),
+    "Target duration:",
+    productionProfile?.durationLabel || "1–5 minutes",
+    `Target runtime range: ${productionProfile?.targetDurationMinSeconds ?? 60} to ${productionProfile?.targetDurationMaxSeconds ?? 300} seconds.`,
+    "Requested scene count:",
+    Number.isInteger(productionProfile?.sceneCount)
+      ? `Exactly ${productionProfile.sceneCount} scenes.`
+      : "Automatic — choose the appropriate number of scenes."
+  ].join("\n");
+}
+
+export function normalizeDramaPackageWithRecoveredScenes(raw, recoveredRaw, productionProfile = null) {
+  const original = parseJsonResponse(raw);
+  const recovered = parseJsonResponse(recoveredRaw);
+  const scenes = Array.isArray(recovered?.scenes)
+    ? recovered.scenes
+    : Array.isArray(recovered?.result?.scenes)
+      ? recovered.result.scenes
+      : null;
+
+  if (!scenes || scenes.length < 1) {
+    throw dramaNormalizationError("DRAMA_MISSING_SCENES", "The AI engine could not recover the required scene list.");
+  }
+
+  return normalizeDramaPackage(JSON.stringify({ ...original, scenes }), productionProfile);
+}
+
 export function normalizeDramaPackage(raw, productionProfile = null) {
   const parsed = parseJsonResponse(raw);
   const project = parsed?.project;

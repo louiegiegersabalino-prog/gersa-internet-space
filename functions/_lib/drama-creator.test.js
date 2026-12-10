@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   buildDramaGenerationMessage,
-  normalizeDramaPackage
+  buildDramaSceneRecoveryMessage,
+  normalizeDramaPackage,
+  normalizeDramaPackageWithRecoveredScenes
 } from "./drama-creator.js";
 
 const validPackage = {
@@ -122,6 +124,35 @@ describe("GERSA character consistency package", () => {
     });
     expect(message).toContain("FIXED SCENE COUNT: create exactly 5 scenes");
     expect(message).toContain("Requested scene count:\n5");
+  });
+
+
+  it("builds a focused scene-only recovery request when the first response omits scenes", () => {
+    const incomplete = { ...validPackage };
+    delete incomplete.scenes;
+    const message = buildDramaSceneRecoveryMessage(JSON.stringify(incomplete), {
+      durationLabel: "5–30 minutes",
+      targetDurationMinSeconds: 300,
+      targetDurationMaxSeconds: 1800,
+      sceneCountMode: "auto",
+      sceneCount: null
+    });
+    expect(message).toContain("exactly one top-level property: scenes");
+    expect(message).toContain("Mara");
+    expect(message).toContain("300 to 1800 seconds");
+  });
+
+  it("merges a recovered scene list while preserving the original project and characters", () => {
+    const incomplete = { ...validPackage };
+    delete incomplete.scenes;
+    const result = normalizeDramaPackageWithRecoveredScenes(
+      JSON.stringify(incomplete),
+      JSON.stringify({ scenes: validPackage.scenes }),
+      { targetDurationMinSeconds: 10, targetDurationMaxSeconds: 30 }
+    );
+    expect(result.project.title).toBe("Test Drama");
+    expect(result.characters[0].name).toBe("Mara");
+    expect(result.scenes).toHaveLength(1);
   });
 
   it("attaches a safe diagnostic code when the model returns malformed JSON", () => {
