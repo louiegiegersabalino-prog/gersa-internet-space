@@ -235,3 +235,30 @@
 .saved-project-meta span{padding:5px 8px;border:1px solid rgba(120,190,230,.14);border-radius:7px;color:#9fc4d6;font-size:10px}
 .saved-projects-empty{text-align:center;padding:28px 16px}
 @media(max-width:700px){.saved-projects-heading{align-items:flex-start;flex-direction:column}.saved-project-list{grid-template-columns:1fr}.saved-projects-refresh{width:100%}}
+
+
+/* GERSA DRAMA PROJECT DETAILS */
+.drama-open-project{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:15px;padding:10px 12px;border:1px solid rgba(85,228,255,.24);border-radius:8px;background:rgba(85,228,255,.07);color:#aeeeff;font-size:11px;font-weight:700;text-align:left}
+.drama-open-project:hover:not(:disabled){border-color:rgba(85,228,255,.55);background:rgba(85,228,255,.13)}
+.drama-open-project:disabled{opacity:.5;cursor:wait}
+.drama-back-button{margin-bottom:22px}
+.drama-project-details>h1{overflow-wrap:anywhere}
+.drama-detail-meta{margin:18px 0 24px}
+.drama-detail-counts{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0}
+.drama-detail-counts span{padding:12px 15px;border:1px solid rgba(120,190,230,.18);border-radius:10px;background:rgba(3,17,29,.42);color:#a8c5d5;font-size:11px}
+.drama-detail-counts b{display:block;color:#78dff2;font:700 20px 'Space Grotesk';margin-bottom:3px}
+.drama-detail-section{margin-top:28px}
+.drama-detail-section>h2{margin:0 0 13px;color:#eafaff;font:600 20px 'Space Grotesk'}
+.drama-detail-card{margin:10px 0;padding:16px;border:1px solid rgba(120,190,230,.17);border-radius:12px;background:rgba(3,17,29,.42);min-width:0}
+.drama-detail-card h3{margin:0 0 9px;color:#eafaff;font:600 16px 'Space Grotesk';overflow-wrap:anywhere}
+.drama-detail-card p{color:#a8c0d1;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+.drama-detail-muted,.drama-empty-note{color:#7896ad;font-size:11px}
+.drama-empty-note{padding:12px 0}
+.drama-dialogue{margin-top:14px;padding:12px;border-left:2px solid rgba(85,228,255,.4);background:rgba(85,228,255,.035)}
+.drama-dialogue>b{color:#9ddff0;font-size:11px}
+.drama-dialogue p{margin:8px 0 0}
+.drama-dialogue strong{color:#d7f5ff}
+.drama-prompt-details{margin-top:12px;border-top:1px solid rgba(120,190,230,.12);padding-top:10px}
+.drama-prompt-details summary{color:#85dff2;font-size:11px;font-weight:700;cursor:pointer}
+.drama-prompt-details p{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:700px){.drama-detail-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.drama-detail-counts span{padding:10px 8px;font-size:10px}.drama-detail-counts b{font-size:17px}.drama-detail-card{padding:13px}}
