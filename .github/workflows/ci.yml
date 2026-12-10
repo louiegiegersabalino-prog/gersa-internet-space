@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   verify:
+    name: GERSA tests and build.
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
