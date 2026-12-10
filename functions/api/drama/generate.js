@@ -4,6 +4,7 @@ import {
   isAllowedDramaProvider,
   normalizeDramaPackage
 } from "../../_lib/drama-creator.js";
+import { normalizeDramaProductionProfile } from "../../_lib/drama-production-profile.js";
 
 function jsonError(message, status) {
   return Response.json({ error: message }, { status });
@@ -101,16 +102,29 @@ export async function onRequestPost({ request, env }) {
 
     const language = typeof body.language === "string" ? body.language.trim() : "";
     const visualStyle = typeof body.visualStyle === "string" ? body.visualStyle.trim() : "";
-    const sceneCount = Number.isInteger(body.sceneCount) && body.sceneCount > 0
-      ? body.sceneCount
-      : null;
+    let productionProfile;
+    try {
+      productionProfile = normalizeDramaProductionProfile({
+        productionMode: body.productionMode,
+        durationPreset: body.durationPreset,
+        sceneCount: body.sceneCount
+      });
+    } catch (profileError) {
+      return jsonError(profileError.message || "Invalid drama production settings.", 400);
+    }
 
     const engineResult = await runEngine({
       provider,
-      message: buildDramaGenerationMessage({ prompt, language, visualStyle, sceneCount }),
+      message: buildDramaGenerationMessage({
+        prompt,
+        language,
+        visualStyle,
+        sceneCount: productionProfile.sceneCount,
+        productionProfile
+      }),
       env
     });
-    const drama = normalizeDramaPackage(engineResult.reply);
+    const drama = normalizeDramaPackage(engineResult.reply, productionProfile);
 
     const [project] = await insertRows({
       supabaseUrl, token, anonKey: env.SUPABASE_ANON_KEY,
