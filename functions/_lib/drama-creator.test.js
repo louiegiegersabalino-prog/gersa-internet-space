@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildDramaGenerationMessage,
+  normalizeDramaPackage
+} from "./drama-creator.js";
+
+const validPackage = {
+  project: { title: "Test Drama", premise: "A test story", genre: "Drama", language: "Filipino", visual_style: "All styles" },
+  episode: { title: "Episode 1", synopsis: "The opening." },
+  characters: [{
+    character_key: "mara",
+    name: "Mara",
+    age_range: "young adult",
+    personality: "Brave",
+    visual_description: "Short black hair, blue jacket",
+    identity_profile: {
+      face_and_features: "Oval face, small beauty mark",
+      hair: "Short black hair",
+      body_and_build: "Average build",
+      signature_details: ["silver pendant"],
+      default_wardrobe: "Blue denim jacket",
+      wardrobe_variants: ["White school uniform"],
+      reference_prompt: "Character portrait of Mara"
+    }
+  }],
+  scenes: [{
+    scene_number: 1,
+    title: "The meeting",
+    purpose: "Introduce Mara",
+    location: "City street",
+    time_of_day: "Evening",
+    duration_seconds: 12,
+    character_keys: ["mara"],
+    action: "Mara walks down the street.",
+    dialogue: [],
+    positive_prompt: "Mara with short black hair and blue jacket, cinematic city street",
+    negative_prompt: "No identity changes"
+  }]
+};
+
+describe("GERSA character consistency package", () => {
+  it("preserves canonical identity profiles and scene character assignments", () => {
+    const result = normalizeDramaPackage(JSON.stringify(validPackage));
+    expect(result.characters[0].metadata.identity_profile).toMatchObject({
+      face_and_features: "Oval face, small beauty mark",
+      hair: "Short black hair",
+      default_wardrobe: "Blue denim jacket",
+      signature_details: ["silver pendant"]
+    });
+    expect(result.scenes[0].metadata.character_keys).toEqual(["mara"]);
+  });
+
+  it("rejects scene assignments that reference unknown character keys", () => {
+    const invalid = structuredClone(validPackage);
+    invalid.scenes[0].character_keys = ["unknown_person"];
+    expect(() => normalizeDramaPackage(JSON.stringify(invalid)))
+      .toThrow("Scene 1 references an unknown character_key.");
+  });
+
+  it("rejects duplicate character keys", () => {
+    const invalid = structuredClone(validPackage);
+    invalid.characters.push({ ...validPackage.characters[0], name: "Mara Duplicate" });
+    expect(() => normalizeDramaPackage(JSON.stringify(invalid)))
+      .toThrow("Each character must have a unique character_key.");
+  });
+
+  it("asks the model to preserve identity and explicitly assign characters to scenes", () => {
+    const message = buildDramaGenerationMessage({
+      prompt: "A short drama",
+      productionProfile: { productionMode: "all", durationLabel: "1–5 minutes", targetDurationMinSeconds: 60, targetDurationMaxSeconds: 300, sceneCount: 8 }
+    });
+    expect(message).toContain("structured identity_profile");
+    expect(message).toContain("character_keys");
+    expect(message).toContain("stable visual identity");
+  });
+});
