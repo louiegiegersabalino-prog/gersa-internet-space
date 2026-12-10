@@ -30,6 +30,12 @@ const validPackage = {
     location: "City street",
     time_of_day: "Evening",
     duration_seconds: 12,
+    slug: "the-meeting",
+    shot_type: "Medium shot",
+    camera_angle: "Eye level",
+    camera_movement: "Slow push-in",
+    dialogue_timing: [{ speaker: "Mara", start_seconds: 2, end_seconds: 5 }],
+    audio_cues: ["City ambience"],
     character_keys: ["mara"],
     action: "Mara walks down the street.",
     dialogue: [],
@@ -48,6 +54,14 @@ describe("GERSA character consistency package", () => {
       signature_details: ["silver pendant"]
     });
     expect(result.scenes[0].metadata.character_keys).toEqual(["mara"]);
+    expect(result.scenes[0].metadata.scene_plan).toMatchObject({
+      slug: "the-meeting", shot_type: "Medium shot", camera_angle: "Eye level",
+      camera_movement: "Slow push-in", audio_cues: ["City ambience"],
+      dialogue_timing: [{ speaker: "Mara", start_seconds: 2, end_seconds: 5 }]
+    });
+    expect(result.project.metadata.scene_runtime).toMatchObject({
+      planned_total_seconds: 12, scenes_with_duration: 1, total_scenes: 1, within_target: false
+    });
   });
 
   it("rejects scene assignments that reference unknown character keys", () => {
@@ -72,5 +86,7 @@ describe("GERSA character consistency package", () => {
     expect(message).toContain("structured identity_profile");
     expect(message).toContain("character_keys");
     expect(message).toContain("stable visual identity");
+    expect(message).toContain("production-ready scene plan");
+    expect(message).toContain("dialogue_timing");
   });
 });
