@@ -72,7 +72,9 @@ export function buildDramaGenerationMessage({ prompt, language, visualStyle, sce
     "- Match the requested scene count and distribute scene durations across the requested total runtime.",
     " - When production mode is all, make the story and scene direction adaptable to cinematic realistic, animated/3D/anime, and image-based production.",
     " - Keep character identity, clothing, props, setting, and continuity consistent across all visual styles.",
-    "- Include at least one character and at least one scene.",
+    "- Include at least one character and at least one scene.
+    "- Every scene MUST include a non-empty action and positive_prompt; never omit either field.",
+    "- If scene action is missing, use the scene purpose or its dialogue as the action basis; if an image prompt is missing, derive a standalone prompt from the scene action, setting, camera details, visual style and assigned character identities.",",
     "- Use empty strings only for optional descriptive fields that genuinely do not apply.",
     "",
     "Member's drama request:",
@@ -132,6 +134,46 @@ function parseJsonResponse(raw) {
   }
 }
 
+function buildSceneAction(scene) {
+  const explicitAction = asText(scene?.action);
+  if (explicitAction) return explicitAction;
+
+  const purpose = asText(scene?.purpose);
+  if (purpose) return purpose;
+
+  const dialogue = Array.isArray(scene?.dialogue)
+    ? scene.dialogue
+        .map(line => {
+          const speaker = asText(line?.speaker);
+          const text = asText(line?.line);
+          return speaker && text ? `${speaker}: ${text}` : text;
+        })
+        .filter(Boolean)
+    : [];
+
+  return dialogue.length ? `The scene unfolds through this dialogue: ${dialogue.join(" ")}` : "";
+}
+
+function buildSceneImagePrompt(scene, action, characters, characterKeys, visualStyle) {
+  const assignedIdentity = characters
+    .filter(character => characterKeys.includes(character.character_key))
+    .map(character => `${character.name}: ${character.visual_description}`);
+
+  return [
+    "Cinematic production still",
+    visualStyle ? `Visual style: ${visualStyle}` : "Cohesive cinematic visual style",
+    `Action: ${action}`,
+    asText(scene?.location) ? `Location: ${asText(scene.location)}` : "",
+    asText(scene?.time_of_day) ? `Time: ${asText(scene.time_of_day)}` : "",
+    assignedIdentity.length
+      ? `Character identity continuity: ${assignedIdentity.join("; ")}`
+      : "",
+    asText(scene?.shot_type) ? `Shot: ${asText(scene.shot_type)}` : "",
+    asText(scene?.camera_angle) ? `Camera angle: ${asText(scene.camera_angle)}` : "",
+    asText(scene?.camera_movement) ? `Camera movement: ${asText(scene.camera_movement)}` : ""
+  ].filter(Boolean).join(". ") + ".";
+}
+
 export function normalizeDramaPackage(raw, productionProfile = null) {
   const parsed = parseJsonResponse(raw);
   const project = parsed?.project;
@@ -174,34 +216,50 @@ export function normalizeDramaPackage(raw, productionProfile = null) {
     }
   }));
 
-  const normalizedScenes = scenes.map((scene, index) => ({
-    scene_number: index + 1,
-    title: asText(scene?.title, `Scene ${index + 1}`),
-    purpose: asText(scene?.purpose),
-    location: asText(scene?.location),
-    time_of_day: asText(scene?.time_of_day),
-    duration_seconds: Number.isInteger(scene?.duration_seconds) && scene.duration_seconds > 0
-      ? scene.duration_seconds
-      : null,
-    action: asText(scene?.action),
-    dialogue: Array.isArray(scene?.dialogue)
-      ? scene.dialogue.map(line => ({
-          speaker: asText(line?.speaker),
-          line: asText(line?.line)
-        })).filter(line => line.speaker || line.line)
-      : [],
-    positive_prompt: asText(scene?.positive_prompt),
-    negative_prompt: asText(scene?.negative_prompt),
-    image_storage_path: null,
-    generation_status: "draft",
-    version: 1,
-    metadata: {
-      character_keys: Array.isArray(scene?.character_keys)
-        ? [...new Set(scene.character_keys.filter(key => typeof key === "string").map(key => key.trim().toLowerCase()).filter(Boolean))]
+  const normalizedScenes = scenes.map((scene, index) => {
+    const characterKeys = Array.isArray(scene?.character_keys)
+      ? [...new Set(scene.character_keys.filter(key => typeof key === "string").map(key => key.trim().toLowerCase()).filter(Boolean))]
+      : [];
+    const action = buildSceneAction(scene);
+    const positivePrompt = asText(scene?.positive_prompt) || (
+      action
+        ? buildSceneImagePrompt(
+            scene,
+            action,
+            normalizedCharacters,
+            characterKeys,
+            asText(project.visual_style)
+          )
+        : ""
+    );
+
+    return {
+      scene_number: index + 1,
+      title: asText(scene?.title, `Scene ${index + 1}`),
+      purpose: asText(scene?.purpose),
+      location: asText(scene?.location),
+      time_of_day: asText(scene?.time_of_day),
+      duration_seconds: Number.isInteger(scene?.duration_seconds) && scene.duration_seconds > 0
+        ? scene.duration_seconds
+        : null,
+      action,
+      dialogue: Array.isArray(scene?.dialogue)
+        ? scene.dialogue.map(line => ({
+            speaker: asText(line?.speaker),
+            line: asText(line?.line)
+          })).filter(line => line.speaker || line.line)
         : [],
-      scene_plan: normalizeDramaScenePlan(scene, index + 1)
-    }
-  }));
+      positive_prompt: positivePrompt,
+      negative_prompt: asText(scene?.negative_prompt),
+      image_storage_path: null,
+      generation_status: "draft",
+      version: 1,
+      metadata: {
+        character_keys: characterKeys,
+        scene_plan: normalizeDramaScenePlan(scene, index + 1)
+      }
+    };
+  });
 
   if (normalizedCharacters.some(character => !character.name || !character.visual_description)) {
     throw dramaNormalizationError("DRAMA_CHARACTER_FIELDS_MISSING", "Each generated character needs a name and visual description.");
