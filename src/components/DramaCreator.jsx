@@ -144,6 +144,8 @@ export default function DramaCreator() {
           {selectedProject.genre && <span>{selectedProject.genre}</span>}
           {selectedProject.language && <span>{selectedProject.language}</span>}
           {selectedProject.visual_style && <span>{selectedProject.visual_style}</span>}
+          {selectedProject.metadata?.production_profile?.durationLabel && <span>{selectedProject.metadata.production_profile.durationLabel}</span>}
+          {selectedProject.metadata?.production_profile?.productionMode && <span>{selectedProject.metadata.production_profile.productionMode} production</span>}
           <span>Created {formatDate(selectedProject.created_at)}</span>
         </div>
         {detailsBusy && <p className="drama-status" role="status">Loading episodes, characters, and scenes...</p>}
@@ -272,7 +274,7 @@ export default function DramaCreator() {
             <div className="saved-project-card-top"><span className="saved-project-status">{project.status || "saved"}</span><time dateTime={project.created_at || undefined}>{formatDate(project.created_at)}</time></div>
             <h3>{project.title || "Untitled project"}</h3>
             {project.premise && <p>{project.premise}</p>}
-            <div className="saved-project-meta">{project.genre && <span>{project.genre}</span>}{project.language && <span>{project.language}</span>}{project.visual_style && <span>{project.visual_style}</span>}</div>
+            <div className="saved-project-meta">{project.genre && <span>{project.genre}</span>}{project.language && <span>{project.language}</span>}{project.visual_style && <span>{project.visual_style}</span>}{project.metadata?.production_profile?.durationLabel && <span>{project.metadata.production_profile.durationLabel}</span>}</div>
             <button type="button" className="drama-open-project" onClick={() => openProject(project)} disabled={detailsBusy}>Open project <span aria-hidden="true">→</span></button>
           </article>)}
         </div>}
