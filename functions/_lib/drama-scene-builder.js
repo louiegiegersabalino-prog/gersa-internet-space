@@ -23,12 +23,16 @@ export function normalizeDramaScenePlan(scene, sceneNumber) {
 
   for (const item of timing) {
     if (item.start_seconds !== null && item.end_seconds !== null && item.end_seconds < item.start_seconds) {
-      throw new Error(`Scene ${sceneNumber} has dialogue timing that ends before it starts.`);
+      const error = new Error(`Scene ${sceneNumber} has dialogue timing that ends before it starts.`);
+      error.code = "DRAMA_DIALOGUE_TIMING_REVERSED";
+      throw error;
     }
     if (Number.isInteger(scene?.duration_seconds) && scene.duration_seconds > 0 &&
         ((item.start_seconds !== null && item.start_seconds > scene.duration_seconds) ||
          (item.end_seconds !== null && item.end_seconds > scene.duration_seconds))) {
-      throw new Error(`Scene ${sceneNumber} has dialogue timing outside its duration.`);
+      const error = new Error(`Scene ${sceneNumber} has dialogue timing outside its duration.`);
+      error.code = "DRAMA_DIALOGUE_TIMING_OUT_OF_RANGE";
+      throw error;
     }
   }
 
