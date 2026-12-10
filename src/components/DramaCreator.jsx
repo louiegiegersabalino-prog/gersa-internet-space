@@ -2,8 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import DramaProjectEditor from "./DramaProjectEditor";
 
-const TEST_PROMPT = "GERSA API LIVE TEST. Gumawa ng original na maikling Filipino drama. Isama ang GERSA API LIVE TEST sa pamagat. Gumawa ng isang episode, mga character at limang scenes. Test data lamang ito.";
-
 function formatDate(value) {
   if (!value) return "Date unavailable";
   const date = new Date(value);
@@ -14,7 +12,10 @@ function formatDate(value) {
 }
 
 export default function DramaCreator() {
-  const [prompt, setPrompt] = useState(TEST_PROMPT);
+  const [prompt, setPrompt] = useState("");
+  const [productionMode, setProductionMode] = useState("all");
+  const [durationPreset, setDurationPreset] = useState("short");
+  const [sceneCount, setSceneCount] = useState("auto");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -37,7 +38,7 @@ export default function DramaCreator() {
     try {
       const { data, error: queryError } = await supabase
         .from("drama_projects")
-        .select("id, title, premise, genre, language, visual_style, status, created_at")
+        .select("id, title, premise, genre, language, visual_style, status, metadata, created_at")
         .order("created_at", { ascending: false });
       if (queryError) throw queryError;
       setProjects(Array.isArray(data) ? data : []);
@@ -110,7 +111,10 @@ export default function DramaCreator() {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
         body: JSON.stringify({
           prompt: prompt.trim(), provider: "groq", language: "Filipino",
-          visualStyle: "Cinematic realistic", sceneCount: 5
+          visualStyle: productionMode === "all" ? "Adaptable across cinematic realistic, animated/3D/anime, and image-based styles" : productionMode,
+          productionMode,
+          durationPreset,
+          sceneCount: sceneCount === "auto" ? undefined : Number(sceneCount)
         })
       });
       const responseText = await response.text();
@@ -207,12 +211,39 @@ export default function DramaCreator() {
   return (
     <section className="drama-creator panel">
       <div className="section-kicker">GERSA AI DRAMA CREATOR</div>
-      <h1>My Projects</h1>
-      <p className="drama-intro">Gumawa ng drama project at awtomatikong i-save ito sa iyong GERSA account. Makikita sa ibaba ang mga project na naka-save sa account na ito.</p>
+      <h1>AI Drama Studio</h1>
+      <p className="drama-intro">Gumawa ng kuwento, pumili ng visual production style at target runtime, at i-save ang structured drama project sa iyong GERSA account. Ang V1 ay naghahanda ng story, characters, episodes at scene prompts; hindi pa ito nagre-render ng finished video.</p>
       <form className="drama-form" onSubmit={generateDrama}>
         <label htmlFor="drama-test-prompt">Drama idea / request</label>
         <textarea id="drama-test-prompt" value={prompt} onChange={event => setPrompt(event.target.value)} rows={5} maxLength={10000} disabled={busy}/>
-        <div className="drama-form-meta">Provider: Groq · Language: Filipino · Visual style: Cinematic realistic · 5 scenes</div>
+        <div className="drama-production-settings">
+          <label>
+            Video style
+            <select value={productionMode} onChange={event => setProductionMode(event.target.value)} disabled={busy}>
+              <option value="all">All styles — realistic, animated and image-based</option>
+              <option value="cinematic">Cinematic realistic</option>
+              <option value="animated">Animated / 3D / anime</option>
+              <option value="image-based">Image-based drama</option>
+            </select>
+          </label>
+          <label>
+            Target duration
+            <select value={durationPreset} onChange={event => setDurationPreset(event.target.value)} disabled={busy}>
+              <option value="micro">10–30 seconds</option>
+              <option value="short">1–5 minutes</option>
+              <option value="episode">5–30 minutes</option>
+              <option value="feature">30–120 minutes</option>
+            </select>
+          </label>
+          <label>
+            Scene count
+            <select value={sceneCount} onChange={event => setSceneCount(event.target.value)} disabled={busy}>
+              <option value="auto">Automatic for selected duration</option>
+              {[3, 5, 8, 12, 18, 24, 30, 40].map(count => <option key={count} value={count}>{count} scenes</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="drama-form-meta">Story engine: GERSA AI · Current text execution: Groq · Scene planning only; video rendering is a later phase.</div>
         <button className="ai-studio-send drama-submit" type="submit" disabled={busy || !prompt.trim()}>{busy ? "GERSA is creating your drama..." : "Generate and save project"}</button>
       </form>
       {busy && <div className="drama-status" role="status">Generating the drama and saving its project, episode, characters and scenes. Please wait.</div>}
@@ -223,7 +254,8 @@ export default function DramaCreator() {
         <p>{result.project?.premise || "Na-save ang drama project."}</p>
         <div className="drama-result-stats">
           <span><b>{result.characters?.length ?? 0}</b> Characters</span><span><b>{result.scenes?.length ?? 0}</b> Scenes</span>
-          <span><b>{result.episode?.episode_number ?? 1}</b> Episode</span><span><b>{result.provider || "groq"}</b> Provider</span>
+          <span><b>{result.episode?.episode_number ?? 1}</b> Episode</span><span><b>{result.project?.metadata?.production_profile?.durationLabel || "Selected duration"}</b> Target duration</span>
+          <span><b>{result.provider || "groq"}</b> Provider</span>
         </div>
         <p className="drama-save-note">Na-save ang project. Na-refresh na rin ang iyong saved-project list.</p>
       </div>}
