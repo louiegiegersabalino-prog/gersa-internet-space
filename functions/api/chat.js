@@ -1,4 +1,5 @@
 import { runEngine } from "../_lib/engines/index.js";
+import { enforceUsageLimit } from "./_lib/usage-limit.js";
 
 const ALLOWED_PROVIDERS = [
   "gemini",
@@ -99,6 +100,14 @@ export async function onRequestPost({ request, env }) {
         { status: 400 }
       );
     }
+
+    const limitResponse = await enforceUsageLimit({
+      supabaseUrl,
+      token,
+      anonKey: env.SUPABASE_ANON_KEY,
+      action: "chat"
+    });
+    if (limitResponse) return limitResponse;
 
     const result = await runEngine({
       provider,

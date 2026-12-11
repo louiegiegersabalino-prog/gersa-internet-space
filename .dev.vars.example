@@ -1,0 +1,11 @@
+# Local-only Cloudflare Pages Functions settings. Copy to .dev.vars.
+SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_OR_PUBLISHABLE_KEY
+GEMINI_API_KEY=
+GROQ_API_KEY=
+
+# Optional provider configuration.
+DEFAULT_AI_PROVIDER=gemini
+FALLBACK_AI_PROVIDER=groq
+GEMINI_MODEL=
+GROQ_MODEL=

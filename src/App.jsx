@@ -861,15 +861,15 @@ export default function App() {
 
         <section className="stats-strip">
           <div><strong>GLOBAL</strong><span>Public web access</span></div>
-          <div><strong>ONE SPACE</strong><span>Connected experience</span></div>
-          <div><strong>BUILDING NOW</strong><span>Website first, AI next</span></div>
+          <div><strong>MEMBER TOOLS</strong><span>AI, projects and files</span></div>
+          <div><strong>GROWING NOW</strong><span>More tools in development</span></div>
         </section>
 
         <section className="features section" id="features">
           <div className="section-kicker">THE FOUNDATION</div>
           <h2>Everything starts with <span>one space.</span></h2>
           <p className="section-intro">
-            GERSA is being developed in stages. The first release establishes the public website and secure member access.
+            GERSA brings secure member access, AI tools, project creation and private file storage into one evolving workspace.
           </p>
 
           <div className="feature-grid">
@@ -888,13 +888,13 @@ export default function App() {
             <article className="feature-card">
               <div className="feature-icon"><FolderOpen/></div>
               <h3>Cloud storage</h3>
-              <p>A future file workspace for organizing personal files and project assets.</p>
+              <p>Upload and organize personal files in private, account-scoped storage.</p>
             </article>
 
             <article className="feature-card">
               <div className="feature-icon"><Cpu/></div>
               <h3>AI integration</h3>
-              <p>A later phase will connect AI services and remote compute workers.</p>
+              <p>Use GERSA AI for chat, image generation and structured drama planning.</p>
             </article>
           </div>
         </section>

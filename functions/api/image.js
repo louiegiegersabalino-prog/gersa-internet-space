@@ -1,4 +1,5 @@
 import { IMAGE_MODEL } from "../_lib/image-model.js";
+import { enforceUsageLimit } from "./_lib/usage-limit.js";
 
 const MAX_PROMPT_LENGTH = 4000;
 
@@ -74,6 +75,14 @@ export async function onRequestPost({ request, env }) {
         { status: 503 }
       );
     }
+
+    const limitResponse = await enforceUsageLimit({
+      supabaseUrl,
+      token,
+      anonKey: env.SUPABASE_ANON_KEY,
+      action: "image"
+    });
+    if (limitResponse) return limitResponse;
 
     // FLUX.2 Klein requires multipart/form-data, even for text-only prompts.
     const form = new FormData();

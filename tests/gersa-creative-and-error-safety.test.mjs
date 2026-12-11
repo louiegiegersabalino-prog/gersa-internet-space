@@ -12,6 +12,9 @@ describe("GERSA member-safe errors", () => {
   it("does not expose provider diagnostics even when the legacy debug flag is enabled", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(Response.json({ id: "member-1" }))
+      .mockResolvedValueOnce(Response.json([
+        { allowed: true, retry_after_seconds: 900 }
+      ]))
       .mockResolvedValueOnce(new Response(JSON.stringify({
         error: { message: "gemini model internal provider detail" }
       }), {

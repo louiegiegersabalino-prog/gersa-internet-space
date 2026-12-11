@@ -21,10 +21,22 @@ function makeEnv(ai = { run: vi.fn().mockResolvedValue({ image: "ZmFrZS1wbmc=" }
   };
 }
 
+function mockAuthAndQuota(allowed = true, retryAfter = 60) {
+  return vi.fn(async url => {
+    if (url.endsWith("/auth/v1/user")) {
+      return Response.json({ id: "member-123" });
+    }
+    if (url.endsWith("/rest/v1/rpc/consume_ai_usage_limit")) {
+      return Response.json([{ allowed, retry_after_seconds: retryAfter }]);
+    }
+    return new Response("Not found", { status: 404 });
+  });
+}
+
 describe("GERSA image generation endpoint", () => {
   it("authenticates the member and sends FLUX.2 Klein multipart input", async () => {
     const ai = { run: vi.fn().mockResolvedValue({ image: "ZmFrZS1wbmc=" }) };
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 200 })));
+    vi.stubGlobal("fetch", mockAuthAndQuota());
 
     const response = await onRequestPost({
       request: makeRequest({ prompt: "A cinematic city street at night" }),
@@ -60,7 +72,7 @@ describe("GERSA image generation endpoint", () => {
 
   it("rejects invalid or oversized prompts before using Workers AI", async () => {
     const ai = { run: vi.fn() };
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 200 })));
+    vi.stubGlobal("fetch", mockAuthAndQuota());
 
     const response = await onRequestPost({
       request: makeRequest({ prompt: "x".repeat(4001) }),
@@ -72,8 +84,23 @@ describe("GERSA image generation endpoint", () => {
     vi.unstubAllGlobals();
   });
 
+  it("does not generate images after the member reaches their hourly quota", async () => {
+    const ai = { run: vi.fn() };
+    vi.stubGlobal("fetch", mockAuthAndQuota(false, 84));
+
+    const response = await onRequestPost({
+      request: makeRequest({ prompt: "A city" }),
+      env: makeEnv(ai)
+    });
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("84");
+    expect(ai.run).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
   it("returns a safe configuration error when the AI binding is missing", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}", { status: 200 })));
+    vi.stubGlobal("fetch", mockAuthAndQuota());
 
     const env = makeEnv();
     delete env.AI;

@@ -9,17 +9,17 @@ GERSA Internet Space is a React + Vite web workspace with Supabase authenticatio
 - Cloudflare Pages account
 - Supabase project
 
-## 1. Local frontend setup
+## 1. Local development
 
 ```bash
 npm install
 cp .env.example .env
-npm run dev
+npm run dev:pages
 ```
 
-Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env` using your Supabase project URL and anon/publishable key. Open the local URL printed by Vite.
+Set the browser-safe `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` values in `.env`. For local Pages Functions, copy `.dev.vars.example` to `.dev.vars` and set the matching server-side Supabase values and any AI provider keys you use. `npm run dev:pages` builds the frontend and starts the site together with `functions/` under Wrangler; it requires working Supabase credentials and provider keys for authenticated API calls. Wrangler serves the Functions locally; local image generation is not enabled by default.
 
-**Important:** `npm run dev` starts the Vite frontend only. It does not run Cloudflare Pages Functions under `/api`. Use the deployed Pages environment for API validation until the Wrangler local Functions workflow is documented and configured.
+Use `npm run dev` only when you need the Vite frontend by itself; that command does not serve the `/api` Pages Functions. Local image generation needs a configured Workers AI binding and is not enabled by default in Wrangler.
 
 ## 2. Supabase setup
 
@@ -27,10 +27,11 @@ Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env` using your Supaba
 2. In Project Settings → API, copy the Project URL and anon/publishable key.
 3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in your local `.env`.
 4. Run `supabase/schema.sql` in the Supabase SQL Editor.
-5. In Authentication → URL Configuration, add your local development URL and deployed Pages URL to the allowed redirect URLs.
-6. Keep email confirmation enabled for a public website.
+5. Apply every SQL migration in `supabase/migrations/` in filename order. This creates the Drama Creator tables, private Storage bucket and policies, and server-side AI usage limits.
+6. In Authentication → URL Configuration, add `http://localhost:8788/**` and your deployed Pages URL to the allowed redirect URLs.
+7. Keep email confirmation enabled for a public website.
 
-The current SQL schema creates the member profiles table and authentication trigger. It does **not** create the `gersa-personal-storage` Storage bucket or its access policies. My Files uploads/downloads require that private bucket and correctly scoped Storage RLS policies; do not make the bucket public as a workaround.
+The Storage migration creates a private `gersa-personal-storage` bucket with a 50 MB limit and per-user access policies. Do not make the bucket public as a workaround.
 
 ## 3. Cloudflare Pages configuration
 
@@ -54,13 +55,13 @@ Configure these environment variables for the appropriate Production and Preview
 - `FALLBACK_AI_PROVIDER` (optional)
 - `GEMINI_MODEL` and `GROQ_MODEL` (optional model overrides)
 
-The image-generation endpoint also requires a Cloudflare Workers AI binding named `AI` for the Pages Functions runtime. Configure the binding in the Cloudflare Pages project settings. Do not put private API keys in `VITE_` variables.
+Configure a Cloudflare Workers AI binding named `AI` in the Cloudflare Pages project settings for Production and Preview. Do not put private API keys in `VITE_` variables.
 
 After deployment, add the exact `*.pages.dev` URL to Supabase Authentication → URL Configuration as the Site URL and an allowed Redirect URL.
 
 ## 4. Environment file safety
 
-- Copy `.env.example` to `.env` and replace placeholders locally.
+- Copy `.env.example` to `.env` and `.dev.vars.example` to `.dev.vars`; replace placeholders locally.
 - Never commit `.env`, `.dev.vars`, or any file containing real credentials.
 - The Supabase anon/publishable key is designed for browser use; database and Storage security depend on correct RLS policies.
 - Never expose a Supabase `service_role` key, database password, or private AI provider key in frontend source or any `VITE_` variable.
@@ -73,8 +74,8 @@ npm test
 npm run build
 ```
 
-The repository CI workflow runs tests and the production build on pull requests targeting `main`.
+The repository CI workflow runs dependency auditing, tests, and the production build on pushes and pull requests targeting `main`.
 
 ## Free-tier and production readiness
 
-Cloudflare, Supabase, and AI provider free tiers have limits and can change. AI requests can incur usage charges depending on provider and plan. Before opening GERSA to a large public audience, complete private Storage bucket policies, server-side rate limits and usage quotas, abuse monitoring, privacy/terms documentation, and operational monitoring. A successful frontend build alone does not verify deployed API configuration or end-to-end production behavior.
+Cloudflare, Supabase, and AI provider free tiers have limits and can change. AI requests can incur usage charges depending on provider and plan. A database-backed server-side quota limits each signed-in account to 30 chat, 5 image, and 3 drama-generation requests per hour; adjust the values in the AI usage migration only after estimating provider costs. Add abuse monitoring, privacy/terms documentation, and operational monitoring before inviting a large public audience. A successful frontend build alone does not verify deployed API configuration or end-to-end production behavior.
