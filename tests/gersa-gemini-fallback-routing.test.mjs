@@ -143,4 +143,22 @@ describe("GERSA Gemini fallback routing", () => {
       provider: "groq"
     });
   });
+  it("falls back to Groq when Gemini returns HTTP 404 for an unavailable model", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(geminiError(404, "Model not found"))
+      .mockResolvedValueOnce(groqSuccess("Recovered from unavailable Gemini model"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(runEngine({
+      provider: "gemini",
+      message: "Hello GERSA",
+      env
+    })).resolves.toMatchObject({
+      reply: "Recovered from unavailable Gemini model",
+      provider: "groq"
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
 });
