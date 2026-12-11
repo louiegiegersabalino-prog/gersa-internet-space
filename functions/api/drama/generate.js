@@ -7,6 +7,7 @@ import {
   normalizeDramaPackageWithRecoveredScenes
 } from "../../_lib/drama-creator.js";
 import { normalizeDramaProductionProfile } from "../../_lib/drama-production-profile.js";
+import { enforceUsageLimit } from "../_lib/usage-limit.js";
 
 function jsonError(message, status, diagnostic, headers = {}) {
   return Response.json({
@@ -134,6 +135,14 @@ export async function onRequestPost({ request, env }) {
     } catch (profileError) {
       return jsonError(profileError.message || "Invalid drama production settings.", 400);
     }
+
+    const limitResponse = await enforceUsageLimit({
+      supabaseUrl,
+      token,
+      anonKey: env.SUPABASE_ANON_KEY,
+      action: "drama"
+    });
+    if (limitResponse) return limitResponse;
 
     failureStage = "provider_execution";
     const engineResult = await runEngine({
