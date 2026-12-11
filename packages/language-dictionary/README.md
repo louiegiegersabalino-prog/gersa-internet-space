@@ -1,7 +1,7 @@
 # GERSA Central Language Dictionary V1
 
-The package now includes validated contracts, deterministic lookup normalization,
-storage adapters, and an explicit candidate review workflow.
+The package includes validated contracts, deterministic lookup normalization,
+storage adapters, a candidate review workflow, and an approved-entry lookup engine.
 
 ## Implemented
 
@@ -18,6 +18,20 @@ storage adapters, and an explicit candidate review workflow.
   together in one storage transaction.
 - A bounded evidence heuristic. It is not a probability, quality guarantee, or
   automatic approval mechanism.
+- A deterministic DictionaryEngine that looks up approved headwords, forms, and
+  variants using normalized exact matching.
+
+## Lookup behavior and limitations
+
+DictionaryEngine returns only entries with status approved and requires the
+requested language code and entry type to match. Headwords rank before forms,
+then variants; ties are ordered by entry ID. Pending and deprecated entries are
+excluded. Matching is exact after Unicode NFC, whitespace, and case normalization.
+
+This stage does not provide fuzzy spelling correction, morphology or affix
+analysis, translation, semantic inference, Taglish code-switch resolution, or
+automatic meaning generation. A missing result means no approved exact match
+was found; it does not prove that a word does not exist.
 
 ## Safety and limitations
 
@@ -25,7 +39,7 @@ Candidate collection does not perform automated sensitive-data detection.
 Callers must not submit personal, sensitive, or private conversational content.
 The schema rejects raw message fields, but this is not a substitute for a
 sensitive-data screening system. Candidate evidence does not retain session
-identifiers; therefore `distinct_session_count` remains zero until a reviewed,
+identifiers; therefore distinct_session_count remains zero until a reviewed,
 privacy-preserving session-evidence design is implemented.
 
 Candidates always begin as pending. No score can approve a candidate. A human
@@ -35,8 +49,8 @@ morphology catalogs, and detector integration are not implemented here.
 
 ## Storage
 
-Use `MemoryDictionaryStore` for deterministic tests and temporary runtime use.
-Use `IndexedDbDictionaryStore.open()` for browser-local persistence. The IndexedDB
+Use MemoryDictionaryStore for deterministic tests and temporary runtime use.
+Use IndexedDbDictionaryStore.open() for browser-local persistence. The IndexedDB
 adapter is local to the browser profile and is not a shared cloud dictionary.
 
 ## Boundaries
