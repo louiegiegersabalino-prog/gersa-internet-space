@@ -970,7 +970,7 @@ export default function App() {
 
             {!isSupabaseConfigured && (
               <div className="notice notice-warn" role="alert">
-                Member login is unavailable because this deployment is missing its public Supabase configuration. In Cloudflare Pages, add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY under Build variables and secrets, then redeploy. Use the Supabase publishable key (or legacy anon public key) only — never the service_role or secret key.
+                Member login is unavailable because this deployment is missing or has invalid public Supabase configuration. In Cloudflare Pages, set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY as build variables for this Production or Preview environment, then redeploy. Use only the Supabase publishable key or legacy anon public key — never the service_role or secret key.
               </div>
             )}
 

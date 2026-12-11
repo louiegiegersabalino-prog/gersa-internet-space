@@ -1,16 +1,19 @@
 import { IMAGE_MODEL } from "../_lib/image-model.js";
 import { enforceUsageLimit } from "./_lib/usage-limit.js";
+import { getSupabaseConfig } from "./_lib/supabase-config.js";
 
 const MAX_PROMPT_LENGTH = 4000;
 
 export async function onRequestPost({ request, env }) {
   try {
-    if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
+    const supabaseConfig = getSupabaseConfig(env);
+    if (supabaseConfig.error) {
       return Response.json(
-        { error: "GERSA image service configuration is incomplete." },
+        { error: supabaseConfig.error },
         { status: 503 }
       );
     }
+    const { supabaseUrl, anonKey } = supabaseConfig;
 
     const authHeader = request.headers.get("Authorization") || "";
     const token = authHeader.startsWith("Bearer ")
@@ -24,11 +27,10 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    const supabaseUrl = env.SUPABASE_URL.replace(/\/+$/, "");
     const authResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
       method: "GET",
       headers: {
-        apikey: env.SUPABASE_ANON_KEY,
+        apikey: anonKey,
         Authorization: `Bearer ${token}`
       }
     });
@@ -79,7 +81,7 @@ export async function onRequestPost({ request, env }) {
     const limitResponse = await enforceUsageLimit({
       supabaseUrl,
       token,
-      anonKey: env.SUPABASE_ANON_KEY,
+      anonKey,
       action: "image"
     });
     if (limitResponse) return limitResponse;

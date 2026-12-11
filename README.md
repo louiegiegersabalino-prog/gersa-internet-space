@@ -40,22 +40,21 @@ Connect the GitHub repository to Cloudflare Pages and configure:
 - Build command: `npm run build`
 - Build output directory: `dist`
 
-Configure these environment variables for the appropriate Production and Preview environments:
+Cloudflare Pages uses separate build-time and Functions runtime settings. Add the build variables first, then add the runtime bindings; values in one scope are not automatically available in the other. Configure both scopes for **Production** and **Preview**, using matching Supabase project values in each environment.
 
-**Browser-visible Supabase settings**
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
+1. In the Pages project, open **Settings → Variables and Secrets** and select **Production**. Add the following as **build variables**:
+   - `VITE_SUPABASE_URL` — the Supabase project URL.
+   - `VITE_SUPABASE_ANON_KEY` — the Supabase publishable key or legacy anon public key.
+2. Select **Preview** and add the same two build variable names, with the Supabase project values intended for preview deployments.
+3. In **Settings → Variables and Secrets**, add the Pages Functions **runtime** bindings in both Production and Preview:
+   - `SUPABASE_URL` — the matching Supabase project URL.
+   - `SUPABASE_ANON_KEY` — the matching publishable/anon public key.
+   - For each AI provider you enable, add its API key as a **secret**: `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`, and/or `ANTHROPIC_API_KEY`.
+4. Optionally add runtime variables `DEFAULT_AI_PROVIDER` (defaults to `gemini`), `FALLBACK_AI_PROVIDER`, `GEMINI_MODEL`, `GROQ_MODEL`, `OPENAI_MODEL`, and `ANTHROPIC_MODEL`. The default provider and any selected fallback must have their corresponding API key configured.
+5. Configure the Workers AI binding named `AI` in the Cloudflare Pages project settings for Production and Preview. Keep the existing binding; no API key is needed for this binding.
+6. Save the settings and redeploy after changing build variables. Vite embeds `VITE_` values into the frontend during `npm run build`; changing runtime bindings alone does not update the frontend bundle.
 
-**Server-side Pages Functions settings**
-- `SUPABASE_URL`
-- `SUPABASE_ANON_KEY`
-- `GEMINI_API_KEY` (secret, if Gemini is enabled)
-- `GROQ_API_KEY` (secret, if Groq is enabled)
-- `DEFAULT_AI_PROVIDER` (optional; defaults to Gemini)
-- `FALLBACK_AI_PROVIDER` (optional)
-- `GEMINI_MODEL` and `GROQ_MODEL` (optional model overrides)
-
-Configure a Cloudflare Workers AI binding named `AI` in the Cloudflare Pages project settings for Production and Preview. Do not put private API keys in `VITE_` variables.
+The Vite frontend reads only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` at build time. Pages Functions read the separate runtime values above from `env`. Wrangler runtime variables and secrets do **not** become Vite build variables. The Supabase publishable/anon key is browser-visible by design; never use a Supabase `service_role` or secret key in a `VITE_` variable. Private AI provider API keys belong only in runtime secrets.
 
 After deployment, add the exact `*.pages.dev` URL to Supabase Authentication → URL Configuration as the Site URL and an allowed Redirect URL.
 
