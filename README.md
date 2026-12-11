@@ -1,67 +1,80 @@
-# GERSA Internet Space — Starter
+# GERSA Internet Space
 
-A React + Vite public website with Supabase email/password authentication.
-The first release is a website foundation; cloud file uploads and AI generation
-are intentionally not included yet.
+GERSA Internet Space is a React + Vite web workspace with Supabase authentication and modular features including GERSA AI, Story & Scene Creator, AI Studio, and My Files. Some server-backed features require their Cloudflare and Supabase resources to be configured before they can operate.
 
 ## Requirements
-- Node.js 20 or newer
-- A GitHub account
-- A free Cloudflare account
-- A free Supabase account
 
-## 1. Run locally
+- Node.js 20 or newer
+- Git and a GitHub account
+- Cloudflare Pages account
+- Supabase project
+
+## 1. Local frontend setup
+
 ```bash
 npm install
 cp .env.example .env
 npm run dev
 ```
-Open the local URL printed by Vite.
 
-## 2. Create Supabase project
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env` using your Supabase project URL and anon/publishable key. Open the local URL printed by Vite.
+
+**Important:** `npm run dev` starts the Vite frontend only. It does not run Cloudflare Pages Functions under `/api`. Use the deployed Pages environment for API validation until the Wrangler local Functions workflow is documented and configured.
+
+## 2. Supabase setup
+
 1. Create a project at https://supabase.com/dashboard.
-2. In Project Settings → API, copy the Project URL and the anon/public key
-   (or publishable key if shown).
-3. Put them in `.env` as `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-4. In Supabase → SQL Editor, run `supabase/schema.sql`.
-5. In Authentication → URL Configuration, add your eventual Pages URL to
-   Site URL and Redirect URLs. During local development add `http://localhost:5173/**`.
+2. In Project Settings → API, copy the Project URL and anon/publishable key.
+3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in your local `.env`.
+4. Run `supabase/schema.sql` in the Supabase SQL Editor.
+5. In Authentication → URL Configuration, add your local development URL and deployed Pages URL to the allowed redirect URLs.
 6. Keep email confirmation enabled for a public website.
 
-## 3. Push to GitHub
-Create a new empty repository named `gersa-internet-space`, then:
+The current SQL schema creates the member profiles table and authentication trigger. It does **not** create the `gersa-personal-storage` Storage bucket or its access policies. My Files uploads/downloads require that private bucket and correctly scoped Storage RLS policies; do not make the bucket public as a workaround.
+
+## 3. Cloudflare Pages configuration
+
+Connect the GitHub repository to Cloudflare Pages and configure:
+
+- Build command: `npm run build`
+- Build output directory: `dist`
+
+Configure these environment variables for the appropriate Production and Preview environments:
+
+**Browser-visible Supabase settings**
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+
+**Server-side Pages Functions settings**
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
+- `GEMINI_API_KEY` (secret, if Gemini is enabled)
+- `GROQ_API_KEY` (secret, if Groq is enabled)
+- `DEFAULT_AI_PROVIDER` (optional; defaults to Gemini)
+- `FALLBACK_AI_PROVIDER` (optional)
+- `GEMINI_MODEL` and `GROQ_MODEL` (optional model overrides)
+
+The image-generation endpoint also requires a Cloudflare Workers AI binding named `AI` for the Pages Functions runtime. Configure the binding in the Cloudflare Pages project settings. Do not put private API keys in `VITE_` variables.
+
+After deployment, add the exact `*.pages.dev` URL to Supabase Authentication → URL Configuration as the Site URL and an allowed Redirect URL.
+
+## 4. Environment file safety
+
+- Copy `.env.example` to `.env` and replace placeholders locally.
+- Never commit `.env`, `.dev.vars`, or any file containing real credentials.
+- The Supabase anon/publishable key is designed for browser use; database and Storage security depend on correct RLS policies.
+- Never expose a Supabase `service_role` key, database password, or private AI provider key in frontend source or any `VITE_` variable.
+- If a real secret is ever committed or exposed, rotate it at its provider and review the repository history.
+
+## 5. Verification
+
 ```bash
-git init
-git add .
-git commit -m "Initial GERSA website"
-git branch -M main
-git remote add origin https://github.com/YOUR-USERNAME/gersa-internet-space.git
-git push -u origin main
+npm test
+npm run build
 ```
-Do not commit `.env`. It is excluded by `.gitignore`.
 
-## 4. Deploy free on Cloudflare Pages
-1. Sign in at https://dash.cloudflare.com.
-2. Open Workers & Pages → Create application → Pages → Connect to Git.
-3. Choose the `gersa-internet-space` GitHub repository.
-4. Set build command to `npm run build` and output directory to `dist`.
-5. Add these environment variables in the Pages project settings:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-6. Deploy. Cloudflare assigns a `*.pages.dev` URL.
-7. Copy the exact deployed URL into Supabase Authentication → URL Configuration
-   as the Site URL and an allowed Redirect URL.
+The repository CI workflow runs tests and the production build on pull requests targeting `main`.
 
-## Security notes
-- The Supabase anon/publishable key is intended for browser use. Database safety
-  depends on Row Level Security policies.
-- NEVER put a Supabase `service_role` key, database password, or private API key
-  in a `VITE_` variable or frontend source.
-- Test registration, email confirmation, login, refresh, and logout before launch.
-- Add rate limiting, abuse monitoring, privacy policy and terms before inviting
-  a large public audience.
+## Free-tier and production readiness
 
-## Free-tier limitations
-Cloudflare and Supabase free plans have usage limits and can change. Supabase
-free projects may pause after a period of inactivity. This starter is suitable
-for a prototype/beta, not a guaranteed high-availability global production service.
+Cloudflare, Supabase, and AI provider free tiers have limits and can change. AI requests can incur usage charges depending on provider and plan. Before opening GERSA to a large public audience, complete private Storage bucket policies, server-side rate limits and usage quotas, abuse monitoring, privacy/terms documentation, and operational monitoring. A successful frontend build alone does not verify deployed API configuration or end-to-end production behavior.
