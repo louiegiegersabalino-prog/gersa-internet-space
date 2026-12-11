@@ -40,21 +40,34 @@ Connect the GitHub repository to Cloudflare Pages and configure:
 - Build command: `npm run build`
 - Build output directory: `dist`
 
-Cloudflare Pages uses separate build-time and Functions runtime settings. Add the build variables first, then add the runtime bindings; values in one scope are not automatically available in the other. Configure both scopes for **Production** and **Preview**, using matching Supabase project values in each environment.
+This project has a `wrangler.jsonc` with `pages_build_output_dir`, so Cloudflare treats that file as the source of truth for Pages Functions configuration. The Pages dashboard notice is expected: ordinary Function variables are managed through Wrangler, while encrypted Secrets can still be managed in the dashboard. Cloudflare documents Wrangler `vars` as Function bindings; they do not populate the separate `npm run build` process that Vite uses. Pages encrypted Secrets are available to Functions through `env`, not to Vite at build time.
 
-1. In the Pages project, open **Settings → Variables and Secrets** and select **Production**. Add the following as **build variables**:
-   - `VITE_SUPABASE_URL` — the Supabase project URL.
-   - `VITE_SUPABASE_ANON_KEY` — the Supabase publishable key or legacy anon public key.
-2. Select **Preview** and add the same two build variable names, with the Supabase project values intended for preview deployments.
-3. In **Settings → Variables and Secrets**, add the Pages Functions **runtime** bindings in both Production and Preview:
-   - `SUPABASE_URL` — the matching Supabase project URL.
-   - `SUPABASE_ANON_KEY` — the matching publishable/anon public key.
-   - For each AI provider you enable, add its API key as a **secret**: `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`, and/or `ANTHROPIC_API_KEY`.
-4. Optionally add runtime variables `DEFAULT_AI_PROVIDER` (defaults to `gemini`), `FALLBACK_AI_PROVIDER`, `GEMINI_MODEL`, `GROQ_MODEL`, `OPENAI_MODEL`, and `ANTHROPIC_MODEL`. The default provider and any selected fallback must have their corresponding API key configured.
-5. Configure the Workers AI binding named `AI` in the Cloudflare Pages project settings for Production and Preview. Keep the existing binding; no API key is needed for this binding.
-6. Save the settings and redeploy after changing build variables. Vite embeds `VITE_` values into the frontend during `npm run build`; changing runtime bindings alone does not update the frontend bundle.
+### Vite build-time Supabase settings
 
-The Vite frontend reads only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` at build time. Pages Functions read the separate runtime values above from `env`. Wrangler runtime variables and secrets do **not** become Vite build variables. The Supabase publishable/anon key is browser-visible by design; never use a Supabase `service_role` or secret key in a `VITE_` variable. Private AI provider API keys belong only in runtime secrets.
+The frontend needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the environment of the process that runs `npm run build`. With this Wrangler-managed project, do not add them as Wrangler runtime `vars` and expect Vite to see them, and do not enter them as encrypted Pages Secrets: neither mechanism supplies values to the Vite build.
+
+To keep the Wrangler-managed Pages configuration, build and upload through an external deployment runner such as GitHub Actions:
+
+1. Create GitHub Actions environments named `production` and `preview`.
+2. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as environment variables in each environment, using the Supabase project intended for that deployment. The publishable/anon key is browser-visible; never use the Supabase `service_role` or secret key.
+3. Configure a deployment workflow to select the matching GitHub environment, run `npm ci` and `npm run build` with those two variables, then run `npx wrangler pages deploy dist --project-name gersa-internet-space --branch <deployment-branch>`. Use the Cloudflare Pages production branch for Production; use the intended branch name for Preview. Provide a Cloudflare API token with Pages write permission and the account ID to the workflow as protected GitHub environment secrets/variables.
+4. Coordinate or pause the existing Cloudflare Git-triggered builds before relying on the external workflow, so one commit does not race into competing deployments. Cloudflare documents Wrangler uploads for existing Git-integrated Pages projects and recommends Direct Upload when using an external build platform.
+
+The repository's current GitHub Actions workflow only tests and builds; it does not deploy to Pages. Adding the two GitHub environment values alone will therefore not change the current Cloudflare Git-integrated build. A deployment workflow and the corresponding protected GitHub environment configuration are still required for this method.
+
+### Pages Functions runtime configuration
+
+In the Cloudflare Pages project, open **Settings → Variables and Secrets**. For **both Production and Preview**, add the following names as **encrypted Secrets**, with values for the corresponding environment:
+
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
+- For each enabled provider, its API key: `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`, and/or `ANTHROPIC_API_KEY`
+
+These are read by Pages Functions from `env`. Set them separately for Production and Preview and redeploy the relevant environment after changes. Do not expose AI provider keys to Vite or commit them.
+
+Non-secret runtime values can be declared under the Wrangler `vars` key. A top-level `vars` applies across environments and does not replace the existing top-level Workers AI binding. Pages Wrangler environment overrides are not Workers environment inheritance: if adding an `env.production` or `env.preview` override for non-inheritable configuration such as `vars`, repeat all required non-inheritable bindings there, including the `AI` binding, or deployment validation can fail. The project keeps its current AI binding unchanged and uses separately scoped encrypted Secrets for the Supabase runtime values instead.
+
+Cloudflare references: [Pages build environment variables](https://developers.cloudflare.com/pages/configuration/build-configuration/#environment-variables), [Pages Wrangler configuration and source of truth](https://developers.cloudflare.com/pages/functions/wrangler-configuration/#source-of-truth), [Pages Function secrets](https://developers.cloudflare.com/pages/functions/bindings/#secrets), and [Direct Upload with Wrangler](https://developers.cloudflare.com/pages/get-started/direct-upload/#wrangler-cli).
 
 After deployment, add the exact `*.pages.dev` URL to Supabase Authentication → URL Configuration as the Site URL and an allowed Redirect URL.
 
