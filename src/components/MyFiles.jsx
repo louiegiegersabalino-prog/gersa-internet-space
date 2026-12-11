@@ -4,6 +4,7 @@ import {
   LoaderCircle, Plus, RefreshCw, Trash2, Upload, Video
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
+import { listAllStorageItems } from "../lib/storage-list-all.js";
 import "./MyFiles.css";
 
 const BUCKET = "gersa-personal-storage";
@@ -63,19 +64,12 @@ export default function MyFiles({ userId }) {
     setError("");
     try {
       const path = [userId, categoryId, currentFolder].filter(Boolean).join("/");
-      const { data, error: listError } = await supabase.storage
-        .from(BUCKET)
-        .list(path, { limit: 100, sortBy: { column: "name", order: "asc" } });
-
-      if (listError) {
-        setError(listError.message || "Hindi ma-load ang files. Pakisubukan muli.");
-        setItems([]);
-      } else {
-        const entries = data || [];
-        setItems(isFolderRoot
-          ? entries.filter(item => item.id === null || item.metadata === null)
-          : entries.filter(item => item.id !== null && item.metadata !== null));
-      }
+      const entries = await listAllStorageItems(options =>
+        supabase.storage.from(BUCKET).list(path, options)
+      );
+      setItems(isFolderRoot
+        ? entries.filter(item => item.id === null || item.metadata === null)
+        : entries.filter(item => item.id !== null && item.metadata !== null));
     } catch (loadError) {
       setError(loadError.message || "May problema sa connection habang nilo-load ang files. Pakisubukan muli.");
       setItems([]);
