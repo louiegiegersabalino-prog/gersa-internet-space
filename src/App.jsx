@@ -6,6 +6,7 @@ import {
   Bell, Send, Paperclip, ImagePlus, Minimize2, Maximize2, Video
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
+import { saveGeneratedImage } from "./lib/generated-image-storage";
 import MyFiles from "./components/MyFiles";
 import DramaCreator from "./components/DramaCreator";
 import MetaVideoGenerator from "./components/MetaVideoGenerator";
@@ -393,6 +394,18 @@ export default function App() {
         throw new Error("Walang image data na natanggap mula sa GERSA image service.");
       }
 
+      let storageStatus = "Saved to My Files / Images.";
+      try {
+        await saveGeneratedImage({
+          supabase,
+          userId: session.user.id,
+          imageBase64: result.image
+        });
+      } catch (storageError) {
+        console.error("[GERSA IMAGE STORAGE]", storageError);
+        storageStatus = "Image generated, but could not be saved to My Files. You can still download it below.";
+      }
+
       setChatMessages(current => [
         ...current,
         {
@@ -401,7 +414,8 @@ export default function App() {
           imageModel: result.model === "@cf/black-forest-labs/flux-2-klein-4b"
             ? "FLUX.2 KLEIN"
             : "GERSA IMAGE",
-          imageDataUrl: `data:image/png;base64,${result.image}`
+          imageDataUrl: `data:image/png;base64,${result.image}`,
+          storageStatus
         }
       ]);
     } catch (error) {
