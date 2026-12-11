@@ -44,30 +44,58 @@ This project has a `wrangler.jsonc` with `pages_build_output_dir`, so Cloudflare
 
 ### Vite build-time Supabase settings
 
-The frontend needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the environment of the process that runs `npm run build`. With this Wrangler-managed project, do not add them as Wrangler runtime `vars` and expect Vite to see them, and do not enter them as encrypted Pages Secrets: neither mechanism supplies values to the Vite build.
+The frontend needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the environment of the process that runs `npm run build`. With this Wrangler-managed project, Wrangler runtime `vars` and encrypted Pages Secrets do not provide values to Vite. The deployment workflows build the frontend in GitHub Actions and upload the `dist` output to the existing Pages project with Wrangler.
 
-To keep the Wrangler-managed Pages configuration, build and upload through an external deployment runner such as GitHub Actions:
+### GitHub Actions setup
 
-1. Create GitHub Actions environments named `production` and `preview`.
-2. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as environment variables in each environment, using the Supabase project intended for that deployment. The publishable/anon key is browser-visible; never use the Supabase `service_role` or secret key.
-3. Configure a deployment workflow to select the matching GitHub environment, run `npm ci` and `npm run build` with those two variables, then run `npx wrangler pages deploy dist --project-name gersa-internet-space --branch <deployment-branch>`. Use the Cloudflare Pages production branch for Production; use the intended branch name for Preview. Provide a Cloudflare API token with Pages write permission and the account ID to the workflow as protected GitHub environment secrets/variables.
-4. Coordinate or pause the existing Cloudflare Git-triggered builds before relying on the external workflow, so one commit does not race into competing deployments. Cloudflare documents Wrangler uploads for existing Git-integrated Pages projects and recommends Direct Upload when using an external build platform.
+Create these GitHub Actions environments under **Repository Settings → Environments**. Store values as environment secrets and use separate Supabase project credentials for Production and Preview where applicable:
 
-The repository's current GitHub Actions workflow only tests and builds; it does not deploy to Pages. Adding the two GitHub environment values alone will therefore not change the current Cloudflare Git-integrated build. A deployment workflow and the corresponding protected GitHub environment configuration are still required for this method.
+| Environment | Required secrets |
+| --- | --- |
+| `production` | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` |
+| `preview-build` | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` only |
+| `preview` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` only |
+
+The extra `preview-build` environment is intentional: pull-request code builds with the browser-public Supabase settings but never receives the Cloudflare deployment token. The preview deployment runs in a separate `workflow_run` workflow defined on the default branch and downloads the successful build artifact. Only same-repository, non-draft pull requests targeting `main` are eligible; fork PRs do not receive environment secrets or Pages deployments.
+
+Create two repository Actions variables under **Repository Settings → Secrets and variables → Actions → Variables**:
+
+- `CLOUDFLARE_PREVIEW_DEPLOY_ENABLED`
+- `CLOUDFLARE_PRODUCTION_DEPLOY_ENABLED`
+
+Leave both unset or set to anything other than `true` during initial setup. Preview and production deployment jobs remain disabled until their corresponding variable is explicitly set to the exact string `true`. This prevents a production deployment when the workflow is first merged.
+
+Create a Cloudflare API token with **Account → Cloudflare Pages → Edit** permission and copy the Cloudflare account ID from the account dashboard. Add both values to each environment that lists them above. The account ID is stored as a secret as requested. Do not put either value in source code or print them in logs. The Vite Supabase values are intentionally embedded in the built client bundle; use only the publishable/legacy anon key, never the `service_role` key.
+
+### Stop duplicate Cloudflare Git deployments
+
+Before enabling either Actions variable, pause Cloudflare's existing Git-triggered deployments. In the Cloudflare dashboard, open the Pages project and go to **Settings → Build → Branch control**:
+
+1. Turn off **Enable automatic production branch deployments**.
+2. Set **Preview branch** to **None (Disable automatic branch deployments)**.
+
+Cloudflare documents that an existing Git-integrated Pages project can continue receiving deployments through `wrangler pages deploy` after automatic Git deployments are disabled. The Actions workflows use this supported method, the existing project name, the production branch `main`, and the repository's `wrangler.jsonc`; the preview deployment includes the PR's `functions/` source and built `dist/` assets. Do not set the enable variables to `true` until Cloudflare Git deployments are paused and the relevant GitHub environment secrets are present.
+
+### Deployment behavior
+
+- `.github/workflows/pages-preview-build.yml` runs the audit, tests, and build for eligible PR changes and uploads a short-lived artifact. It has no Cloudflare API token.
+- `.github/workflows/pages-deploy.yml` deploys a successful eligible preview artifact and deploys a successful `main` push only after the existing CI workflow passes. Separate concurrency groups serialize Production and Preview deployments; superseded preview builds are cancelled before upload.
+- `scripts/deploy-pages.mjs` masks configured values from Wrangler output, fails on missing configuration/build output or unsuccessful deploys, extracts the deployment URL, retries an HTTP health check, and writes the verified URL/status to the Actions step summary.
+- The default `CLOUDFLARE_*_DEPLOY_ENABLED` variables are unset, so the first merge of these workflow files does not deploy Production. The owner must explicitly enable deployments only after completing the Cloudflare and GitHub setup above.
 
 ### Pages Functions runtime configuration
 
-In the Cloudflare Pages project, open **Settings → Variables and Secrets**. For **both Production and Preview**, add the following names as **encrypted Secrets**, with values for the corresponding environment:
+In the Cloudflare Pages project, open **Settings → Variables and Secrets**. For **both Production and Preview**, add the following names as **encrypted Secrets**, with values for the corresponding environment. These are separate from GitHub Actions build/deployment secrets:
 
 - `SUPABASE_URL`
 - `SUPABASE_ANON_KEY`
 - For each enabled provider, its API key: `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`, and/or `ANTHROPIC_API_KEY`
 
-These are read by Pages Functions from `env`. Set them separately for Production and Preview and redeploy the relevant environment after changes. Do not expose AI provider keys to Vite or commit them.
+These are read by Pages Functions from `env`. Set them separately for Production and Preview; changes apply to the relevant Pages Functions runtime and do not need to be provided to the Vite build. Do not expose AI provider keys to Vite or commit them.
 
 Non-secret runtime values can be declared under the Wrangler `vars` key. A top-level `vars` applies across environments and does not replace the existing top-level Workers AI binding. Pages Wrangler environment overrides are not Workers environment inheritance: if adding an `env.production` or `env.preview` override for non-inheritable configuration such as `vars`, repeat all required non-inheritable bindings there, including the `AI` binding, or deployment validation can fail. The project keeps its current AI binding unchanged and uses separately scoped encrypted Secrets for the Supabase runtime values instead.
 
-Cloudflare references: [Pages build environment variables](https://developers.cloudflare.com/pages/configuration/build-configuration/#environment-variables), [Pages Wrangler configuration and source of truth](https://developers.cloudflare.com/pages/functions/wrangler-configuration/#source-of-truth), [Pages Function secrets](https://developers.cloudflare.com/pages/functions/bindings/#secrets), and [Direct Upload with Wrangler](https://developers.cloudflare.com/pages/get-started/direct-upload/#wrangler-cli).
+Cloudflare references: [Pages build environment variables](https://developers.cloudflare.com/pages/configuration/build-configuration/#environment-variables), [Pages Wrangler configuration and source of truth](https://developers.cloudflare.com/pages/functions/wrangler-configuration/#source-of-truth), [Pages Function secrets](https://developers.cloudflare.com/pages/functions/bindings/#secrets), [disabling automatic Git deployments](https://developers.cloudflare.com/pages/configuration/git-integration/#disable-automatic-deployments), and [Direct Upload with Wrangler](https://developers.cloudflare.com/pages/get-started/direct-upload/#wrangler-cli).
 
 After deployment, add the exact `*.pages.dev` URL to Supabase Authentication → URL Configuration as the Site URL and an allowed Redirect URL.
 
@@ -84,9 +112,10 @@ After deployment, add the exact `*.pages.dev` URL to Supabase Authentication →
 ```bash
 npm test
 npm run build
+npm audit --audit-level=high
 ```
 
-The repository CI workflow runs dependency auditing, tests, and the production build on pushes and pull requests targeting `main`.
+The verification workflow runs dependency auditing, tests, and the production build on pushes and pull requests targeting `main`. Deployment verification is performed by the deployment workflow after an actual upload; local tests use a mocked Wrangler command and mocked HTTP response and do not constitute a real Cloudflare deployment.
 
 ## Free-tier and production readiness
 

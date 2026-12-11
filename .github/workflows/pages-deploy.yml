@@ -1,0 +1,125 @@
+name: GERSA Cloudflare Pages deployment
+
+on:
+  workflow_run:
+    workflows: ["GERSA Pages preview build", "GERSA tests and build"]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  deploy-preview:
+    name: Deploy eligible Pages preview
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.name == 'GERSA Pages preview build' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.pull_requests[0].head.repo.full_name == github.repository &&
+      github.event.workflow_run.pull_requests[0].base.ref == 'main' &&
+      vars.CLOUDFLARE_PREVIEW_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: preview
+    concurrency:
+      group: pages-preview-deploy-${{ github.event.workflow_run.pull_requests[0].number }}
+      cancel-in-progress: false
+    steps:
+      - name: Check out trusted deployment scripts
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install trusted Wrangler CLI
+        run: npm ci
+
+      - name: Download successful preview build
+        uses: actions/download-artifact@v4
+        with:
+          name: gersa-pages-preview
+          path: ${{ runner.temp }}/gersa-pages-preview
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Add trusted Pages configuration
+        run: cp wrangler.jsonc "$RUNNER_TEMP/gersa-pages-preview/wrangler.jsonc"
+
+      - name: Deploy and verify preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          PAGES_COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
+          PAGES_DEPLOY_DIRECTORY: ${{ runner.temp }}/gersa-pages-preview
+          WRANGLER_BIN: ${{ github.workspace }}/node_modules/.bin/wrangler
+        run: node scripts/deploy-pages.mjs
+
+  deploy-production:
+    name: Deploy production after merge to main
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.name == 'GERSA tests and build' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_branch == 'main' &&
+      vars.CLOUDFLARE_PRODUCTION_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: pages-production-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate frontend configuration
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          node --input-type=module -e '
+            for (const name of ["VITE_SUPABASE_URL", "VITE_SUPABASE_ANON_KEY"]) {
+              if (!process.env[name]?.trim()) {
+                console.error(`${name} is required in the production GitHub environment.`);
+                process.exitCode = 1;
+              }
+            }
+          '
+
+      - name: Build production assets
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: npm run build
+
+      - name: Verify build output
+        run: test -s dist/index.html
+
+      - name: Deploy and verify production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_BRANCH: main
+          PAGES_COMMIT_SHA: ${{ github.event.workflow_run.head_sha }}
+          PAGES_DEPLOY_DIRECTORY: ${{ github.workspace }}
+          WRANGLER_BIN: ${{ github.workspace }}/node_modules/.bin/wrangler
+        run: node scripts/deploy-pages.mjs
