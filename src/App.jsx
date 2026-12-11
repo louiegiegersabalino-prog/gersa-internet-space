@@ -27,6 +27,10 @@ export default function App() {
   const [chatMessages, setChatMessages] = useState([]);
   const [chatBusy, setChatBusy] = useState(false);
   const [chatBusyMode, setChatBusyMode] = useState(null);
+  const [conversations, setConversations] = useState([]);
+  const [activeConversationId, setActiveConversationId] = useState(null);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
@@ -41,6 +45,126 @@ export default function App() {
 
     return () => listener.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function restoreConversationHistory() {
+      const userId = session?.user?.id;
+      if (!supabase || !userId) {
+        setConversations([]);
+        setActiveConversationId(null);
+        setChatMessages([]);
+        return;
+      }
+
+      setHistoryLoading(true);
+      setHistoryError("");
+      setChatMessages([]);
+      setActiveConversationId(null);
+
+      const { data, error } = await supabase
+        .from("ai_conversations")
+        .select("id,title,created_at,updated_at")
+        .eq("user_id", userId)
+        .order("updated_at", { ascending: false })
+        .limit(50);
+
+      if (cancelled) return;
+      if (error) {
+        setHistoryError("Hindi ma-load ang saved conversations. I-check ang GERSA AI database migration.");
+        setConversations([]);
+        setHistoryLoading(false);
+        return;
+      }
+
+      const rows = data || [];
+      setConversations(rows);
+      if (rows.length) {
+        const latest = rows[0];
+        setActiveConversationId(latest.id);
+        const { data: messages, error: messageError } = await supabase
+          .from("ai_messages")
+          .select("id,role,content,provider,created_at")
+          .eq("conversation_id", latest.id)
+          .eq("user_id", userId)
+          .order("created_at", { ascending: true });
+
+        if (cancelled) return;
+        if (messageError) {
+          setHistoryError("Nahanap ang conversation pero hindi ma-load ang messages.");
+        } else {
+          setChatMessages((messages || []).map(item => ({
+            id: item.id,
+            role: item.role,
+            text: item.content,
+            provider: item.provider || null
+          })));
+        }
+      }
+      if (!cancelled) setHistoryLoading(false);
+    }
+
+    restoreConversationHistory();
+    return () => { cancelled = true; };
+  }, [session?.user?.id]);
+
+  async function createConversation(firstMessage = "New conversation") {
+    if (!supabase || !session?.user?.id) throw new Error("Mag-login muli para mag-save ng conversation.");
+    const title = firstMessage.trim().replace(/\\s+/g, " ").slice(0, 70) || "New conversation";
+    const { data, error } = await supabase
+      .from("ai_conversations")
+      .insert({ user_id: session.user.id, title })
+      .select("id,title,created_at,updated_at")
+      .single();
+    if (error) throw error;
+    setConversations(current => [data, ...current]);
+    setActiveConversationId(data.id);
+    return data.id;
+  }
+
+  async function saveChatMessage(conversationId, role, content, provider = null) {
+    const { error } = await supabase.from("ai_messages").insert({
+      conversation_id: conversationId,
+      user_id: session.user.id,
+      role,
+      content,
+      provider
+    });
+    if (error) throw error;
+    await supabase.from("ai_conversations")
+      .update({ updated_at: new Date().toISOString() })
+      .eq("id", conversationId)
+      .eq("user_id", session.user.id);
+  }
+
+  async function openConversation(conversationId) {
+    if (!supabase || !session?.user?.id || chatBusy) return;
+    setHistoryLoading(true);
+    setHistoryError("");
+    const { data, error } = await supabase
+      .from("ai_messages")
+      .select("id,role,content,provider,created_at")
+      .eq("conversation_id", conversationId)
+      .eq("user_id", session.user.id)
+      .order("created_at", { ascending: true });
+    if (error) {
+      setHistoryError("Hindi mabuksan ang conversation. Pakisubukan muli.");
+    } else {
+      setActiveConversationId(conversationId);
+      setChatMessages((data || []).map(item => ({
+        id: item.id, role: item.role, text: item.content, provider: item.provider || null
+      })));
+    }
+    setHistoryLoading(false);
+  }
+
+  function startNewConversation() {
+    if (chatBusy) return;
+    setActiveConversationId(null);
+    setChatMessages([]);
+    setHistoryError("");
+  }
 
   async function submitAuth(event) {
     event.preventDefault();
@@ -118,6 +242,9 @@ export default function App() {
     ]);
 
     try {
+      let conversationId = activeConversationId;
+      if (!conversationId) conversationId = await createConversation(message);
+      await saveChatMessage(conversationId, "user", message);
       const { data, error } = await supabase.auth.getSession();
 
       if (error) throw error;
@@ -159,11 +286,13 @@ export default function App() {
         );
       }
 
+      const reply = result.reply || "Walang natanggap na sagot mula sa AI.";
+      await saveChatMessage(conversationId, "assistant", reply, result.provider || null);
       setChatMessages(current => [
         ...current,
         {
           role: "assistant",
-          text: result.reply || "Walang natanggap na sagot mula sa AI.",
+          text: reply,
           provider: result.provider || null
         }
       ]);
@@ -176,6 +305,7 @@ export default function App() {
           text: error.message || "May nangyaring error. Subukan muli."
         }
       ]);
+      setHistoryError("May problema sa pag-save o pagproseso ng usapan. Pakisubukan muli.");
     } finally {
       setChatBusy(false);
       setChatBusyMode(null);
@@ -439,6 +569,18 @@ export default function App() {
                     <span className="ai-studio-engine">The actual provider is shown above each reply.</span>
                   </div>
                 </header>
+                <div className="ai-conversation-toolbar">
+                  <button type="button" onClick={startNewConversation} disabled={chatBusy}>+ New chat</button>
+                  <label>
+                    Conversation history
+                    <select value={activeConversationId || ""} onChange={event => event.target.value && openConversation(event.target.value)} disabled={historyLoading || chatBusy}>
+                      <option value="">Current new chat</option>
+                      {conversations.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+                    </select>
+                  </label>
+                  {historyLoading && <span>Loading history…</span>}
+                </div>
+                {historyError && <div className="notice notice-warn" role="status">{historyError}</div>}
                 <div className="ai-studio-conversation" role="log" aria-live="polite" aria-relevant="additions">
                   {chatMessages.length === 0 ? (
                     <div className="ai-studio-empty">
@@ -564,6 +706,7 @@ export default function App() {
                 </div>
 
                 <div className="chat-header-controls">
+                  <button type="button" className="chat-control" onClick={startNewConversation} disabled={chatBusy} title="Start a new conversation">New</button>
                   <span className="transparent-label">Transparent</span>
 
                   <button
