@@ -117,7 +117,7 @@ describe("GERSA Drama Creator API", () => {
           Authorization: "Bearer valid-session"
         },
         body: JSON.stringify({
-          prompt: "Create a Filipino mystery drama",
+          prompt: "x".repeat(10000),
           provider: "groq"
         })
       }),
