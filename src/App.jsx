@@ -66,46 +66,53 @@ export default function App() {
       setChatMessages([]);
       setActiveConversationId(null);
 
-      const { data, error } = await supabase
-        .from("ai_conversations")
-        .select("id,title,created_at,updated_at")
-        .eq("user_id", userId)
-        .order("updated_at", { ascending: false })
-        .limit(50);
-
-      if (cancelled) return;
-      if (error) {
-        setHistoryError("Hindi ma-load ang saved conversations. I-check ang GERSA AI database migration.");
-        setConversations([]);
-        setHistoryLoading(false);
-        return;
-      }
-
-      const rows = data || [];
-      setConversations(rows);
-      if (rows.length) {
-        const latest = rows[0];
-        setActiveConversationId(latest.id);
-        const { data: messages, error: messageError } = await supabase
-          .from("ai_messages")
-          .select("id,role,content,provider,created_at")
-          .eq("conversation_id", latest.id)
+      try {
+        const { data, error } = await supabase
+          .from("ai_conversations")
+          .select("id,title,created_at,updated_at")
           .eq("user_id", userId)
-          .order("created_at", { ascending: true });
+          .order("updated_at", { ascending: false })
+          .limit(50);
 
         if (cancelled) return;
-        if (messageError) {
-          setHistoryError("Nahanap ang conversation pero hindi ma-load ang messages.");
-        } else {
-          setChatMessages((messages || []).map(item => ({
-            id: item.id,
-            role: item.role,
-            text: item.content,
-            provider: item.provider || null
-          })));
+        if (error) {
+          setHistoryError("Hindi ma-load ang saved conversations. I-check ang GERSA AI database migration.");
+          setConversations([]);
+          return;
         }
+
+        const rows = data || [];
+        setConversations(rows);
+        if (rows.length) {
+          const latest = rows[0];
+          setActiveConversationId(latest.id);
+          const { data: messages, error: messageError } = await supabase
+            .from("ai_messages")
+            .select("id,role,content,provider,created_at")
+            .eq("conversation_id", latest.id)
+            .eq("user_id", userId)
+            .order("created_at", { ascending: true });
+
+          if (cancelled) return;
+          if (messageError) {
+            setHistoryError("Nahanap ang conversation pero hindi ma-load ang messages.");
+          } else {
+            setChatMessages((messages || []).map(item => ({
+              id: item.id,
+              role: item.role,
+              text: item.content,
+              provider: item.provider || null
+            })));
+          }
+        }
+      } catch {
+        if (!cancelled) {
+          setHistoryError("May problema sa connection habang nilo-load ang conversation history. Pakisubukan muli.");
+          setConversations([]);
+        }
+      } finally {
+        if (!cancelled) setHistoryLoading(false);
       }
-      if (!cancelled) setHistoryLoading(false);
     }
 
     restoreConversationHistory();
@@ -145,21 +152,26 @@ export default function App() {
     if (!supabase || !session?.user?.id || chatBusy) return;
     setHistoryLoading(true);
     setHistoryError("");
-    const { data, error } = await supabase
-      .from("ai_messages")
-      .select("id,role,content,provider,created_at")
-      .eq("conversation_id", conversationId)
-      .eq("user_id", session.user.id)
-      .order("created_at", { ascending: true });
-    if (error) {
-      setHistoryError("Hindi mabuksan ang conversation. Pakisubukan muli.");
-    } else {
-      setActiveConversationId(conversationId);
-      setChatMessages((data || []).map(item => ({
-        id: item.id, role: item.role, text: item.content, provider: item.provider || null
-      })));
+    try {
+      const { data, error } = await supabase
+        .from("ai_messages")
+        .select("id,role,content,provider,created_at")
+        .eq("conversation_id", conversationId)
+        .eq("user_id", session.user.id)
+        .order("created_at", { ascending: true });
+      if (error) {
+        setHistoryError("Hindi mabuksan ang conversation. Pakisubukan muli.");
+      } else {
+        setActiveConversationId(conversationId);
+        setChatMessages((data || []).map(item => ({
+          id: item.id, role: item.role, text: item.content, provider: item.provider || null
+        })));
+      }
+    } catch {
+      setHistoryError("May problema sa connection habang binubuksan ang conversation. Pakisubukan muli.");
+    } finally {
+      setHistoryLoading(false);
     }
-    setHistoryLoading(false);
   }
 
   function startNewConversation() {
