@@ -8,6 +8,7 @@ import {
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import MyFiles from "./components/MyFiles";
 import DramaCreator from "./components/DramaCreator";
+import ConversationSidebar from "./components/ConversationSidebar";
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -569,19 +570,18 @@ export default function App() {
                     <span className="ai-studio-engine">The actual provider is shown above each reply.</span>
                   </div>
                 </header>
-                <div className="ai-conversation-toolbar">
-                  <button type="button" onClick={startNewConversation} disabled={chatBusy}>+ New chat</button>
-                  <label>
-                    Conversation history
-                    <select value={activeConversationId || ""} onChange={event => event.target.value && openConversation(event.target.value)} disabled={historyLoading || chatBusy}>
-                      <option value="">Current new chat</option>
-                      {conversations.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-                    </select>
-                  </label>
-                  {historyLoading && <span>Loading history…</span>}
-                </div>
-                {historyError && <div className="notice notice-warn" role="status">{historyError}</div>}
-                <div className="ai-studio-conversation" role="log" aria-live="polite" aria-relevant="additions">
+                <div className="ai-studio-layout">
+                  <ConversationSidebar
+                    conversations={conversations}
+                    activeConversationId={activeConversationId}
+                    onSelect={openConversation}
+                    onNew={startNewConversation}
+                    loading={historyLoading}
+                    disabled={chatBusy}
+                  />
+                  <div className="ai-studio-main">
+                    {historyError && <div className="notice notice-warn" role="status">{historyError}</div>}
+                    <div className="ai-studio-conversation" role="log" aria-live="polite" aria-relevant="additions">
                   {chatMessages.length === 0 ? (
                     <div className="ai-studio-empty">
                       <span className="workspace-icon"><Sparkles size={22}/></span>
@@ -653,6 +653,8 @@ export default function App() {
                     </div>
                   </div>
                 </form>
+                  </div>
+                </div>
               </section>
             )}
 
