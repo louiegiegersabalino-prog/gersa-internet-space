@@ -278,10 +278,9 @@ export async function onRequestPost({ request, env }) {
       ...(retryAfterSeconds ? { retryAfterSeconds } : {})
     };
 
-    // Log only safe diagnostic metadata. Never log prompts, model output, tokens, or raw provider/database errors.
-    console.error("[GERSA DRAMA GENERATION ERROR]", diagnostic);
-
     // Remove a partially-created project and its children if a later insert fails.
+    // Report whether rollback completed so the member knows if manual review may be needed.
+    let cleanupFailed = false;
     if (projectId && supabaseUrl && token && userId) {
       try {
         const cleanupResponse = await supabaseRequest(
@@ -290,17 +289,17 @@ export async function onRequestPost({ request, env }) {
           env.SUPABASE_ANON_KEY,
           { method: "DELETE" }
         );
-        if (!cleanupResponse.ok) {
-          console.error("[GERSA DRAMA CLEANUP ERROR]", {
-            code: "DRAMA_PARTIAL_SAVE_CLEANUP_FAILED",
-            httpStatus: cleanupResponse.status
-          });
-        }
+        if (!cleanupResponse.ok) cleanupFailed = true;
       } catch {
-        console.error("[GERSA DRAMA CLEANUP ERROR]", {
-          code: "DRAMA_PARTIAL_SAVE_CLEANUP_FAILED"
-        });
+        cleanupFailed = true;
       }
+      diagnostic.cleanupStatus = cleanupFailed ? "failed" : "completed";
+    }
+
+    // Log only safe diagnostic metadata. Never log prompts, model output, tokens, or raw provider/database errors.
+    console.error("[GERSA DRAMA GENERATION ERROR]", diagnostic);
+    if (cleanupFailed) {
+      console.error("[GERSA DRAMA CLEANUP ERROR]", { code: "DRAMA_PARTIAL_SAVE_CLEANUP_FAILED" });
     }
 
     if (providerRateLimited) {
@@ -312,6 +311,12 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    return jsonError("GERSA could not complete the drama project. Please try again.", 502, diagnostic);
+    return jsonError(
+      cleanupFailed
+        ? "GERSA could not finish saving the drama, and automatic cleanup was unsuccessful. Check your Saved Projects before retrying to avoid duplicates."
+        : "GERSA could not complete the drama project. Please try again.",
+      502,
+      diagnostic
+    );
   }
 }
