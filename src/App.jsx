@@ -112,7 +112,7 @@ export default function App() {
 
   async function createConversation(firstMessage = "New conversation") {
     if (!supabase || !session?.user?.id) throw new Error("Mag-login muli para mag-save ng conversation.");
-    const title = firstMessage.trim().replace(/\\s+/g, " ").slice(0, 70) || "New conversation";
+    const title = firstMessage.trim().replace(/\s+/g, " ").slice(0, 70) || "New conversation";
     const { data, error } = await supabase
       .from("ai_conversations")
       .insert({ user_id: session.user.id, title })

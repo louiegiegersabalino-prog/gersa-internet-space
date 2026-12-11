@@ -19,12 +19,14 @@ function shouldAutomaticallyUseGroq(provider, error, env) {
     /user location is not supported for the api use/i.test(message);
   const isTemporaryCapacityOrServerFailure =
     /Gemini HTTP (?:429|5\d\d)\b/i.test(message);
+  const isModelUnavailable = /Gemini HTTP 404\b/i.test(message);
   const isNetworkFailure =
     /Gemini network request failed/i.test(message);
 
   return (
     isLocationRejection ||
     isTemporaryCapacityOrServerFailure ||
+    isModelUnavailable ||
     isNetworkFailure
   );
 }

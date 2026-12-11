@@ -159,7 +159,7 @@ export default function MyFiles({ userId }) {
     const objectUrl = URL.createObjectURL(data);
     const link = document.createElement("a");
     link.href = objectUrl;
-    link.download = item.name.replace(/^\\d+-/, "") || item.name;
+    link.download = item.name.replace(/^\d+-/, "") || item.name;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -295,7 +295,7 @@ export default function MyFiles({ userId }) {
               <div className="my-files-row" key={item.name}>
                 <span className="my-files-file-icon"><category.icon size={19}/></span>
                 <span className="my-files-file-info">
-                  <b title={item.name}>{item.name.replace(/^\\d+-/, "")}</b>
+                  <b title={item.name}>{item.name.replace(/^\d+-/, "")}</b>
                   <small>{formatBytes(item.metadata?.size)} · {item.updated_at ? new Date(item.updated_at).toLocaleString() : "Stored in GERSA"}</small>
                 </span>
                 <div className="my-files-row-actions">
