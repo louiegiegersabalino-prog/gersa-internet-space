@@ -17,7 +17,7 @@ export type {
   DictionaryVersion
 } from "./types.js";
 export { normalizeDictionaryTerm, createDictionaryLookupKey } from "./normalization.js";
-export { CandidateWorkflow, scoreDictionaryCandidate, findDictionaryDuplicate } from "./core/index.js";
-export type { DictionaryObservation } from "./core/index.js";
+export { CandidateWorkflow, DictionaryEngine, scoreDictionaryCandidate, findDictionaryDuplicate } from "./core/index.js";
+export type { DictionaryLookupResult, DictionaryMatchKind, DictionaryObservation } from "./core/index.js";
 export { MemoryDictionaryStore, IndexedDbDictionaryStore } from "./storage/index.js";
 export type { DictionaryStore } from "./storage/index.js";
