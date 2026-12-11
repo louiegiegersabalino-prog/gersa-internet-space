@@ -956,8 +956,8 @@ export default function App() {
             </p>
 
             {!isSupabaseConfigured && (
-              <div className="notice notice-warn">
-                Demo setup: connect Supabase before registration and login can work.
+              <div className="notice notice-warn" role="alert">
+                Member login is unavailable because this deployment is missing its public Supabase configuration. In Cloudflare Pages, add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY under Build variables and secrets, then redeploy. Use the Supabase publishable key (or legacy anon public key) only — never the service_role or secret key.
               </div>
             )}
 
