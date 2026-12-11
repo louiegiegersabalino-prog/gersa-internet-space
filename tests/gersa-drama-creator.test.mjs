@@ -94,6 +94,7 @@ describe("GERSA Drama Creator package", () => {
     expect(isAllowedDramaProvider("groq")).toBe(true);
     expect(isAllowedDramaProvider("unknown")).toBe(false);
   });
+
 });
 
 
@@ -116,7 +117,7 @@ describe("GERSA Drama Creator API", () => {
           Authorization: "Bearer valid-session"
         },
         body: JSON.stringify({
-          prompt: "Create a Filipino mystery drama",
+          prompt: "x".repeat(10000),
           provider: "groq"
         })
       }),
@@ -265,5 +266,55 @@ describe("GERSA Drama Creator API", () => {
     });
 
     expect(response.status).toBe(401);
+  });
+  it("rejects an oversized drama prompt before consuming quota or calling an AI provider", async () => {
+    const fetchMock = vi.fn(async url => {
+      if (url.endsWith("/auth/v1/user")) return Response.json({ id: "member-123" });
+      return new Response("Unexpected request", { status: 500 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await onRequestPost({
+      request: new Request("https://gersa.example/api/drama/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer valid-session" },
+        body: JSON.stringify({ prompt: "x".repeat(10001), provider: "groq" })
+      }),
+      env: { SUPABASE_URL: "https://supabase.example", SUPABASE_ANON_KEY: "public-test-key" }
+    });
+
+    const result = await response.json();
+    expect(response.status).toBe(400);
+    expect(result.error).toContain("10,000 characters or fewer");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  it("rejects oversized language and visual-style metadata before consuming quota", async () => {
+    for (const invalidField of [
+      { language: "x".repeat(101) },
+      { visualStyle: "x".repeat(161) },
+      { language: { unexpected: true } },
+      { visualStyle: ["unexpected"] }
+    ]) {
+      const fetchMock = vi.fn(async url => {
+        if (url.endsWith("/auth/v1/user")) return Response.json({ id: "member-123" });
+        return new Response("Unexpected request", { status: 500 });
+      });
+      vi.stubGlobal("fetch", fetchMock);
+
+      const response = await onRequestPost({
+        request: new Request("https://gersa.example/api/drama/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer valid-session" },
+          body: JSON.stringify({ prompt: "Create a Filipino mystery drama", provider: "groq", ...invalidField })
+        }),
+        env: { SUPABASE_URL: "https://supabase.example", SUPABASE_ANON_KEY: "public-test-key" }
+      });
+
+      expect(response.status).toBe(400);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      vi.unstubAllGlobals();
+    }
   });
 });

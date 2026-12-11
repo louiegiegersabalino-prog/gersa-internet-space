@@ -9,6 +9,10 @@ import {
 import { normalizeDramaProductionProfile } from "../../_lib/drama-production-profile.js";
 import { enforceUsageLimit } from "../_lib/usage-limit.js";
 
+const MAX_DRAMA_PROMPT_LENGTH = 10000;
+const MAX_DRAMA_LANGUAGE_LENGTH = 100;
+const MAX_DRAMA_VISUAL_STYLE_LENGTH = 160;
+
 function jsonError(message, status, diagnostic, headers = {}) {
   return Response.json({
     error: message,
@@ -114,6 +118,9 @@ export async function onRequestPost({ request, env }) {
     if (!prompt) {
       return jsonError("Please describe the drama you want to create.", 400);
     }
+    if (prompt.length > MAX_DRAMA_PROMPT_LENGTH) {
+      return jsonError(`Drama request must be ${MAX_DRAMA_PROMPT_LENGTH.toLocaleString()} characters or fewer.`, 400);
+    }
 
     const provider = body.provider === undefined || body.provider === null || body.provider === ""
       ? (env.DEFAULT_AI_PROVIDER || "gemini").toLowerCase().trim()
@@ -123,8 +130,21 @@ export async function onRequestPost({ request, env }) {
       return jsonError("This AI provider is not supported.", 400);
     }
 
+    if (body.language !== undefined && body.language !== null && typeof body.language !== "string") {
+      return jsonError("Invalid drama language.", 400);
+    }
+    if (body.visualStyle !== undefined && body.visualStyle !== null && typeof body.visualStyle !== "string") {
+      return jsonError("Invalid visual style.", 400);
+    }
+
     const language = typeof body.language === "string" ? body.language.trim() : "";
     const visualStyle = typeof body.visualStyle === "string" ? body.visualStyle.trim() : "";
+    if (language.length > MAX_DRAMA_LANGUAGE_LENGTH) {
+      return jsonError(`Drama language must be ${MAX_DRAMA_LANGUAGE_LENGTH} characters or fewer.`, 400);
+    }
+    if (visualStyle.length > MAX_DRAMA_VISUAL_STYLE_LENGTH) {
+      return jsonError(`Visual style must be ${MAX_DRAMA_VISUAL_STYLE_LENGTH} characters or fewer.`, 400);
+    }
     let productionProfile;
     try {
       productionProfile = normalizeDramaProductionProfile({
