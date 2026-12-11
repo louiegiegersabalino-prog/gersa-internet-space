@@ -8,6 +8,7 @@ import {
 } from "../../_lib/drama-creator.js";
 import { normalizeDramaProductionProfile } from "../../_lib/drama-production-profile.js";
 import { enforceUsageLimit } from "../_lib/usage-limit.js";
+import { getSupabaseConfig } from "../_lib/supabase-config.js";
 
 const MAX_DRAMA_PROMPT_LENGTH = 10000;
 const MAX_DRAMA_LANGUAGE_LENGTH = 100;
@@ -70,15 +71,19 @@ async function insertRows({ supabaseUrl, token, anonKey, table, rows }) {
 
 export async function onRequestPost({ request, env }) {
   let supabaseUrl = "";
+  let anonKey = "";
   let token = "";
   let userId = "";
   let projectId = "";
   let failureStage = "configuration";
 
   try {
-    if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
-      return jsonError("GERSA Drama Creator configuration is incomplete.", 503);
+    const supabaseConfig = getSupabaseConfig(env);
+    if (supabaseConfig.error) {
+      return jsonError(supabaseConfig.error, 503);
     }
+    supabaseUrl = supabaseConfig.supabaseUrl;
+    anonKey = supabaseConfig.anonKey;
 
     failureStage = "session_verification";
     const authHeader = request.headers.get("Authorization") || "";
@@ -87,11 +92,10 @@ export async function onRequestPost({ request, env }) {
       return jsonError("Please sign in to create a GERSA drama.", 401);
     }
 
-    supabaseUrl = env.SUPABASE_URL.replace(/\/+$/, "");
     const authResponse = await supabaseRequest(
       `${supabaseUrl}/auth/v1/user`,
       token,
-      env.SUPABASE_ANON_KEY
+      anonKey
     );
     if (!authResponse.ok) {
       return jsonError("Your session is invalid. Please sign in again.", 401);
@@ -159,7 +163,7 @@ export async function onRequestPost({ request, env }) {
     const limitResponse = await enforceUsageLimit({
       supabaseUrl,
       token,
-      anonKey: env.SUPABASE_ANON_KEY,
+      anonKey,
       action: "drama"
     });
     if (limitResponse) return limitResponse;
@@ -206,7 +210,7 @@ export async function onRequestPost({ request, env }) {
 
     failureStage = "save_project";
     const [project] = await insertRows({
-      supabaseUrl, token, anonKey: env.SUPABASE_ANON_KEY,
+      supabaseUrl, token, anonKey,
       table: "drama_projects",
       rows: [{ ...drama.project, user_id: userId }]
     });
@@ -217,14 +221,14 @@ export async function onRequestPost({ request, env }) {
 
     failureStage = "save_episode";
     const [episode] = await insertRows({
-      supabaseUrl, token, anonKey: env.SUPABASE_ANON_KEY,
+      supabaseUrl, token, anonKey,
       table: "drama_episodes",
       rows: [{ ...drama.episode, project_id: projectId, user_id: userId }]
     });
 
     failureStage = "save_characters";
     const savedCharacters = await insertRows({
-      supabaseUrl, token, anonKey: env.SUPABASE_ANON_KEY,
+      supabaseUrl, token, anonKey,
       table: "drama_characters",
       rows: drama.characters.map(character => ({
         ...character,
@@ -235,7 +239,7 @@ export async function onRequestPost({ request, env }) {
 
     failureStage = "save_scenes";
     const savedScenes = await insertRows({
-      supabaseUrl, token, anonKey: env.SUPABASE_ANON_KEY,
+      supabaseUrl, token, anonKey,
       table: "drama_scenes",
       rows: drama.scenes.map(scene => ({
         ...scene,
@@ -286,7 +290,7 @@ export async function onRequestPost({ request, env }) {
         const cleanupResponse = await supabaseRequest(
           `${supabaseUrl}/rest/v1/drama_projects?id=eq.${encodeURIComponent(projectId)}&user_id=eq.${encodeURIComponent(userId)}`,
           token,
-          env.SUPABASE_ANON_KEY,
+          anonKey,
           { method: "DELETE" }
         );
         if (!cleanupResponse.ok) cleanupFailed = true;
