@@ -120,3 +120,8 @@ The verification workflow runs dependency auditing, tests, and the production bu
 ## Free-tier and production readiness
 
 Cloudflare, Supabase, and AI provider free tiers have limits and can change. AI requests can incur usage charges depending on provider and plan. A database-backed server-side quota limits each signed-in account to 30 chat, 5 image, and 3 drama-generation requests per hour; adjust the values in the AI usage migration only after estimating provider costs. Add abuse monitoring, privacy/terms documentation, and operational monitoring before inviting a large public audience. A successful frontend build alone does not verify deployed API configuration or end-to-end production behavior.
+
+
+## GERSA Documentation
+
+See the [documentation index](docs/README.md) for the consolidated master blueprint, repository-grounded audit, architecture, roadmap, security guidance, and development rules.
