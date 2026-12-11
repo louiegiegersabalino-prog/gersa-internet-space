@@ -1,0 +1,78 @@
+name: GERSA Pages preview build
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-preview-build-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build-preview:
+    name: Build eligible Pages preview
+    if: >-
+      vars.CLOUDFLARE_PREVIEW_DEPLOY_ENABLED == 'true' &&
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: preview-build
+    steps:
+      - name: Check out pull request
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Inspect dependency vulnerabilities
+        run: npm audit --audit-level=high
+
+      - name: Run tests
+        run: npm test
+
+      - name: Validate frontend configuration
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          node --input-type=module -e '
+            for (const name of ["VITE_SUPABASE_URL", "VITE_SUPABASE_ANON_KEY"]) {
+              if (!process.env[name]?.trim()) {
+                console.error(`${name} is required in the preview-build GitHub environment.`);
+                process.exitCode = 1;
+              }
+            }
+          '
+
+      - name: Build preview assets
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: npm run build
+
+      - name: Prepare Pages Functions with built assets
+        run: |
+          test -s dist/index.html
+          mkdir -p pages-preview
+          cp -R dist pages-preview/dist
+          cp -R functions pages-preview/functions
+
+      - name: Upload preview bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: gersa-pages-preview
+          path: pages-preview/
+          if-no-files-found: error
+          retention-days: 1
