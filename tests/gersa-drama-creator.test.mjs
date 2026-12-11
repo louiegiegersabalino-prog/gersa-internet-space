@@ -361,7 +361,7 @@ describe("GERSA Drama Creator API", () => {
 
       const result = await response.json();
       expect(response.status).toBe(502);
-      expect(result.diagnostic.stage).toBe(`save_${failedTable.replace("drama_", "")}`);
+      expect(result.diagnostic.stage).toBe({ drama_episodes: "save_episode", drama_characters: "save_characters", drama_scenes: "save_scenes" }[failedTable]);
       expect(result.diagnostic.cleanupStatus).toBe("completed");
       expect(requests.some(item =>
         item.method === "DELETE" && item.url.includes("/rest/v1/drama_projects?id=eq.project-123")
