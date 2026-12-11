@@ -22,6 +22,23 @@ export async function saveGeneratedImage({ supabase, userId, imageBase64, now = 
   }
 
   const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+  const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
+  const hasPngSignature = pngSignature.every((value, index) => bytes[index] === value);
+  const hasImageHeader =
+    bytes.length >= 24 &&
+    bytes[8] === 0 && bytes[9] === 0 && bytes[10] === 0 && bytes[11] === 13 &&
+    bytes[12] === 73 && bytes[13] === 72 && bytes[14] === 68 && bytes[15] === 82;
+  const width = hasImageHeader
+    ? bytes[16] * 0x1000000 + (bytes[17] << 16) + (bytes[18] << 8) + bytes[19]
+    : 0;
+  const height = hasImageHeader
+    ? bytes[20] * 0x1000000 + (bytes[21] << 16) + (bytes[22] << 8) + bytes[23]
+    : 0;
+
+  if (!hasPngSignature || !hasImageHeader || !width || !height) {
+    throw new TypeError("Generated image data is not a valid PNG image.");
+  }
+
   const blob = new Blob([bytes], { type: "image/png" });
   const timestamp = Math.max(0, Math.trunc(now()));
   const path = `${userId}/Images/${timestamp}-gersa-generated-image.png`;
