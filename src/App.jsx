@@ -628,6 +628,7 @@ export default function App() {
                               >
                                 Download image
                               </a>
+                              {message.storageStatus && <small className="ai-studio-image-status">{message.storageStatus}</small>}
                             </div>
                           )}
                         </div>
