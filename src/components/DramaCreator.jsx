@@ -22,6 +22,10 @@ export default function DramaCreator() {
   const [projects, setProjects] = useState([]);
   const [projectsBusy, setProjectsBusy] = useState(true);
   const [projectsError, setProjectsError] = useState("");
+  const [projectToDelete, setProjectToDelete] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleteNotice, setDeleteNotice] = useState("");
   const [selectedProject, setSelectedProject] = useState(null);
   const [projectDetails, setProjectDetails] = useState(null);
   const [detailsBusy, setDetailsBusy] = useState(false);
@@ -50,6 +54,38 @@ export default function DramaCreator() {
   }, []);
 
   useEffect(() => { loadProjects(); }, [loadProjects]);
+
+  async function deleteProject(project) {
+    if (!supabase || deleteBusy || !project?.id) return;
+    const confirmed = window.confirm(
+      "Delete \"" + (project.title || "Untitled project") + "\"? This will permanently delete the project, its episodes, characters, scenes, and scene versions. This action cannot be undone."
+    );
+    if (!confirmed) return;
+
+    setProjectToDelete(project.id);
+    setDeleteBusy(true);
+    setDeleteError("");
+    setDeleteNotice("");
+    try {
+      // RLS limits deletion to the signed-in owner; FK cascades remove dependent records.
+      const { data, error: deleteQueryError } = await supabase
+        .from("drama_projects")
+        .delete()
+        .eq("id", project.id)
+        .select("id")
+        .maybeSingle();
+      if (deleteQueryError) throw deleteQueryError;
+      if (!data) throw new Error("Hindi na-delete ang project. Maaaring wala kang access o hindi na ito available.");
+
+      setProjects(current => current.filter(item => item.id !== project.id));
+      setDeleteNotice("\"" + (project.title || "Untitled project") + "\" was deleted successfully.");
+    } catch (deleteRequestError) {
+      setDeleteError(deleteRequestError.message || "Hindi na-delete ang project. Subukan muli.");
+    } finally {
+      setDeleteBusy(false);
+      setProjectToDelete(null);
+    }
+  }
 
   async function openProject(project) {
     if (!supabase || detailsBusy) return;
@@ -300,6 +336,8 @@ export default function DramaCreator() {
           <button type="button" className="saved-projects-refresh" onClick={loadProjects} disabled={projectsBusy}>{projectsBusy ? "Loading..." : "Refresh list"}</button>
         </div>
         {projectsBusy && <p className="drama-status" role="status">Loading your saved projects...</p>}
+        {deleteNotice && <p className="drama-save-note" role="status">{deleteNotice}</p>}
+        {deleteError && <div className="drama-error" role="alert"><b>Hindi na-delete ang project.</b><p>{deleteError}</p></div>}
         {projectsError && <div className="drama-error" role="alert"><b>Hindi ma-load ang projects.</b><p>{projectsError}</p><p>Siguraduhing deployed ang latest GERSA update at tama ang access policy ng database table.</p></div>}
         {!projectsBusy && !projectsError && projects.length === 0 && <div className="saved-projects-empty"><h3>Wala pang saved projects</h3><p>Kapag gumawa ka ng project gamit ang form sa itaas, lalabas ito rito.</p></div>}
         {!projectsBusy && !projectsError && projects.length > 0 && <div className="saved-project-list">
@@ -308,7 +346,12 @@ export default function DramaCreator() {
             <h3>{project.title || "Untitled project"}</h3>
             {project.premise && <p>{project.premise}</p>}
             <div className="saved-project-meta">{project.genre && <span>{project.genre}</span>}{project.language && <span>{project.language}</span>}{project.visual_style && <span>{project.visual_style}</span>}{project.metadata?.production_profile?.durationLabel && <span>{project.metadata.production_profile.durationLabel}</span>}</div>
-            <button type="button" className="drama-open-project" onClick={() => openProject(project)} disabled={detailsBusy}>Open project <span aria-hidden="true">→</span></button>
+            <div className="saved-project-actions">
+              <button type="button" className="drama-open-project" onClick={() => openProject(project)} disabled={detailsBusy || deleteBusy}>Open project <span aria-hidden="true">→</span></button>
+              <button type="button" className="drama-delete-project" onClick={() => deleteProject(project)} disabled={deleteBusy || detailsBusy} aria-label={"Delete " + (project.title || "untitled project")}>
+                {deleteBusy && projectToDelete === project.id ? "Deleting..." : "Delete"}
+              </button>
+            </div>
           </article>)}
         </div>}
       </section>
