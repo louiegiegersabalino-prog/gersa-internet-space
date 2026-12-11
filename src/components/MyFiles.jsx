@@ -61,21 +61,27 @@ export default function MyFiles({ userId }) {
 
     setLoading(true);
     setError("");
-    const path = [userId, categoryId, currentFolder].filter(Boolean).join("/");
-    const { data, error: listError } = await supabase.storage
-      .from(BUCKET)
-      .list(path, { limit: 100, sortBy: { column: "name", order: "asc" } });
+    try {
+      const path = [userId, categoryId, currentFolder].filter(Boolean).join("/");
+      const { data, error: listError } = await supabase.storage
+        .from(BUCKET)
+        .list(path, { limit: 100, sortBy: { column: "name", order: "asc" } });
 
-    if (listError) {
-      setError(listError.message || "Hindi ma-load ang files. Pakisubukan muli.");
+      if (listError) {
+        setError(listError.message || "Hindi ma-load ang files. Pakisubukan muli.");
+        setItems([]);
+      } else {
+        const entries = data || [];
+        setItems(isFolderRoot
+          ? entries.filter(item => item.id === null || item.metadata === null)
+          : entries.filter(item => item.id !== null && item.metadata !== null));
+      }
+    } catch (loadError) {
+      setError(loadError.message || "May problema sa connection habang nilo-load ang files. Pakisubukan muli.");
       setItems([]);
-    } else {
-      const entries = data || [];
-      setItems(isFolderRoot
-        ? entries.filter(item => item.id === null || item.metadata === null)
-        : entries.filter(item => item.id !== null && item.metadata !== null));
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, [categoryId, currentFolder, isFolderRoot, userId]);
 
   useEffect(() => {
@@ -122,22 +128,27 @@ export default function MyFiles({ userId }) {
     setUploading(true);
     setError("");
     setNotice("");
-    const { error: uploadError } = await supabase.storage
-      .from(BUCKET)
-      .upload(path, file, { cacheControl: "3600", contentType: file.type, upsert: false });
+    try {
+      const { error: uploadError } = await supabase.storage
+        .from(BUCKET)
+        .upload(path, file, { cacheControl: "3600", contentType: file.type, upsert: false });
 
-    if (uploadError) {
-      setError(uploadError.message || "Hindi na-upload ang file. Pakisubukan muli.");
-    } else {
-      setNotice("Matagumpay na na-upload ang file sa iyong private storage.");
-      if (categoryId === "Folders" && !currentFolder) {
-        setCurrentFolder(destinationFolder);
-        setFolderName("");
+      if (uploadError) {
+        setError(uploadError.message || "Hindi na-upload ang file. Pakisubukan muli.");
       } else {
-        await loadItems();
+        setNotice("Matagumpay na na-upload ang file sa iyong private storage.");
+        if (categoryId === "Folders" && !currentFolder) {
+          setCurrentFolder(destinationFolder);
+          setFolderName("");
+        } else {
+          await loadItems();
+        }
       }
+    } catch (uploadError) {
+      setError(uploadError.message || "May problema sa connection habang nag-a-upload. Pakisubukan muli.");
+    } finally {
+      setUploading(false);
     }
-    setUploading(false);
   }
 
   async function downloadFile(item) {
@@ -146,27 +157,31 @@ export default function MyFiles({ userId }) {
     setNotice("");
     setDownloading(item.name);
 
-    const { data, error: downloadError } = await supabase.storage
-      .from(BUCKET)
-      .download(path);
+    try {
+      const { data, error: downloadError } = await supabase.storage
+        .from(BUCKET)
+        .download(path);
 
-    if (downloadError || !data) {
-      setError(downloadError?.message || "Hindi ma-download ang file. Pakisubukan muli.");
+      if (downloadError || !data) {
+        setError(downloadError?.message || "Hindi ma-download ang file. Pakisubukan muli.");
+        return;
+      }
+
+      const objectUrl = URL.createObjectURL(data);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = item.name.replace(/^\d+-/, "") || item.name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+
+      setNotice("Sinimulan ang pag-download ng file.");
+    } catch (downloadError) {
+      setError(downloadError.message || "May problema sa connection habang nagda-download. Pakisubukan muli.");
+    } finally {
       setDownloading("");
-      return;
     }
-
-    const objectUrl = URL.createObjectURL(data);
-    const link = document.createElement("a");
-    link.href = objectUrl;
-    link.download = item.name.replace(/^\d+-/, "") || item.name;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-
-    setNotice("Sinimulan ang pag-download ng file.");
-    setDownloading("");
   }
 
   async function deleteFile(item) {
@@ -175,13 +190,17 @@ export default function MyFiles({ userId }) {
 
     setError("");
     setNotice("");
-    const { error: deleteError } = await supabase.storage.from(BUCKET).remove([path]);
-    if (deleteError) {
-      setError(deleteError.message || "Hindi nabura ang file.");
-      return;
+    try {
+      const { error: deleteError } = await supabase.storage.from(BUCKET).remove([path]);
+      if (deleteError) {
+        setError(deleteError.message || "Hindi nabura ang file.");
+        return;
+      }
+      setNotice("Nabura na ang file.");
+      await loadItems();
+    } catch (deleteError) {
+      setError(deleteError.message || "May problema sa connection habang nagbubura ng file. Pakisubukan muli.");
     }
-    setNotice("Nabura na ang file.");
-    await loadItems();
   }
 
   return (
