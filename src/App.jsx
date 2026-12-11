@@ -58,6 +58,7 @@ export default function App() {
         setConversations([]);
         setActiveConversationId(null);
         setChatMessages([]);
+        setHistoryLoading(false);
         return;
       }
 
