@@ -317,4 +317,105 @@ describe("GERSA Drama Creator API", () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it("reports completed rollback when an episode, character, or scene insert fails", async () => {
+    for (const failedTable of ["drama_episodes", "drama_characters", "drama_scenes"]) {
+      const requests = [];
+      vi.stubGlobal("fetch", vi.fn(async (url, options = {}) => {
+        const target = String(url);
+        requests.push({ url: target, method: options.method || "GET" });
+        if (target.endsWith("/auth/v1/user")) return Response.json({ id: "member-123" });
+        if (target.endsWith("/rest/v1/rpc/consume_ai_usage_limit")) {
+          return Response.json([{ allowed: true, retry_after_seconds: 900 }]);
+        }
+        if (target === "https://api.groq.com/openai/v1/chat/completions") {
+          return Response.json({ choices: [{ message: { content: JSON.stringify(validPackage) } }] });
+        }
+        if (target.endsWith("/rest/v1/drama_projects") && options.method === "POST") {
+          return Response.json([{ id: "project-123" }]);
+        }
+        if (target.endsWith(`/rest/v1/${failedTable}`)) {
+          return Response.json({ code: "TEST_DB_FAILURE" }, { status: 500 });
+        }
+        if (target.includes("/rest/v1/drama_projects?id=eq.project-123") && options.method === "DELETE") {
+          return new Response(null, { status: 204 });
+        }
+        if (target.endsWith("/rest/v1/drama_episodes")) return Response.json([{ id: "episode-123" }]);
+        if (target.endsWith("/rest/v1/drama_characters")) return Response.json([{ id: "character-123" }]);
+        return new Response("Unexpected request", { status: 404 });
+      }));
+
+      const response = await onRequestPost({
+        request: new Request("https://gersa.example/api/drama/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer valid-session" },
+          body: JSON.stringify({ prompt: "Create a Filipino mystery drama", provider: "groq" })
+        }),
+        env: {
+          SUPABASE_URL: "https://supabase.example",
+          SUPABASE_ANON_KEY: "public-test-key",
+          GROQ_API_KEY: "test-groq-key",
+          DEFAULT_AI_PROVIDER: "groq"
+        }
+      });
+
+      const result = await response.json();
+      expect(response.status).toBe(502);
+      expect(result.diagnostic.stage).toBe(`save_${failedTable.replace("drama_", "")}`);
+      expect(result.diagnostic.cleanupStatus).toBe("completed");
+      expect(requests.some(item =>
+        item.method === "DELETE" && item.url.includes("/rest/v1/drama_projects?id=eq.project-123")
+      )).toBe(true);
+      expect(result.error).not.toContain("TEST_DB_FAILURE");
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("warns the member when automatic cleanup of a partially saved project fails", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url, options = {}) => {
+      const target = String(url);
+      if (target.endsWith("/auth/v1/user")) return Response.json({ id: "member-123" });
+      if (target.endsWith("/rest/v1/rpc/consume_ai_usage_limit")) {
+        return Response.json([{ allowed: true, retry_after_seconds: 900 }]);
+      }
+      if (target === "https://api.groq.com/openai/v1/chat/completions") {
+        return Response.json({ choices: [{ message: { content: JSON.stringify(validPackage) } }] });
+      }
+      if (target.endsWith("/rest/v1/drama_projects") && options.method === "POST") {
+        return Response.json([{ id: "project-123" }]);
+      }
+      if (target.endsWith("/rest/v1/drama_episodes")) {
+        return Response.json({ code: "TEST_DB_FAILURE" }, { status: 500 });
+      }
+      if (target.includes("/rest/v1/drama_projects?id=eq.project-123") && options.method === "DELETE") {
+        return Response.json({ code: "CLEANUP_DENIED" }, { status: 403 });
+      }
+      return new Response("Unexpected request", { status: 404 });
+    }));
+
+    const response = await onRequestPost({
+      request: new Request("https://gersa.example/api/drama/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer valid-session" },
+        body: JSON.stringify({ prompt: "Create a Filipino mystery drama", provider: "groq" })
+      }),
+      env: {
+        SUPABASE_URL: "https://supabase.example",
+        SUPABASE_ANON_KEY: "public-test-key",
+        GROQ_API_KEY: "test-groq-key",
+        DEFAULT_AI_PROVIDER: "groq"
+      }
+    });
+
+    const result = await response.json();
+    expect(response.status).toBe(502);
+    expect(result.diagnostic).toMatchObject({
+      stage: "save_episode",
+      cleanupStatus: "failed"
+    });
+    expect(result.error).toContain("Check your Saved Projects before retrying");
+    expect(result.error).not.toContain("CLEANUP_DENIED");
+    vi.unstubAllGlobals();
+  });
+
 });
