@@ -19,6 +19,7 @@ describe("GERSA conversation history network recovery", () => {
     expect(restoreBlock).toContain("finally {");
     expect(restoreBlock).toContain("if (!cancelled) setHistoryLoading(false);");
     expect(restoreBlock).toContain("May problema sa connection habang nilo-load ang conversation history.");
+    expect(restoreBlock).toContain("setHistoryLoading(false);");
   });
 
   it("handles rejected requests when opening a saved conversation and clears loading state", () => {
