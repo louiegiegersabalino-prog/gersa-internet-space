@@ -63,6 +63,29 @@ describe("GERSA One Brain foundation", () => {
 
   it("allows an explicitly approved capability to execute", async () => {
     const execute = vi.fn(async () => "approved output");
+    const authorize = vi.fn(async ({ authorization }) =>
+      authorization?.trustedApprovalToken === "verified-by-server"
+    );
+    const brain = createOneBrain({
+      understand: async () => ({
+        ...(await understand()),
+        authority: { authorization_required: true }
+      }),
+      capabilities: { conversation: execute },
+      authorize
+    });
+
+    const result = await brain.process({
+      message: "Proceed",
+      authorization: { trustedApprovalToken: "verified-by-server" }
+    });
+    expect(result.status).toBe("completed");
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(authorize).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not trust a caller-provided approval boolean", async () => {
+    const execute = vi.fn();
     const brain = createOneBrain({
       understand: async () => ({
         ...(await understand()),
@@ -75,8 +98,8 @@ describe("GERSA One Brain foundation", () => {
       message: "Proceed",
       authorization: { approved: true }
     });
-    expect(result.status).toBe("completed");
-    expect(execute).toHaveBeenCalledTimes(1);
+    expect(result.status).toBe("pending_approval");
+    expect(execute).not.toHaveBeenCalled();
   });
 
   it("validates empty and oversized messages", async () => {
