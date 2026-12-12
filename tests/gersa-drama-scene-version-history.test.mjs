@@ -51,7 +51,7 @@ describe("GERSA Drama scene version history contract", () => {
   it("keeps revision snapshots read-only to clients and blocks direct inserts", () => {
     expect(migration).toContain("for select to authenticated");
     expect(migration).toContain("revoke insert on table public.drama_scene_versions from public, anon, authenticated");
-    expect(migration).not.toMatch(/on public\\.drama_scene_versions for (insert|update|delete|all)/i);
+    expect(migration).not.toMatch(/on public\.drama_scene_versions for (insert|update|delete|all)/i);
   });
 
   it("scopes revision reads to the authenticated owner", () => {
