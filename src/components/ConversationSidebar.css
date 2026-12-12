@@ -180,3 +180,43 @@
     display:none;
   }
 }
+
+
+/* Keep the chat frame, sidebar, header and composer stationary.
+   Only the active message thread scrolls vertically. */
+.ai-chat-dock .chat-workspace{
+  flex:1 1 0;
+  min-height:0;
+  overflow:hidden;
+}
+.ai-chat-dock .chat-body{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  min-height:0;
+  max-height:none;
+  overflow:hidden;
+}
+.ai-chat-dock .chat-message-scroll{
+  flex:1 1 auto;
+  min-width:0;
+  min-height:0;
+  padding:13px 16px;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+.ai-chat-dock .chat-message-list{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.ai-chat-dock .chat-composer{
+  flex:0 0 auto;
+}
+@media(max-width:700px){
+  .ai-chat-dock .chat-message-scroll{
+    padding:10px 12px;
+  }
+}
