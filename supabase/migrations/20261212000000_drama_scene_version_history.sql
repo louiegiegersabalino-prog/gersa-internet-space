@@ -1,9 +1,9 @@
 -- Atomic, owner-scoped scene revision snapshots for the Drama Creator.
 -- Apply after 20261210000100_create_drama_creator_foundation.sql.
 
--- Keep revision history append-only for authenticated clients: members may read
--- their own snapshots and the RPC may insert a snapshot, but clients cannot
--- rewrite or delete an existing revision through the Data API.
+-- Keep revision history append-only for authenticated clients: members may
+-- read their own snapshots. Only the owner-checked SECURITY DEFINER RPC can
+-- create a snapshot; clients cannot forge, rewrite, or delete revisions.
 drop policy if exists "Members manage their own drama scene versions" on public.drama_scene_versions;
 drop policy if exists "Members read their own drama scene versions" on public.drama_scene_versions;
 drop policy if exists "Members insert their own drama scene versions" on public.drama_scene_versions;
