@@ -47,6 +47,13 @@ describe("GERSA Drama scene version history contract", () => {
     expect(migration).toContain("script_snapshot");
   });
 
+  it("keeps existing scene revision snapshots append-only for clients", () => {
+    expect(migration).toContain("for select to authenticated");
+    expect(migration).toContain("for insert to authenticated");
+    expect(migration).toContain("Members manage their own drama scene versions");
+    expect(migration).not.toMatch(/on public\.drama_scene_versions for all/i);
+  });
+
   it("limits the RPC to authenticated members and validates incoming fields", () => {
     expect(migration).toContain("revoke all on function public.save_drama_scene_revision");
     expect(migration).toContain("to authenticated");
