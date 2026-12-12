@@ -118,3 +118,29 @@
   .gersa-prompt-tools button{width:36px;height:36px}
   .gersa-onebrain-footer{line-height:1.5;text-align:center}
 }
+
+
+/* Reference dashboard controls: brightness and member profile menu */
+.topbar-actions{display:flex;align-items:center;gap:12px}
+.theme-toggle{width:38px;height:38px;border:1px solid rgba(65,196,255,.32);border-radius:50%;background:rgba(3,23,49,.62);color:#d9f7ff;display:grid;place-items:center}
+.notification-button{width:38px;height:38px;border:1px solid rgba(65,196,255,.24);border-radius:50%;background:rgba(3,23,49,.5)}
+.profile-menu-wrap{position:relative}
+.profile-menu-trigger{display:flex;align-items:center;gap:9px;padding:4px 10px 4px 5px;border:1px solid rgba(65,196,255,.3);border-radius:28px;background:rgba(3,23,49,.62);color:#eafaff}
+.profile-menu-trigger .topbar-avatar{flex:0 0 34px}
+.profile-menu-name{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.profile-menu{position:absolute;z-index:50;right:0;top:calc(100% + 10px);width:220px;padding:8px;border:1px solid rgba(65,196,255,.38);border-radius:13px;background:rgba(3,16,36,.97);box-shadow:0 16px 45px rgba(0,0,0,.45);backdrop-filter:blur(18px)}
+.profile-menu-email{padding:9px 10px 12px;border-bottom:1px solid rgba(120,190,230,.16);font-size:10px;color:#91b6d0;overflow-wrap:anywhere}
+.profile-menu button{display:block;width:100%;padding:10px;border:0;border-radius:8px;text-align:left;background:transparent;color:#e7f7ff;font-size:12px}
+.profile-menu button:hover{background:rgba(36,161,218,.16)}
+.member-app.light-theme{background-color:#dceefa;background-image:linear-gradient(90deg,rgba(218,240,255,.76),rgba(220,241,255,.42)),url("/assets/gersa-full-dashboard.webp"),linear-gradient(135deg,#d9efff,#9bc8e8)}
+.member-app.light-theme .member-sidebar{background:linear-gradient(180deg,rgba(225,244,255,.94),rgba(205,232,250,.96));border-right-color:rgba(18,119,175,.3)}
+.member-app.light-theme .member-brand b,.member-app.light-theme .sidebar-link{color:#123b5b}
+.member-app.light-theme .sidebar-link.active{color:#062c49;background:linear-gradient(90deg,rgba(0,151,220,.22),rgba(0,132,199,.08))}
+.member-app.light-theme .member-topbar{background:rgba(224,242,255,.72);border-bottom-color:rgba(18,119,175,.2)}
+.member-app.light-theme .member-breadcrumb,.member-app.light-theme .member-breadcrumb span{color:#123b5b}
+.member-app.light-theme .theme-toggle,.member-app.light-theme .profile-menu-trigger{background:rgba(226,244,255,.8);color:#12446a;border-color:rgba(18,119,175,.3)}
+.member-app.light-theme .gersa-home-workbench{background:rgba(221,241,255,.82);border-color:rgba(0,132,199,.5)}
+.member-app.light-theme .gersa-prompt-heading b,.member-app.light-theme .gersa-home-prompt textarea{color:#103a5a}
+.member-app.light-theme .gersa-prompt-heading p{color:#315d7c}
+.member-app.light-theme .gersa-home-prompt{background:rgba(195,229,250,.72)}
+@media(max-width:700px){.profile-menu-name{max-width:90px}.topbar-actions{gap:7px}.profile-menu-trigger{gap:5px;padding-right:7px}}
