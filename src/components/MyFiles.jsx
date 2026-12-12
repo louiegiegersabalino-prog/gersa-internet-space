@@ -56,7 +56,7 @@ export default function MyFiles({ userId }) {
   const category = CATEGORIES.find(item => item.id === categoryId) || CATEGORIES[0];
   const isFolderRoot = categoryId === "Folders" && !currentFolder;
   const visibleItems = items
-    .filter(item => item.name.replace(/^\\d+-/, "").toLowerCase().includes(searchQuery.trim().toLowerCase()))
+    .filter(item => item.name.replace(/^\d+-/, "").toLowerCase().includes(searchQuery.trim().toLowerCase()))
     .sort((a, b) => {
       if (isFolderRoot || sortBy === "name") return a.name.localeCompare(b.name);
       if (sortBy === "largest") return (b.metadata?.size || 0) - (a.metadata?.size || 0);
@@ -375,6 +375,9 @@ export default function MyFiles({ userId }) {
                   <small>{formatBytes(item.metadata?.size)} · {item.updated_at ? new Date(item.updated_at).toLocaleString() : "Stored in GERSA"}</small>
                 </span>
                 <div className="my-files-row-actions">
+                  <button type="button" onClick={() => previewFile(item)} aria-label={`Preview ${item.name}`} title="Preview file" disabled={downloading === item.name}>
+                    {downloading === item.name ? <LoaderCircle className="my-files-spin" size={15}/> : <Eye size={15}/>}
+                  </button>
                   <button
                     type="button"
                     className="my-files-download"
@@ -393,6 +396,23 @@ export default function MyFiles({ userId }) {
           ))
         )}
       </div>
+
+      {preview && (
+        <div className="my-files-preview-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closePreview(); }}>
+          <section className="my-files-preview" role="dialog" aria-modal="true" aria-labelledby="my-files-preview-title">
+            <header>
+              <div><b id="my-files-preview-title">{preview.item.name.replace(/^\d+-/, "")}</b><small>{preview.mimeType}</small></div>
+              <button type="button" onClick={closePreview} aria-label="Close preview"><X size={19}/></button>
+            </header>
+            <div className="my-files-preview-content">
+              {preview.mimeType.startsWith("image/") ? <img src={preview.url} alt={preview.item.name}/>
+                : preview.mimeType.startsWith("video/") ? <video src={preview.url} controls playsInline/>
+                : <iframe src={preview.url} title={preview.item.name} sandbox="" />}
+            </div>
+            <footer><span>Private preview · GERSA Personal Storage</span><button type="button" onClick={() => downloadFile(preview.item)}><Download size={15}/> Download</button></footer>
+          </section>
+        </div>
+      )}
     </section>
   );
 }
