@@ -42,7 +42,8 @@ export function createOneBrain({ understand, capabilities = {}, authorize } = {}
       });
 
       const registered = typeof capabilities.get === "function"
-        ? capabilities.get(route.capability)\n        : capabilities[route.capability];
+        ? capabilities.get(route.capability)
+        : capabilities[route.capability];
       if (!registered) {
         return createOneBrainResult({
           status: "capability_unavailable",
