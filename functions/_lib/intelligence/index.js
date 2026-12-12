@@ -6,3 +6,4 @@ export {
   createVerificationResult,
   summarizeClaimEvidence
 } from "./contracts.js";
+\nexport { ResearchSearchError, searchWeb } from "./research/search.js";\n
