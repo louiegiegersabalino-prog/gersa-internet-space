@@ -34,12 +34,14 @@ export function resolveOneBrainCapability(understanding) {
 
   if (["creation", "modification", "technical", "troubleshooting"].includes(intent)) {
     if (hasAny(text, [
-      /\b(generate|create|make|edit)\s+(an?\s+)?(image|picture|photo|illustration|poster|logo)\b/,\n      /\b(gumawa|igawa)\s+(ka\s+)?(ng\s+)?(larawan|imahe|poster|logo)\b/,
+      /\b(generate|create|make|edit)\s+(an?\s+)?(image|picture|photo|illustration|poster|logo)\b/,
+      /\b(gumawa|igawa)\s+(ka\s+)?(ng\s+)?(larawan|imahe|poster|logo)\b/,
       /\b(gumawa|iguhit)\s+(ka\s+)?(ng\s+)?(drawing|drawing\s+art)\b/
     ])) return "image_generation";
 
     if (hasAny(text, [
-      /\b(create|generate|make|edit|produce)\s+(a\s+)?(video|film|movie|animation|clip)\b/,\n      /\b(gumawa|gawan)\s+(mo\s+)?(ako\s+)?(ng\s+)?(video|pelikula|animation)\b/
+      /\b(create|generate|make|edit|produce)\s+(a\s+)?(video|film|movie|animation|clip)\b/,
+      /\b(gumawa|gawan)\s+(mo\s+)?(ako\s+)?(ng\s+)?(video|pelikula|animation)\b/
     ])) return "video_generation";
 
     if (hasAny(text, [
