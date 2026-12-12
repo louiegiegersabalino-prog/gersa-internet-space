@@ -4,7 +4,7 @@ import { appendKnowledgeRecordVersion, listKnowledgeRecordVersions } from "./kno
 const record = {
   id: "claim-1", claimId: "claim-1", text: "A reviewed knowledge claim.",
   status: "verified", reviewed: true, evidenceIds: ["evidence-1"],
-  sources: [{ id: "evidence-1", url: "https://example.com/source", relation: "supports" }]
+  sources: [{ id: "evidence-1", url: "https://example.com/source", relation: "supports", reviewed: true }]
 };
 
 function makeClient({ insertResult, listResult } = {}) {
