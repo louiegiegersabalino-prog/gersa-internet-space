@@ -16,6 +16,7 @@ as $$
 declare
   v_scene public.drama_scenes;
   v_updated public.drama_scenes;
+  v_field text;
 begin
   if auth.uid() is null then
     raise exception 'Authentication required.' using errcode = '42501';
@@ -32,8 +33,32 @@ begin
     raise exception 'Scene update contains unsupported fields.' using errcode = '22023';
   end if;
 
-  if p_payload ? 'dialogue' and jsonb_typeof(p_payload->'dialogue') <> 'array' then
-    raise exception 'Dialogue must be a JSON array.' using errcode = '22023';
+  foreach v_field in array array[
+    'title', 'purpose', 'location', 'time_of_day', 'action',
+    'positive_prompt', 'negative_prompt'
+  ] loop
+    if p_payload ? v_field and jsonb_typeof(p_payload->v_field) <> 'string' then
+      raise exception 'Scene text fields must be strings.' using errcode = '22023';
+    end if;
+  end loop;
+
+  if p_payload ? 'title' and length(btrim(p_payload->>'title')) = 0 then
+    raise exception 'Scene title cannot be empty.' using errcode = '22023';
+  end if;
+
+  if p_payload ? 'dialogue' then
+    if jsonb_typeof(p_payload->'dialogue') <> 'array' then
+      raise exception 'Dialogue must be a JSON array.' using errcode = '22023';
+    end if;
+    if exists (
+      select 1
+        from jsonb_array_elements(p_payload->'dialogue') as item
+       where jsonb_typeof(item) <> 'object'
+          or jsonb_typeof(item->'speaker') <> 'string'
+          or jsonb_typeof(item->'line') <> 'string'
+    ) then
+      raise exception 'Each dialogue item must contain string speaker and line fields.' using errcode = '22023';
+    end if;
   end if;
 
   if p_payload ? 'duration_seconds' then
