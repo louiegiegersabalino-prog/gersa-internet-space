@@ -18,7 +18,7 @@ export default function ConversationSidebar({
         disabled={disabled}
       >
         <Plus size={17} />
-        <span>New chat</span>
+        <span>New message</span>
       </button>
 
       <div className="conversation-sidebar-heading">
