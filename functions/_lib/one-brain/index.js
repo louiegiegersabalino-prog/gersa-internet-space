@@ -8,3 +8,5 @@ export {
 export { routeOneBrainIntent } from "./router.js";
 export { createOneBrainPlan } from "./planner.js";
 export { createOneBrain } from "./core.js";
+
+export { createInputUnderstandingAdapter } from "./input-understanding.js";
