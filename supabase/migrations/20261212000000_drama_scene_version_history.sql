@@ -12,15 +12,9 @@ create policy "Members read their own drama scene versions"
   on public.drama_scene_versions for select to authenticated
   using (auth.uid() = user_id);
 
-create policy "Members insert their own drama scene versions"
-  on public.drama_scene_versions for insert to authenticated
-  with check (
-    auth.uid() = user_id
-    and exists (
-      select 1 from public.drama_scenes s
-      where s.id = scene_id and s.user_id = auth.uid()
-    )
-  );
+-- Do not allow direct client inserts: otherwise a member could forge historical
+-- snapshots. Only the owner-checked revision RPC may create a snapshot.
+revoke insert on table public.drama_scene_versions from public, anon, authenticated;
 
 create or replace function public.save_drama_scene_revision(
   p_scene_id uuid,
@@ -31,7 +25,7 @@ create or replace function public.save_drama_scene_revision(
 )
 returns public.drama_scenes
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
