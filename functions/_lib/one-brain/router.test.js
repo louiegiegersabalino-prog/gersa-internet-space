@@ -30,7 +30,7 @@ describe("One Brain capability refinement", () => {
   });
 
   it("routes greetings to conversation", () => {
-    expect(routeOneBrainIntent(input("greeting", "hello gersa")))
+    expect(routeOneBrainIntent(input("assistance", "hello gersa")))
       .toMatchObject({ capability: "conversation" });
   });
 
