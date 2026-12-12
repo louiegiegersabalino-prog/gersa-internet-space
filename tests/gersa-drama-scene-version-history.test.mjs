@@ -23,6 +23,7 @@ describe("GERSA Drama scene version history contract", () => {
   });
 
   it("rejects stale edits with optimistic version checking", () => {
+    expect(migration).toContain("p_expected_version is null or p_expected_version < 1");
     expect(migration).toContain("v_scene.version <> p_expected_version");
     expect(migration).toContain("using errcode = '40001'");
     expect(editor).toContain("p_expected_version: editing.expectedVersion");
