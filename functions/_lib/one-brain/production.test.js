@@ -74,6 +74,31 @@ describe("GERSA production One Brain composition", () => {
     expect(runEngineFn).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["drawing", "Draw a cat."],
+    ["sketching", "Sketch a simple house."],
+    ["lettering", "Create calligraphy lettering."]
+  ])("executes %s through the shared visual image handler", async (intent, message) => {
+    const generateImageFn = vi.fn(async () => ({
+      image: "base64-visual-output",
+      mimeType: "image/png",
+      model: "@cf/black-forest-labs/flux-2-klein-4b"
+    }));
+    const brain = await createProductionOneBrain({
+      provider: "gemini",
+      env: { AI: { run: vi.fn() } },
+      generateImageFn,
+      checkUsageLimit: async () => null,
+      understand: async () => understood(intent, message)
+    });
+
+    const result = await brain.process({ message });
+    expect(result.status).toBe("completed");
+    expect(result.capability).toBe(intent);
+    expect(result.output.image).toBe("base64-visual-output");
+    expect(generateImageFn).toHaveBeenCalledWith({ prompt: message, env: { AI: expect.any(Object) } });
+  });
+
   it("leaves image generation unavailable without the Workers AI binding", async () => {
     const generateImageFn = vi.fn();
     const brain = await createProductionOneBrain({
