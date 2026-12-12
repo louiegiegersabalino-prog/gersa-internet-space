@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight, ShieldCheck, Cloud, Cpu, Layers3, Menu, X, LogIn,
   UserPlus, LogOut, LayoutDashboard, Sparkles, FolderOpen, Settings,
-  Bell, Send, Paperclip, ImagePlus, Minimize2, Maximize2, Video, Sun, Moon, ChevronDown
+  Bell, Send, Paperclip, ImagePlus, Atom, Minimize2, Maximize2, Video, Sun, Moon, ChevronDown
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { saveGeneratedImage } from "./lib/generated-image-storage";
@@ -596,7 +596,7 @@ export default function App() {
                   <h1>GERSA</h1>
                   <h2>One Brain. One Workspace.<br/><span>Endless Possibilities.</span></h2>
                   <p>Your Intelligent Digital Ecosystem</p>
-                  <div className="gersa-hero-orbit" aria-hidden="true"><div className="gersa-hero-brain"><Sparkles size={76}/></div><i/><b/><em/></div>
+                  <div className="gersa-hero-orbit" aria-hidden="true"><div className="gersa-hero-brain"><Atom size={104} strokeWidth={1.05}/></div><i/><b/><em/></div>
                   <div className="gersa-dream-script">Dream<br/>Create<br/>Achieve</div>
                 </div>
               </section>
