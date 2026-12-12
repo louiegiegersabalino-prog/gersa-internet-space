@@ -22,6 +22,10 @@ begin
     raise exception 'Authentication required.' using errcode = '42501';
   end if;
 
+  if p_expected_version is null or p_expected_version < 1 then
+    raise exception 'A valid expected scene version is required.' using errcode = '22023';
+  end if;
+
   if p_payload is null or jsonb_typeof(p_payload) <> 'object' then
     raise exception 'Scene update must be a JSON object.' using errcode = '22023';
   end if;
@@ -143,6 +147,10 @@ begin
      and project_id = v_scene.project_id
      and user_id = auth.uid()
   returning * into v_updated;
+
+  if not found then
+    raise exception 'Scene could not be updated.' using errcode = 'P0002';
+  end if;
 
   return v_updated;
 end;
