@@ -1,0 +1,46 @@
+import { describe, expect, it, vi } from "vitest";
+import { createProductionOneBrain } from "./production.js";
+const understood = (intent, original_input) => ({
+  primary_intent: intent, original_input, needs_user_clarification: false,
+  clarification: { required: false }, risk: { human_review_required: false },
+  authority: { authorization_required: false }
+});
+describe("GERSA production One Brain composition", () => {
+  it("executes conversation through the existing provider engine", async () => {
+    const runEngineFn = vi.fn(async () => ({ reply: "Hello from engine", provider: "groq" }));
+    const brain = await createProductionOneBrain({
+      provider: "gemini", env: {}, runEngineFn,
+      understand: async () => understood("question", "Hello")
+    });
+    const result = await brain.process({ message: "Hello" });
+    expect(result.status).toBe("completed");
+    expect(result.capability).toBe("conversation");
+    expect(result.output.reply.reply).toBe("Hello from engine");
+    expect(runEngineFn).toHaveBeenCalledWith({ provider: "gemini", message: "Hello", env: {} });
+  });
+  it("routes code generation to the existing text engine", async () => {
+    const runEngineFn = vi.fn(async () => ({ reply: "const answer = 42;", provider: "groq" }));
+    const brain = await createProductionOneBrain({
+      provider: "groq", env: {}, runEngineFn,
+      understand: async () => understood("technical", "Write code for a small app.")
+    });
+    const result = await brain.process({ message: "Write code for a small app." });
+    expect(result.status).toBe("completed");
+    expect(result.capability).toBe("code_generation");
+    expect(result.output.reply.reply).toContain("const answer");
+  });
+  it("does not pretend image generation is connected", async () => {
+    const runEngineFn = vi.fn();
+    const brain = await createProductionOneBrain({
+      provider: "gemini", env: {}, runEngineFn,
+      understand: async () => understood("creation", "Generate an image of a mountain.")
+    });
+    const result = await brain.process({ message: "Generate an image of a mountain." });
+    expect(result.status).toBe("capability_unavailable");
+    expect(result.capability).toBe("image_generation");
+    expect(runEngineFn).not.toHaveBeenCalled();
+  });
+  it("requires runtime environment", async () => {
+    await expect(createProductionOneBrain()).rejects.toThrow(/environment/);
+  });
+});

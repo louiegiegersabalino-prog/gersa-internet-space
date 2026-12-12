@@ -5,13 +5,6 @@ import {
 import { createOneBrainPlan } from "./planner.js";
 import { routeOneBrainIntent } from "./router.js";
 
-/**
- * Creates a provider-neutral One Brain orchestrator.
- *
- * Input understanding and capability execution are injected dependencies.
- * This keeps the core independent from Gemini/Groq and lets Assistant and
- * AI Studio share the same server-side orchestration contract.
- */
 export function createOneBrain({ understand, capabilities = {}, authorize } = {}) {
   if (typeof understand !== "function") {
     throw new TypeError("One Brain requires an Input Understanding function.");
@@ -20,14 +13,14 @@ export function createOneBrain({ understand, capabilities = {}, authorize } = {}
   return Object.freeze({
     async process({ message, context = null, authorization = null } = {}) {
       const normalizedMessage = validateOneBrainMessage(message);
-      const understanding = await understand(normalizedMessage, { context });
+      // Context is passed directly so the V3 adapter can read sessionId/projectId.
+      const understanding = await understand(normalizedMessage, context ?? {});
 
       if (!understanding || typeof understanding !== "object") {
         throw new TypeError("Input Understanding returned an invalid result.");
       }
 
       const route = routeOneBrainIntent(understanding);
-
       if (route.needsClarification) {
         return createOneBrainResult({
           status: "needs_clarification",

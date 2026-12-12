@@ -17,12 +17,53 @@ const INTENT_ROUTES = Object.freeze({
   system: "system"
 });
 
-/**
- * Routes only from the structured Input Understanding result.
- * It deliberately does not guess image/video/code intent from raw text.
- * A later capability resolver can refine broad intents using validated
- * multimodal/context signals without changing the One Brain contract.
- */
+function hasAny(text, patterns) {
+  return patterns.some((pattern) => pattern.test(text));
+}
+
+/** Refines broad V3 intent only when the request contains explicit phrases. */
+export function resolveOneBrainCapability(understanding) {
+  const intent = understanding?.primary_intent;
+  const text = typeof understanding?.original_input === "string"
+    ? understanding.original_input.normalize("NFC").toLocaleLowerCase()
+    : "";
+
+  if (["creation", "modification", "technical", "troubleshooting"].includes(intent)) {
+    if (hasAny(text, [
+      /\b(generate|create|make|edit|draw|design)\s+(an?\s+)?(image|picture|photo|illustration|poster|logo)\b/,
+      /\b(gumawa|igawa)\s+(ka\s+)?(ng\s+)?(larawan|imahe|poster|logo)\b/
+    ])) return "image_generation";
+
+    if (hasAny(text, [
+      /\b(create|generate|make|edit|produce)\s+(a\s+)?(video|film|movie|animation|clip)\b/,
+      /\b(gumawa|gawan)\s+(mo\s+)?(ako\s+)?(ng\s+)?(video|pelikula|animation)\b/
+    ])) return "video_generation";
+
+    if (hasAny(text, [
+      /\b(write|generate|create|debug|review|build)\s+(some\s+|the\s+|a\s+)?(code|program|script|website|app)\b/,
+      /\b(gumawa|sumulat|ayusin)\s+(ka\s+)?(ng\s+)?(code|programa|website|app)\b/,
+      /\b(write|generate|create)\s+(javascript|typescript|python|html|css|react|api)\b/
+    ])) return "code_generation";
+
+    if (hasAny(text, [
+      /\b(sketch|wireframe)\b/,
+      /\b(gumawa|iguhit)\s+(ka\s+)?(ng\s+)?(sketch|wireframe)\b/
+    ])) return "sketching";
+
+    if (hasAny(text, [
+      /\b(draw|drawing|paint|painting|illustrate)\b/,
+      /\b(iguhit|iguhit mo|ipinta|pintahan)\b/
+    ])) return "drawing";
+
+    if (hasAny(text, [
+      /\b(lettering|calligraphy|typography)\b/,
+      /\b(gumawa|design)\s+(ka\s+)?(ng\s+)?(lettering|calligraphy)\b/
+    ])) return "lettering";
+  }
+
+  return INTENT_ROUTES[intent] ?? null;
+}
+
 export function routeOneBrainIntent(understanding) {
   if (!understanding || typeof understanding !== "object") {
     throw new TypeError("A structured understanding result is required.");
@@ -37,9 +78,7 @@ export function routeOneBrainIntent(understanding) {
     });
   }
 
-  const intent = understanding.primary_intent;
-  const capability = INTENT_ROUTES[intent];
-
+  const capability = resolveOneBrainCapability(understanding);
   if (!capability || !ONE_BRAIN_CAPABILITIES.includes(capability)) {
     return Object.freeze({
       capability: null,
@@ -48,9 +87,5 @@ export function routeOneBrainIntent(understanding) {
     });
   }
 
-  return Object.freeze({
-    capability,
-    needsClarification: false,
-    reason: null
-  });
+  return Object.freeze({ capability, needsClarification: false, reason: null });
 }
