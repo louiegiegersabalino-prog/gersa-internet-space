@@ -15,8 +15,8 @@ const workspace = await readFile(
 );
 
 describe("GERSA Drama scene version history contract", () => {
-  it("uses an authenticated invoker function and locks the owner-scoped scene row", () => {
-    expect(migration).toMatch(/security invoker/i);
+  it("uses a narrowly granted definer function and locks the owner-scoped scene row", () => {
+    expect(migration).toMatch(/security definer/i);
     expect(migration).toContain("auth.uid()");
     expect(migration).toMatch(/for update/i);
     expect(migration).toContain("p_project_id");
@@ -48,17 +48,14 @@ describe("GERSA Drama scene version history contract", () => {
     expect(migration).toContain("script_snapshot");
   });
 
-  it("keeps existing scene revision snapshots append-only for clients", () => {
+  it("keeps revision snapshots read-only to clients and blocks direct inserts", () => {
     expect(migration).toContain("for select to authenticated");
-    expect(migration).toContain("for insert to authenticated");
-    expect(migration).toContain("Members manage their own drama scene versions");
-    expect(migration).not.toMatch(/on public\.drama_scene_versions for all/i);
+    expect(migration).toContain("revoke insert on table public.drama_scene_versions from public, anon, authenticated");
+    expect(migration).not.toMatch(/on public\\.drama_scene_versions for (insert|update|delete|all)/i);
   });
 
-  it("scopes revision reads and inserts to the authenticated owner and scene", () => {
-    expect(migration).toMatch(/on public\.drama_scene_versions for select to authenticated\s+using \(auth\.uid\(\) = user_id\)/i);
-    expect(migration).toMatch(/on public\.drama_scene_versions for insert to authenticated[\s\S]*?with check \([\s\S]*?auth\.uid\(\) = user_id[\s\S]*?s\.id = scene_id and s\.user_id = auth\.uid\(\)/i);
-    expect(migration).not.toMatch(/on public\.drama_scene_versions for (update|delete|all)/i);
+  it("scopes revision reads to the authenticated owner", () => {
+    expect(migration).toMatch(/on public\\.drama_scene_versions for select to authenticated\\s+using \\(auth\\.uid\\(\\) = user_id\\)/i);
   });
 
   it("limits the RPC to authenticated members and validates incoming fields", () => {
