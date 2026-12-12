@@ -10,3 +10,4 @@ export { synthesizeResearchAnswer } from "./synthesis.js";
 export { assessResearchQuality } from "./quality.js";
 export { assessSourceReliability, compareReviewedEvidenceAcrossSources } from "./source-reliability.js";
 export { runResearchPipeline } from "./orchestrator.js";
+export { reviewResearchPacket } from "./review.js";
