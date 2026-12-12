@@ -85,3 +85,24 @@ These systems must be integrated through adapters. Do not duplicate or replace t
 ## Current limitation
 
 This foundation is an orchestration contract and deterministic router. It is not a standalone language model, does not independently reason or learn, does not generate images/videos/code by itself, and is not yet used by the live AI Assistant or AI Studio. Those capabilities require validated engine adapters and explicit integration phases.
+
+
+## Knowledge, Truth, Correctness & Judgment roadmap
+
+The One Brain must not merely detect contradictions. It must distinguish factual correctness, logical validity, source quality, safety, legal context, ethical/value judgments, and opinion. These are separate tasks with separate evidence and review requirements.
+
+Canonical outcomes include `correct`, `incorrect`, `partially_correct`, `misleading`, `unverified`, `insufficient_information`, `context_dependent`, `outdated`, `disputed`, and `not_a_factual_claim`. Contradiction detection identifies incompatible claims but cannot decide which claim is true. Claims must first be aligned by entity, definition, scope, time, jurisdiction, units, conditions, and version. Non-overlapping historical validity periods are not automatically contradictions.
+
+Add the following planned modules as separate responsibilities:
+- Dictionary & Language Knowledge
+- Science & Technology Knowledge
+- Inventions & Innovation Knowledge
+- Fact & Evidence Verification
+- Right & Wrong Judgment
+- Contradiction Detection
+- Source Reliability & Provenance
+- Knowledge Correction, Versioning & Update
+
+The detailed design and acceptance criteria are in [GERSA Knowledge, Truth, Correctness & Judgment Architecture](./GERSA_KNOWLEDGE_TRUTH_JUDGMENT_SPEC.md).
+
+**Status:** Planned only. Do not advertise or route to these capabilities as operational until implemented, evaluated, secured, and registered with real handlers.
