@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight, ShieldCheck, Cloud, Cpu, Layers3, Menu, X, LogIn,
   UserPlus, LogOut, LayoutDashboard, Sparkles, FolderOpen, Settings,
-  Bell, Send, Paperclip, ImagePlus, Minimize2, Maximize2, Video, Sun, Moon, ChevronDown
+  Bell, Send, Paperclip, Minimize2, Maximize2, Video, Sun, Moon, ChevronDown
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { saveGeneratedImage } from "./lib/generated-image-storage";
@@ -352,15 +352,37 @@ export default function App() {
       }
 
       const reply = result.reply || "Walang natanggap na sagot mula sa AI.";
-      await saveChatMessage(conversationId, "assistant", reply, result.provider || null);
-      setChatMessages(current => [
-        ...current,
-        {
-          role: "assistant",
-          text: reply,
-          provider: result.provider || null
+      let assistantMessage = {
+        role: "assistant",
+        text: reply,
+        provider: result.provider || null
+      };
+
+      if (typeof result.image === "string" && result.image.trim()) {
+        let storageStatus = "Saved to My Files / Images.";
+        try {
+          await saveGeneratedImage({
+            supabase,
+            userId: session.user.id,
+            imageBase64: result.image
+          });
+        } catch (storageError) {
+          console.error("[GERSA IMAGE STORAGE]", storageError);
+          storageStatus = "Image generated, but could not be saved to My Files. You can still download it below.";
         }
-      ]);
+
+        assistantMessage = {
+          ...assistantMessage,
+          imageModel: result.model === "@cf/black-forest-labs/flux-2-klein-4b"
+            ? "FLUX.2 KLEIN"
+            : "GERSA IMAGE",
+          imageDataUrl: `data:${result.mimeType || "image/png"};base64,${result.image}`,
+          storageStatus
+        };
+      }
+
+      await saveChatMessage(conversationId, "assistant", reply, result.provider || null);
+      setChatMessages(current => [...current, assistantMessage]);
 
     } catch (error) {
       setChatMessages(current => [
@@ -371,123 +393,6 @@ export default function App() {
         }
       ]);
       setHistoryError("May problema sa pag-save o pagproseso ng usapan. Pakisubukan muli.");
-    } finally {
-      setChatBusy(false);
-      setChatBusyMode(null);
-    }
-  }
-
-  async function generateImage(event) {
-    event.preventDefault();
-
-    const prompt = chatInput.trim();
-
-    if (!prompt || chatBusy) return;
-
-    if (prompt.length > 4000) {
-      setChatMessages(current => [
-        ...current,
-        {
-          role: "assistant",
-          text: "Image prompts must be 4,000 characters or fewer."
-        }
-      ]);
-      return;
-    }
-
-    if (!supabase) {
-      setChatMessages(current => [
-        ...current,
-        { role: "user", text: `Generate image: ${prompt}` },
-        { role: "assistant", text: "Hindi available ang Supabase connection." }
-      ]);
-      setChatInput("");
-      return;
-    }
-
-    setChatInput("");
-    setChatBusy(true);
-    setChatBusyMode("image");
-
-    setChatMessages(current => [
-      ...current,
-      { role: "user", text: `Generate image: ${prompt}` }
-    ]);
-
-    try {
-      const { data, error } = await supabase.auth.getSession();
-
-      if (error) throw error;
-
-      const accessToken = data.session?.access_token;
-
-      if (!accessToken) {
-        throw new Error("Mag-login muli para magamit ang GERSA image generation.");
-      }
-
-      const response = await fetch("/api/image", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${accessToken}`
-        },
-        body: JSON.stringify({ prompt })
-      });
-
-      const contentType = response.headers.get("content-type") || "";
-      const responseText = await response.text();
-
-      let result;
-      try {
-        result = responseText ? JSON.parse(responseText) : {};
-      } catch {
-        throw new Error(
-          `GERSA image service returned a non-JSON response (HTTP ${response.status}; ${contentType || "unknown content type"}).`
-        );
-      }
-
-      if (!response.ok) {
-        throw new Error(
-          result.error || `Hindi nakagawa ng image ang GERSA. (HTTP ${response.status})`
-        );
-      }
-
-      if (typeof result.image !== "string" || !result.image.trim()) {
-        throw new Error("Walang image data na natanggap mula sa GERSA image service.");
-      }
-
-      let storageStatus = "Saved to My Files / Images.";
-      try {
-        await saveGeneratedImage({
-          supabase,
-          userId: session.user.id,
-          imageBase64: result.image
-        });
-      } catch (storageError) {
-        console.error("[GERSA IMAGE STORAGE]", storageError);
-        storageStatus = "Image generated, but could not be saved to My Files. You can still download it below.";
-      }
-
-      setChatMessages(current => [
-        ...current,
-        {
-          role: "assistant",
-          text: "Image generated successfully.",
-          imageModel: result.model === "@cf/black-forest-labs/flux-2-klein-4b"
-            ? "FLUX.2 KLEIN"
-            : "GERSA IMAGE",
-          imageDataUrl: `data:image/png;base64,${result.image}`,
-          storageStatus
-        }
-      ]);
-    } catch (error) {
-      setChatMessages(current => [
-        ...current,
-        {
-          role: "assistant",
-          text: error.message || "Hindi available ang GERSA image generation. Subukan muli."
-        }
-      ]);
     } finally {
       setChatBusy(false);
       setChatBusyMode(null);
@@ -613,7 +518,7 @@ export default function App() {
                 <div className="gersa-prompt-heading"><Sparkles size={26}/><div><b>What would you like to do today?</b><p>Just tell me what you need. I'll take care of the rest.</p></div></div>
                 <form className="gersa-home-prompt" onSubmit={sendChat}>
                   <textarea value={chatInput} onChange={event => setChatInput(event.target.value)} placeholder="Ask GERSA One Brain anything..." aria-label="Message GERSA One Brain" rows={2} maxLength={10000} disabled={chatBusy}/>
-                  <div className="gersa-prompt-tools"><button type="button" title="Generate image" onClick={generateImage} disabled={!chatInput.trim() || chatBusy}><ImagePlus size={20}/></button><button type="button" title="Open AI Studio" onClick={() => setActiveSection("ai")}><Sparkles size={20}/></button><button type="submit" aria-label="Send message" disabled={!chatInput.trim() || chatBusy}><Send size={20}/></button></div>
+                  <div className="gersa-prompt-tools"><button type="button" title="Open AI Studio" onClick={() => setActiveSection("ai")}><Sparkles size={20}/></button><button type="submit" aria-label="Send message" disabled={!chatInput.trim() || chatBusy}><Send size={20}/></button></div>
                 </form>
                 <div className="gersa-onebrain-footer"><Sparkles size={18}/><b>Powered by GERSA One Brain</b><span>•</span> Smarter. Faster. More Helpful.</div>
               </section>
@@ -712,16 +617,8 @@ export default function App() {
                     disabled={chatBusy}
                   />
                   <div className="ai-studio-composer-footer">
-                    <span>Chat: maximum 10,000 characters. Image prompt: maximum 4,000 characters.</span>
+                    <span>Chat: maximum 10,000 characters. Image requests are handled automatically when you describe what to create.</span>
                     <div className="ai-studio-composer-actions">
-                      <button
-                        type="button"
-                        className="ai-studio-image-button"
-                        onClick={generateImage}
-                        disabled={!chatInput.trim() || chatBusy}
-                      >
-                        <ImagePlus size={16}/> Generate image
-                      </button>
                       <button type="submit" className="ai-studio-send" disabled={!chatInput.trim() || chatBusy}>
                         <Send size={16}/> Send message
                       </button>
@@ -936,17 +833,6 @@ export default function App() {
                   disabled
                 >
                   <Paperclip size={18}/>
-                </button>
-
-                <button
-                  type="button"
-                  className="chat-attach"
-                  aria-label="Generate image"
-                  title="Generate image"
-                  onClick={generateImage}
-                  disabled={!chatInput.trim() || chatBusy}
-                >
-                  <ImagePlus size={18}/>
                 </button>
 
                 <button
