@@ -349,7 +349,7 @@ export default function MyFiles({ userId }) {
             {isFolderRoot ? <Folder size={28}/> : <category.icon size={28}/>}
             <b>{isFolderRoot ? "No folders yet" : "No files here yet"}</b>
             <span>
-              {isFolderRoot
+              {searchQuery ? "Walang file o folder na tumugma sa iyong search." : isFolderRoot
                 ? "Enter a folder name above and upload a file to create your first folder."
                 : "Upload a file to start building your personal library."}
             </span>
