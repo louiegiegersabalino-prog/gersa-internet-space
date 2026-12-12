@@ -67,3 +67,14 @@ describe("One Brain Input Understanding adapter", () => {
     await expect(understand("Hello")).rejects.toThrow(/incomplete/);
   });
 });
+
+describe("One Brain V3 baseline composition", () => {
+  it("uses the repository's implemented language and intent analyzers", async () => {
+    const createBaseline = (await import("./input-understanding.js")).createBaselineInputUnderstanding;
+    const understand = await createBaseline();
+    const result = await understand("Gumawa ka ng larawan ng futuristic city.");
+
+    expect(result.primary_intent).toBe("creation");
+    expect(result.language.detected_language).toBe("Filipino");
+  });
+});
