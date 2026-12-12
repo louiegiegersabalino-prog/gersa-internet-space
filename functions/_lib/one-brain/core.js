@@ -12,7 +12,7 @@ import { routeOneBrainIntent } from "./router.js";
  * This keeps the core independent from Gemini/Groq and lets Assistant and
  * AI Studio share the same server-side orchestration contract.
  */
-export function createOneBrain({ understand, capabilities = {} } = {}) {
+export function createOneBrain({ understand, capabilities = {}, authorize } = {}) {
   if (typeof understand !== "function") {
     throw new TypeError("One Brain requires an Input Understanding function.");
   }
@@ -62,10 +62,17 @@ export function createOneBrain({ understand, capabilities = {} } = {}) {
         throw new TypeError("A registered capability must provide an execute function.");
       }
 
-      if (
-        (plan.requiresHumanReview || requiresApproval) &&
-        authorization?.approved !== true
-      ) {
+      const approvalRequired = plan.requiresHumanReview || requiresApproval;
+      const approved = approvalRequired &&
+        typeof authorize === "function" &&
+        await authorize({
+          authorization,
+          capability: route.capability,
+          understanding,
+          plan
+        }) === true;
+
+      if (approvalRequired && !approved) {
         return createOneBrainResult({
           status: "pending_approval",
           capability: route.capability,
