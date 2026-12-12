@@ -23,12 +23,23 @@ export default function App() {
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [activeSection, setActiveSection] = useState("overview");
-  const [transparentChat, setTransparentChat] = useState(true);
-  const [lightTheme, setLightTheme] = useState(false);
+  const [transparentChat, setTransparentChat] = useState(() => {
+    try { return window.localStorage.getItem("gersa.chat.transparent") !== "false"; }
+    catch { return true; }
+  });
+  const [lightTheme, setLightTheme] = useState(() => {
+    try { return window.localStorage.getItem("gersa.workspace.lightTheme") === "true"; }
+    catch { return false; }
+  });
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [chatMinimized, setChatMinimized] = useState(false);
   const [chatInput, setChatInput] = useState("");
-  const [selectedAiProvider, setSelectedAiProvider] = useState("auto");
+  const [selectedAiProvider, setSelectedAiProvider] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem("gersa.ai.provider");
+      return ["auto", "gemini", "groq"].includes(saved) ? saved : "auto";
+    } catch { return "auto"; }
+  });
   const [chatMessages, setChatMessages] = useState([]);
   const [chatBusy, setChatBusy] = useState(false);
   const [chatBusyMode, setChatBusyMode] = useState(null);
@@ -36,6 +47,22 @@ export default function App() {
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
+
+  useEffect(() => {
+    try { window.localStorage.setItem("gersa.chat.transparent", String(transparentChat)); }
+    catch { /* Preferences remain available for this session if storage is blocked. */ }
+  }, [transparentChat]);
+
+  useEffect(() => {
+    try { window.localStorage.setItem("gersa.workspace.lightTheme", String(lightTheme)); }
+    catch { /* Preferences remain available for this session if storage is blocked. */ }
+  }, [lightTheme]);
+
+  useEffect(() => {
+    try { window.localStorage.setItem("gersa.ai.provider", selectedAiProvider); }
+    catch { /* Preferences remain available for this session if storage is blocked. */ }
+  }, [selectedAiProvider]);
+
   const chatMessageScrollRef = useRef(null);
   const aiStudioConversationRef = useRef(null);
 
