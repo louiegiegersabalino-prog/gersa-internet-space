@@ -170,3 +170,37 @@
 @media(max-width:760px){
   .member-app,.member-app.light-theme{background-attachment:scroll;background-position:center top}
 }
+
+
+/* Functional Settings and Security Center pages */
+.workspace-settings-page{width:min(1120px,100%);margin:clamp(24px,5vh,58px) auto 30px;color:#eaf8ff}
+.settings-page-heading{display:flex;align-items:center;gap:16px;margin-bottom:26px}
+.settings-page-icon{width:54px;height:54px;flex:0 0 54px;display:grid;place-items:center;border:1px solid rgba(53,198,255,.5);border-radius:16px;background:rgba(0,139,220,.18);color:#56e8ff;box-shadow:0 0 25px rgba(0,155,255,.16)}
+.settings-page-heading h1{margin:2px 0 4px;font-size:clamp(28px,4vw,38px);font-weight:800;letter-spacing:-.7px}
+.settings-page-heading p{margin:0;color:#a9c8df;font-size:13px}
+.settings-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.settings-card{min-width:0;padding:21px;border:1px solid rgba(56,184,245,.32);border-radius:18px;background:linear-gradient(145deg,rgba(4,36,74,.82),rgba(2,18,43,.88));box-shadow:0 14px 36px rgba(0,0,0,.18);backdrop-filter:blur(16px)}
+.settings-card-wide{grid-column:1/-1}
+.settings-card-top{display:flex;align-items:center;gap:9px;min-height:24px;color:#57dfff}
+.settings-status{margin-left:auto;padding:5px 9px;border:1px solid rgba(45,220,164,.3);border-radius:20px;background:rgba(16,185,129,.12);color:#73edc1;font-size:10px;font-weight:700}
+.settings-status-muted{border-color:rgba(83,177,228,.22);background:rgba(60,140,195,.1);color:#9dcbe7}
+.settings-card h2{margin:14px 0 6px;font-size:17px;font-weight:750;color:#f0faff}
+.settings-card p{margin:0 0 15px;color:#a9c8df;font-size:12px;line-height:1.6}
+.settings-detail{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:11px 0;border-top:1px solid rgba(125,190,225,.14);font-size:11px}
+.settings-detail span{color:#8eafc8}.settings-detail b{color:#e6f7ff;overflow-wrap:anywhere}
+.settings-action-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:9px 13px;border:1px solid rgba(47,192,255,.42);border-radius:10px;background:rgba(0,139,220,.18);color:#dff8ff;font-size:12px;font-weight:700;cursor:pointer;transition:.2s}
+.settings-action-button:hover{background:rgba(0,163,240,.3);border-color:#52dfff}
+.settings-danger-button{border-color:rgba(255,111,126,.4);background:rgba(190,45,65,.14);color:#ffd9df}
+.settings-select{width:100%;min-height:40px;padding:8px 10px;border:1px solid rgba(55,184,240,.38);border-radius:10px;background:#061d3a;color:#eaf8ff;font-size:12px}
+.settings-choice-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;color:#dff5ff;font-size:12px}
+.settings-note{display:block;margin-top:12px;color:#83a9c5;font-size:10px;line-height:1.5}
+.settings-card ul{margin:8px 0 12px;padding-left:19px;color:#c7e3f5;font-size:12px;line-height:1.9}
+.settings-card .settings-note{padding-top:10px;border-top:1px solid rgba(125,190,225,.14)}
+.member-app.light-theme .workspace-settings-page{color:#123b5b}
+.member-app.light-theme .settings-page-icon{background:rgba(0,132,199,.1);color:#087eb2}
+.member-app.light-theme .settings-page-heading p,.member-app.light-theme .settings-card p,.member-app.light-theme .settings-note{color:#456d88}
+.member-app.light-theme .settings-card{background:rgba(222,242,255,.88);border-color:rgba(18,119,175,.24)}
+.member-app.light-theme .settings-card h2,.member-app.light-theme .settings-detail b,.member-app.light-theme .settings-choice-row{color:#123b5b}
+.member-app.light-theme .settings-detail{border-color:rgba(18,119,175,.15)}
+.member-app.light-theme .settings-select{background:#eff9ff;color:#123b5b}
+@media(max-width:720px){.workspace-settings-page{margin:22px auto}.settings-card-grid{grid-template-columns:1fr}.settings-card-wide{grid-column:auto}.settings-page-heading{align-items:flex-start}.settings-card{padding:17px}}
