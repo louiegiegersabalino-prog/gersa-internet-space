@@ -54,8 +54,8 @@ begin
       select 1
         from jsonb_array_elements(p_payload->'dialogue') as entries(value)
        where jsonb_typeof(entries.value) <> 'object'
-          or jsonb_typeof(entries.value->'speaker') <> 'string'
-          or jsonb_typeof(entries.value->'line') <> 'string'
+          or jsonb_typeof(entries.value->'speaker') is distinct from 'string'
+          or jsonb_typeof(entries.value->'line') is distinct from 'string'
     ) then
       raise exception 'Each dialogue item must contain string speaker and line fields.' using errcode = '22023';
     end if;
@@ -63,8 +63,10 @@ begin
 
   if p_payload ? 'duration_seconds' then
     if p_payload->'duration_seconds' <> 'null'::jsonb then
-      if jsonb_typeof(p_payload->'duration_seconds') <> 'number'
-        or (p_payload->>'duration_seconds')::numeric < 1
+      if jsonb_typeof(p_payload->'duration_seconds') <> 'number' then
+        raise exception 'Duration must be a positive whole number or null.' using errcode = '22023';
+      end if;
+      if (p_payload->>'duration_seconds')::numeric < 1
         or trunc((p_payload->>'duration_seconds')::numeric) <> (p_payload->>'duration_seconds')::numeric then
         raise exception 'Duration must be a positive whole number or null.' using errcode = '22023';
       end if;
