@@ -20,7 +20,7 @@ Likewise, no endpoint or frontend currently invokes this module. The next integr
 ## Safety
 
 - Do not trust user-supplied user IDs, approval flags, or ownership identifiers.
-- Approval must be derived from trusted server-side authorization, not a request-body boolean.
+- Approval must be derived from the injected trusted server-side authorization verifier, not a request-body boolean.
 - Do not run sensitive or irreversible tools without explicit authorization.
 - Do not expose internal errors or provider secrets to users.
 - Keep unavailable capabilities explicitly unavailable.
