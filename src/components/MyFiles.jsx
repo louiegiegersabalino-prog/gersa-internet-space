@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft, Download, FileText, Folder, FolderOpen, Image as ImageIcon,
-  LoaderCircle, Plus, RefreshCw, Trash2, Upload, Video
+  ArrowLeft, Download, Eye, FileText, Folder, FolderOpen, Image as ImageIcon,
+  LoaderCircle, RefreshCw, Search, Trash2, Upload, Video, X
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { listAllStorageItems } from "../lib/storage-list-all.js";
@@ -45,12 +45,59 @@ export default function MyFiles({ userId }) {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [downloading, setDownloading] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState("newest");
+  const [preview, setPreview] = useState(null);
+  const previewUrlRef = useRef(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const fileInputRef = useRef(null);
 
   const category = CATEGORIES.find(item => item.id === categoryId) || CATEGORIES[0];
   const isFolderRoot = categoryId === "Folders" && !currentFolder;
+  const visibleItems = items
+    .filter(item => item.name.replace(/^\d+-/, "").toLowerCase().includes(searchQuery.trim().toLowerCase()))
+    .sort((a, b) => {
+      if (isFolderRoot || sortBy === "name") return a.name.localeCompare(b.name);
+      if (sortBy === "largest") return (b.metadata?.size || 0) - (a.metadata?.size || 0);
+      return new Date(b.updated_at || 0) - new Date(a.updated_at || 0);
+    });
+
+  useEffect(() => () => {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+  }, []);
+
+  function closePreview() {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    previewUrlRef.current = null;
+    setPreview(null);
+  }
+
+  async function previewFile(item) {
+    const mimeType = item.metadata?.mimetype || item.metadata?.contentType || "";
+    const isPreviewable = mimeType.startsWith("image/") || mimeType.startsWith("video/") || mimeType === "application/pdf";
+    if (!isPreviewable) {
+      setNotice("Walang built-in preview para sa file na ito. Gamitin ang Download para buksan ito sa iyong device.");
+      return;
+    }
+
+    const path = [userId, categoryId, currentFolder, item.name].filter(Boolean).join("/");
+    setError("");
+    setNotice("");
+    setDownloading(item.name);
+    try {
+      const { data, error: downloadError } = await supabase.storage.from(BUCKET).download(path);
+      if (downloadError || !data) throw new Error(downloadError?.message || "Hindi mabuksan ang file preview.");
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+      const url = URL.createObjectURL(data);
+      previewUrlRef.current = url;
+      setPreview({ item, url, mimeType });
+    } catch (previewError) {
+      setError(previewError.message || "Hindi mabuksan ang file preview.");
+    } finally {
+      setDownloading("");
+    }
+  }
 
   const loadItems = useCallback(async () => {
     if (!supabase || !userId) {
@@ -278,21 +325,37 @@ export default function MyFiles({ userId }) {
       {error && <div className="my-files-alert error" role="alert">{error}</div>}
       {notice && <div className="my-files-alert success" role="status">{notice}</div>}
 
+      <div className="my-files-library-tools">
+        <label className="my-files-search">
+          <Search size={16}/>
+          <input value={searchQuery} onChange={event => setSearchQuery(event.target.value)} placeholder="Search files and folders..." aria-label="Search files and folders"/>
+          {searchQuery && <button type="button" onClick={() => setSearchQuery("")} aria-label="Clear search"><X size={14}/></button>}
+        </label>
+        <label className="my-files-sort-label">Sort by
+          <select value={sortBy} onChange={event => setSortBy(event.target.value)} aria-label="Sort files">
+            <option value="newest">Newest</option>
+            <option value="name">Name A–Z</option>
+            <option value="largest">Largest</option>
+          </select>
+        </label>
+        <span className="my-files-count">{visibleItems.length} {visibleItems.length === 1 ? "item" : "items"}</span>
+      </div>
+
       <div className="my-files-list">
         {loading ? (
           <div className="my-files-empty"><LoaderCircle className="my-files-spin" size={22}/> Loading your files...</div>
-        ) : items.length === 0 ? (
+        ) : visibleItems.length === 0 ? (
           <div className="my-files-empty">
             {isFolderRoot ? <Folder size={28}/> : <category.icon size={28}/>}
             <b>{isFolderRoot ? "No folders yet" : "No files here yet"}</b>
             <span>
-              {isFolderRoot
+              {searchQuery ? "Walang file o folder na tumugma sa iyong search." : isFolderRoot
                 ? "Enter a folder name above and upload a file to create your first folder."
                 : "Upload a file to start building your personal library."}
             </span>
           </div>
         ) : (
-          items.map(item => (
+          visibleItems.map(item => (
             isFolderRoot ? (
               <button
                 type="button"
@@ -312,6 +375,9 @@ export default function MyFiles({ userId }) {
                   <small>{formatBytes(item.metadata?.size)} · {item.updated_at ? new Date(item.updated_at).toLocaleString() : "Stored in GERSA"}</small>
                 </span>
                 <div className="my-files-row-actions">
+                  <button type="button" onClick={() => previewFile(item)} aria-label={`Preview ${item.name}`} title="Preview file" disabled={downloading === item.name}>
+                    {downloading === item.name ? <LoaderCircle className="my-files-spin" size={15}/> : <Eye size={15}/>}
+                  </button>
                   <button
                     type="button"
                     className="my-files-download"
@@ -330,6 +396,23 @@ export default function MyFiles({ userId }) {
           ))
         )}
       </div>
+
+      {preview && (
+        <div className="my-files-preview-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closePreview(); }}>
+          <section className="my-files-preview" role="dialog" aria-modal="true" aria-labelledby="my-files-preview-title">
+            <header>
+              <div><b id="my-files-preview-title">{preview.item.name.replace(/^\d+-/, "")}</b><small>{preview.mimeType}</small></div>
+              <button type="button" onClick={closePreview} aria-label="Close preview"><X size={19}/></button>
+            </header>
+            <div className="my-files-preview-content">
+              {preview.mimeType.startsWith("image/") ? <img src={preview.url} alt={preview.item.name}/>
+                : preview.mimeType.startsWith("video/") ? <video src={preview.url} controls playsInline/>
+                : <iframe src={preview.url} title={preview.item.name} sandbox="" />}
+            </div>
+            <footer><span>Private preview · GERSA Personal Storage</span><button type="button" onClick={() => downloadFile(preview.item)}><Download size={15}/> Download</button></footer>
+          </section>
+        </div>
+      )}
     </section>
   );
 }
