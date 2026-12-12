@@ -8,7 +8,8 @@ const appSource = readFileSync(
 
 describe("GERSA AI Studio provider selector", () => {
   it("offers automatic, Gemini, and Groq response modes", () => {
-    expect(appSource).toContain('useState("auto")');
+    expect(appSource).toContain('const saved = window.localStorage.getItem("gersa.ai.provider");');
+    expect(appSource).toContain('return ["auto", "gemini", "groq"].includes(saved) ? saved : "auto";');
     expect(appSource).toContain('value="auto"');
     expect(appSource).toContain('value="gemini"');
     expect(appSource).toContain('value="groq"');
