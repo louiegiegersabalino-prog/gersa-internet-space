@@ -39,3 +39,82 @@
   .gersa-home-workbench{margin:clamp(60px,12vh,120px) auto 0}
   .gersa-home-messages{max-height:240px}
 }
+
+
+/* GERSA full-artwork workspace layout.
+   The approved artwork is loaded from public/assets once the original image
+   is committed. Until then, retain a deliberate dark/cyan fallback. */
+.member-app{
+  min-height:100vh;
+  background-color:#020b1b;
+  background-image:
+    linear-gradient(90deg,rgba(1,9,25,.48),rgba(1,12,30,.18) 58%,rgba(1,9,25,.42)),
+    linear-gradient(180deg,rgba(1,8,22,.22),rgba(1,8,22,.48)),
+    url("/assets/gersa-full-dashboard.webp"),
+    radial-gradient(ellipse at 68% 34%,rgba(0,125,255,.34),transparent 42%),
+    linear-gradient(135deg,#020817,#061c3c 55%,#020817);
+  background-size:cover;
+  background-position:center center;
+  background-repeat:no-repeat;
+  background-attachment:fixed;
+}
+.member-app::before,
+.member-app::after{pointer-events:none}
+.member-app::before{
+  background:linear-gradient(90deg,rgba(1,8,22,.22),transparent 48%,rgba(1,8,22,.16));
+  opacity:1;
+}
+.member-sidebar{
+  background:linear-gradient(180deg,rgba(2,15,39,.82),rgba(1,8,25,.9));
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+}
+.member-main{
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  padding-bottom:24px;
+  background:transparent;
+}
+.member-topbar{
+  flex:0 0 auto;
+  background:rgba(1,9,24,.36);
+  backdrop-filter:blur(14px);
+}
+.member-content{
+  flex:1 0 auto;
+  display:flex;
+  flex-direction:column;
+  width:min(1500px,calc(100% - 58px));
+  padding:0 0 18px;
+}
+.gersa-home-hero{
+  flex:1 0 300px;
+  min-height:clamp(300px,48vh,560px);
+  background:transparent;
+}
+.gersa-home-hero:before,
+.gersa-home-hero:after{opacity:.18}
+.gersa-home-workbench{
+  flex:0 0 auto;
+  width:min(1020px,100%);
+  margin:auto auto 0;
+  background:rgba(3,19,44,.62);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+}
+.gersa-home-messages{max-height:min(30vh,320px)}
+.gersa-home-prompt textarea{min-height:54px}
+.gersa-onebrain-footer{margin-top:14px}
+.member-main:has(.gersa-home-workbench) .ai-chat-dock{display:none}
+@media(max-width:760px){
+  .member-app{background-attachment:scroll;background-position:center top}
+  .member-main{min-height:calc(100vh - 0px);padding-bottom:14px}
+  .member-content{width:calc(100% - 24px);padding-bottom:10px}
+  .gersa-home-hero{flex:1 0 250px;min-height:250px;padding:26px 16px}
+  .gersa-home-workbench{margin:20px auto 0;padding:15px 12px}
+  .gersa-home-prompt{align-items:flex-end}
+  .gersa-prompt-tools{gap:5px}
+  .gersa-prompt-tools button{width:36px;height:36px}
+  .gersa-onebrain-footer{line-height:1.5;text-align:center}
+}
