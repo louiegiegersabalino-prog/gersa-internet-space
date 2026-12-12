@@ -24,7 +24,7 @@ The Pages static asset header file sets:
 - `X-Permitted-Cross-Domain-Policies: none`
 - `Permissions-Policy` disables camera and geolocation access by default while leaving microphone permission available for a future user-initiated voice feature.
 
-These headers apply to Cloudflare Pages static responses. They do **not** automatically prove or enforce equivalent headers on Pages Function/API responses; API response headers need separate implementation and testing.
+The same baseline headers are also applied to Cloudflare Pages Function responses through `functions/_middleware.js`. API paths additionally receive `Cache-Control: no-store` to avoid shared caching of authentication-dependent or private responses. Vitest tests cover the middleware behavior. These code-level tests do not replace verification against a deployed preview.
 
 A strict Content Security Policy is intentionally deferred until all legitimate script, style, image, font, auth, and connection origins are inventoried and tested. An incorrect CSP can break sign-in, AI features, or user content; do not add broad unsafe exceptions as a shortcut.
 
