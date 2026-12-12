@@ -14,7 +14,7 @@ export const EVIDENCE_RELATIONS = Object.freeze([
 
 function requireText(value, field) {
   if (typeof value !== "string" || !value.trim()) {
-    throw new TypeError(`\u001b[0m${field} must be a non-empty string`);
+    throw new TypeError(`${field} must be a non-empty string`);
   }
   return value.trim();
 }
