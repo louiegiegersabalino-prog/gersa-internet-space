@@ -52,10 +52,10 @@ begin
     end if;
     if exists (
       select 1
-        from jsonb_array_elements(p_payload->'dialogue') as item
-       where jsonb_typeof(item) <> 'object'
-          or jsonb_typeof(item->'speaker') <> 'string'
-          or jsonb_typeof(item->'line') <> 'string'
+        from jsonb_array_elements(p_payload->'dialogue') as entries(value)
+       where jsonb_typeof(entries.value) <> 'object'
+          or jsonb_typeof(entries.value->'speaker') <> 'string'
+          or jsonb_typeof(entries.value->'line') <> 'string'
     ) then
       raise exception 'Each dialogue item must contain string speaker and line fields.' using errcode = '22023';
     end if;
