@@ -1,0 +1,59 @@
+import { readFile } from "node:fs/promises";
+import { describe, expect, it } from "vitest";
+
+const migration = await readFile(
+  new URL("../supabase/migrations/20261212000000_drama_scene_version_history.sql", import.meta.url),
+  "utf8"
+);
+const editor = await readFile(
+  new URL("../src/components/DramaProjectEditor.jsx", import.meta.url),
+  "utf8"
+);
+const workspace = await readFile(
+  new URL("../src/components/DramaCreator.jsx", import.meta.url),
+  "utf8"
+);
+
+describe("GERSA Drama scene version history contract", () => {
+  it("uses an authenticated invoker function and locks the owner-scoped scene row", () => {
+    expect(migration).toMatch(/security invoker/i);
+    expect(migration).toContain("auth.uid()");
+    expect(migration).toMatch(/for update/i);
+    expect(migration).toContain("p_project_id");
+  });
+
+  it("rejects stale edits with optimistic version checking", () => {
+    expect(migration).toContain("v_scene.version <> p_expected_version");
+    expect(migration).toContain("using errcode = '40001'");
+    expect(editor).toContain("p_expected_version: editing.expectedVersion");
+  });
+
+  it("records the previous snapshot before applying the new scene values", () => {
+    const snapshotIndex = migration.indexOf("insert into public.drama_scene_versions");
+    const updateIndex = migration.indexOf("update public.drama_scenes");
+    expect(snapshotIndex).toBeGreaterThan(-1);
+    expect(updateIndex).toBeGreaterThan(snapshotIndex);
+    expect(migration).toContain("version = version + 1");
+    expect(migration).toContain("script_snapshot");
+  });
+
+  it("limits the RPC to authenticated members and validates incoming fields", () => {
+    expect(migration).toContain("revoke all on function public.save_drama_scene_revision");
+    expect(migration).toContain("to authenticated");
+    expect(migration).toContain("unsupported fields");
+    expect(migration).toContain("Dialogue must be a JSON array");
+    expect(migration).toContain("positive whole number or null");
+  });
+
+  it("loads and displays prior scene revisions in the project workspace", () => {
+    expect(workspace).toContain('.from("drama_scene_versions")');
+    expect(workspace).toContain(".in(\"scene_id\", sceneIds)");
+    expect(editor).toContain("renderSceneHistory(record)");
+    expect(editor).toContain("Version history");
+  });
+
+  it("keeps scene editing usable when the additive RPC migration has not been applied", () => {
+    expect(editor).toContain("isMissingRevisionRpc");
+    expect(editor).toContain("Na-save ang scene, pero hindi pa active ang version history");
+  });
+});
