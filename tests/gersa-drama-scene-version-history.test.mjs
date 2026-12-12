@@ -55,7 +55,8 @@ describe("GERSA Drama scene version history contract", () => {
   });
 
   it("scopes revision reads to the authenticated owner", () => {
-    expect(migration).toMatch(/on public\\.drama_scene_versions for select to authenticated\\s+using \\(auth\\.uid\\(\\) = user_id\\)/i);
+    expect(migration).toContain('on public.drama_scene_versions for select to authenticated');
+    expect(migration).toContain('using (auth.uid() = user_id);');
   });
 
   it("limits the RPC to authenticated members and validates incoming fields", () => {
