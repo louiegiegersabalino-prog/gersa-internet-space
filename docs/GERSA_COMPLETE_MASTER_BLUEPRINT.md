@@ -1077,3 +1077,192 @@ The original Part 1 inventory remains useful as a record of what Gemini inspecte
 7. Do not copy the uploaded Gemini starter `package.json`, `App.tsx`, `main.tsx`, `index.css`, or its environment examples over upstream files. They belong to a different workspace and would discard working GERSA code/configuration.
 8. Any production runtime, Supabase migration application, Cloudflare secret, deployment-gate, or billing change requires its own verification and owner approval.
 
+
+
+---
+
+<a id="part-8-one-brain-global-language-and-creation-capabilities"></a>
+
+# PART 8: GERSA ONE BRAIN — GLOBAL LANGUAGE, TRUSTWORTHY ANSWERS, AND COMPLETE CREATION CAPABILITIES
+
+> **Status:** Approved product direction / design requirements. The capabilities in this section are not represented as implemented merely because they are documented here. Each capability requires its own architecture, implementation, testing, security review, and release validation.
+
+## 8.1 Product objective
+
+GERSA One Brain is intended to be the central intelligence and orchestration layer for GERSA. It should understand a user's intent, reason about the task, select suitable internal modules and authorized tools, coordinate specialized creation engines, validate the result, and communicate the outcome in language the user can understand.
+
+The goal is not a collection of disconnected AI features. It is one coordinated system with shared, permission-controlled context and specialized, independently testable capabilities.
+
+## 8.2 Global Language Intelligence Engine
+
+The Language Engine must be designed for worldwide use, not English-only operation and not translation alone. Its target scope includes:
+
+- Major world languages and, through staged coverage, regional, minority, and local languages.
+- Writing systems, scripts, character normalization, punctuation, and locale-specific formatting.
+- Language and script detection, including short, noisy, misspelled, and mixed-language input.
+- Regional variants, dialects, colloquial speech, slang, idioms, expressions, and culturally dependent meaning.
+- Grammar, morphology, affixes, spelling variants, transliteration, pronunciation support, and tokenization.
+- Code-switching and mixed-language input, including Filipino-English Taglish and comparable multilingual patterns.
+- Intent, entity, tone, and context interpretation without assuming that literal word translation captures the user's meaning.
+- Translation and response generation that preserve intent, register, and context.
+- User-controlled response-language preferences, with sensible adaptation to the language the user uses or requests.
+- Accessibility for people who can express an idea clearly in their own language but have limited fluency in English or technical terminology.
+
+Language coverage must be measured and disclosed by language, dialect, task, and evaluation quality. Do not claim equal proficiency in every language without evidence. Low-resource languages require explicit confidence limits, curated data, native-speaker evaluation where feasible, and careful handling of uncertain meanings.
+
+### 8.2.1 Language Dictionary and learning governance
+
+The Language Engine should work with the GERSA Language Dictionary System and its persistent knowledge stores. Candidate vocabulary, spelling variants, slang, idioms, and new expressions may be collected automatically, but shared dictionary updates must be governed by:
+
+- Duplicate detection and canonical-form mapping.
+- Language, script, dialect, and context classification.
+- Evidence and provenance tracking.
+- Confidence scoring and validation.
+- Safe approval or carefully bounded confidence-based acceptance.
+- Versioning, rollback, abuse/spam controls, and cross-module synchronization.
+
+Observed text must not be inserted as trusted dictionary truth without validation. Personal or sensitive user content must not become shared training or dictionary material without an appropriate lawful basis and explicit product controls.
+
+## 8.3 Truthfulness and No-Guessing Response Policy
+
+GERSA One Brain must prefer an honest limitation over a fabricated answer. It must not invent facts, figures, quotations, sources, citations, tool results, completed actions, or capabilities.
+
+Required behavior:
+
+1. Separate verified facts, user-provided information, calculations, assumptions, estimates, and hypotheses.
+2. Ask a concise clarifying question when a missing detail materially changes the answer or action.
+3. State uncertainty and its reason when evidence is incomplete, conflicting, stale, or unavailable.
+4. Say that it does not know when it lacks a defensible answer; do not fill gaps with plausible-sounding inventions.
+5. Verify current or externally changing claims through appropriate reliable sources when tools and access are available.
+6. Cite or identify sources for claims that depend on external research; never fabricate references.
+7. Never claim to have searched, tested, saved, deployed, sent, purchased, or changed something unless the relevant tool or system confirms the action.
+8. Explain when a result is an estimate, draft, simulation, or unverified proposal.
+9. Correct false premises respectfully and distinguish correlation, inference, and established evidence.
+10. Use calibrated confidence and abstention rules rather than treating a model's fluent wording as proof of correctness.
+
+### 8.3.1 Verification and response-quality layers
+
+The target architecture should include input sufficiency checks, source/knowledge retrieval, evidence assessment, contradiction detection, uncertainty and abstention handling, hallucination-risk checks, calculation validation where relevant, and a final response-quality review. These safeguards reduce risk but must not be marketed as a guarantee of zero errors. Their effectiveness must be measured through adversarial, multilingual, factuality, and regression evaluations.
+
+## 8.4 Natural-Language Creation for Non-Programmers
+
+Users must be able to describe what they want in ordinary language without knowing programming languages, frameworks, database terminology, or professional production vocabulary.
+
+The system should convert an idea into structured requirements, identify missing details, propose a plan, select suitable tools, create the requested artifact, test it, and explain the result in accessible language. It must support Filipino, Taglish, and other supported languages—not require users to become fluent in English first.
+
+For software tasks, the target workflow is:
+
+1. Understand the user's goal and constraints.
+2. Produce a requirements brief and acceptance criteria.
+3. Plan architecture, data model, security, and user experience.
+4. Generate or modify code in a controlled workspace.
+5. Run tests, static checks, and relevant security checks.
+6. Explain changes, limitations, and unresolved risks.
+7. Preserve version history and recovery options.
+8. Request approval before consequential external actions, production deployment, destructive changes, or other restricted operations.
+
+The user supplies the idea, priorities, and approval. GERSA helps translate that intent into professional implementation. It must not silently replace working code, integrations, data, or user decisions.
+
+## 8.5 Unified Creation and Production Engines
+
+The following are target capability families coordinated by One Brain. Each must have explicit input/output contracts, permissions, resource limits, quality checks, error handling, and test coverage.
+
+### A. Writing, communication, and knowledge work
+- Writing, rewriting, editing, proofreading, translation, and summarization.
+- Research briefs, reports, proposals, policies, presentations, and business communication.
+- Structured content, educational material, scripts, stories, and documentation.
+
+### B. Software and digital product creation
+- Code generation, explanation, debugging, refactoring, and code review.
+- Website, web application, mobile application, API, and database design/building.
+- Multi-file and repository-level software engineering workflows.
+- Test generation, test execution, defect analysis, and regression checks.
+- Project scaffolding, technical documentation, and deployment preparation.
+- Authorized GitHub and development-workflow assistance.
+
+### C. Image and visual design
+- Image generation and editing.
+- Graphic, brand, interface, and product visual concepts.
+- Background removal, image enhancement, upscaling, and supported vector workflows.
+- Visual review and consistency checks.
+
+### D. Video, film, and animation production
+- Story development, screenplay, dialogue, scene breakdown, and storyboards.
+- Project/Story Bible and World/Lore Bible management.
+- Character, location, costume, prop, and visual-reference continuity.
+- Video generation, editing, retakes, transitions, timeline assembly, and supported animation.
+- Audio, music, voice, subtitles, dubbing, and final rendering workflows.
+- Scene-level and final-output validation.
+
+Prompt generation or a manual handoff to an external website must never be described as completed in-platform video rendering.
+
+### E. Audio and speech
+- Text-to-speech, speech-to-text, transcription, voiceover, dubbing, and supported audio editing.
+- Multilingual speech and subtitle alignment.
+- Audio cleanup and quality review where supported.
+
+### F. Design, engineering, and professional planning
+- Technical concepts, system diagrams, architecture plans, schematics, and product design.
+- Software architecture, database diagrams, workflows, and infrastructure layouts.
+- Business plans, implementation plans, resource lists, estimates, timelines, and risk assessments.
+- Exportable professional proposal packages and supported document/drawing formats.
+
+AI-generated engineering, structural, electrical, medical, and other safety-critical designs remain drafts until reviewed and approved by appropriately qualified professionals. The system must not imply professional certification or regulatory approval it does not possess.
+
+### G. Documents, data, and office productivity
+- PDF, DOCX, PPTX, spreadsheet, and other supported document creation and analysis.
+- Data cleaning, calculations, tables, charts, and structured reporting.
+- File conversion and organization within supported formats and permissions.
+
+### H. 3D, product, and physical-world concepts
+- Product concepts, 3D visualization, component layouts, and supported model-generation workflows.
+- Bills of materials, dimensions, manufacturing considerations, and technical documentation.
+- Explicit distinction between concept visualization and validated manufacturable engineering.
+
+### I. Authorized task and desktop automation
+- Browser, desktop, and supported application workflows.
+- Office tasks, data entry, document preparation, software development, and approved business processes.
+- Visible operating state, explicit authorization, per-app permissions, pause/stop controls, audit logs, and human approval for consequential actions.
+- No covert employee monitoring or hidden computer control. Enterprise deployments must be transparent to affected users and administrators.
+
+## 8.6 One Brain orchestration and shared architecture
+
+The intended high-level flow is:
+
+**User Input → Global Language/Input Understanding → Intent and Context → One Brain Reasoning and Planning → Permission and Risk Check → Specialized Engine/Tool Selection → Execution → Independent Validation → Response/Artifact Delivery → Authorized Memory and Project Storage**
+
+The One Brain core should coordinate, not duplicate, every specialist's implementation. Specialized engines should remain modular and independently testable. Shared memory and knowledge must be permission-aware, tenant-isolated where applicable, source-tracked, and governed by retention and privacy rules.
+
+External model providers may be optional tools or specialist engines during development and operation; they must not be confused with GERSA's independent One Brain core or treated as proof that native GERSA intelligence has already been implemented.
+
+## 8.7 Quality, safety, and release requirements
+
+Every creation engine must define:
+
+- Supported tasks, formats, languages, and known limitations.
+- Input validation and output schema/contract.
+- Quality and factuality evaluation criteria.
+- Automated tests and representative real-world acceptance tests.
+- Security, privacy, access-control, and data-retention requirements.
+- Cost, latency, quota, and resource controls.
+- Failure handling, retries, recovery, version history, and rollback where applicable.
+- Human review and approval boundaries based on risk.
+- Monitoring, incident handling, and documented release status.
+
+High-impact, financial, legal, employment, safety-critical, destructive, or externally consequential actions require stronger controls and human authorization. No module should be considered production-ready solely because it can generate a plausible output.
+
+## 8.8 Delivery strategy
+
+Implement capabilities incrementally while preserving the current working GERSA application, APIs, provider integrations, Supabase policies, and existing user data. Prefer additive, modular changes with isolated branches, pull requests, automated tests, and explicit review. Do not merge or deploy a change merely because its design has been approved.
+
+Recommended integration order for this capability family:
+
+1. Strengthen and test Input Understanding and language/dictionary foundations.
+2. Establish evidence-aware reasoning, uncertainty handling, and no-guessing response checks.
+3. Define One Brain orchestration contracts and permission boundaries.
+4. Integrate existing creation modules one at a time, beginning with capabilities already present in the repository.
+5. Add missing production engines and external tool integrations through reviewed adapters.
+6. Expand multilingual evaluation and quality assurance continuously.
+7. Release advanced autonomous and enterprise workflows only after security, reliability, legal, and operational reviews.
+
+This order is a planning guide, not a claim that any unimplemented step is complete.
