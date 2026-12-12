@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft, Download, FileText, Folder, FolderOpen, Image as ImageIcon,
-  LoaderCircle, Plus, RefreshCw, Trash2, Upload, Video
+  ArrowLeft, Download, Eye, FileText, Folder, FolderOpen, Image as ImageIcon,
+  LoaderCircle, RefreshCw, Search, Trash2, Upload, Video, X
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { listAllStorageItems } from "../lib/storage-list-all.js";
@@ -45,12 +45,59 @@ export default function MyFiles({ userId }) {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [downloading, setDownloading] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState("newest");
+  const [preview, setPreview] = useState(null);
+  const previewUrlRef = useRef(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const fileInputRef = useRef(null);
 
   const category = CATEGORIES.find(item => item.id === categoryId) || CATEGORIES[0];
   const isFolderRoot = categoryId === "Folders" && !currentFolder;
+  const visibleItems = items
+    .filter(item => item.name.replace(/^\\d+-/, "").toLowerCase().includes(searchQuery.trim().toLowerCase()))
+    .sort((a, b) => {
+      if (isFolderRoot || sortBy === "name") return a.name.localeCompare(b.name);
+      if (sortBy === "largest") return (b.metadata?.size || 0) - (a.metadata?.size || 0);
+      return new Date(b.updated_at || 0) - new Date(a.updated_at || 0);
+    });
+
+  useEffect(() => () => {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+  }, []);
+
+  function closePreview() {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    previewUrlRef.current = null;
+    setPreview(null);
+  }
+
+  async function previewFile(item) {
+    const mimeType = item.metadata?.mimetype || item.metadata?.contentType || "";
+    const isPreviewable = mimeType.startsWith("image/") || mimeType.startsWith("video/") || mimeType === "application/pdf";
+    if (!isPreviewable) {
+      setNotice("Walang built-in preview para sa file na ito. Gamitin ang Download para buksan ito sa iyong device.");
+      return;
+    }
+
+    const path = [userId, categoryId, currentFolder, item.name].filter(Boolean).join("/");
+    setError("");
+    setNotice("");
+    setDownloading(item.name);
+    try {
+      const { data, error: downloadError } = await supabase.storage.from(BUCKET).download(path);
+      if (downloadError || !data) throw new Error(downloadError?.message || "Hindi mabuksan ang file preview.");
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+      const url = URL.createObjectURL(data);
+      previewUrlRef.current = url;
+      setPreview({ item, url, mimeType });
+    } catch (previewError) {
+      setError(previewError.message || "Hindi mabuksan ang file preview.");
+    } finally {
+      setDownloading("");
+    }
+  }
 
   const loadItems = useCallback(async () => {
     if (!supabase || !userId) {
@@ -281,7 +328,7 @@ export default function MyFiles({ userId }) {
       <div className="my-files-list">
         {loading ? (
           <div className="my-files-empty"><LoaderCircle className="my-files-spin" size={22}/> Loading your files...</div>
-        ) : items.length === 0 ? (
+        ) : visibleItems.length === 0 ? (
           <div className="my-files-empty">
             {isFolderRoot ? <Folder size={28}/> : <category.icon size={28}/>}
             <b>{isFolderRoot ? "No folders yet" : "No files here yet"}</b>
@@ -292,7 +339,7 @@ export default function MyFiles({ userId }) {
             </span>
           </div>
         ) : (
-          items.map(item => (
+          visibleItems.map(item => (
             isFolderRoot ? (
               <button
                 type="button"
