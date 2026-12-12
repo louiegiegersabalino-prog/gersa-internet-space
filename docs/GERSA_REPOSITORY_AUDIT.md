@@ -1,8 +1,8 @@
 # GERSA Upstream Repository Audit
 
-**Date:** 2026-12-11  
+**Date:** 2026-12-12  
 **Repository:** `louiegiegersabalino-prog/gersa-internet-space`  
-**Inspected ref:** `main` at `77f3b6616fe7feb81d9e8b3e1b99b61a93baa70`
+**Inspected ref:** `main` after merges of PR #66 and PR #68 (current One Brain foundation work is isolated in PR #69).
 
 This audit is based on read-only inspection of the actual upstream Git tree and selected application, API, schema, test, and workflow files. It verifies that code is present; it does not claim every feature has passed live production acceptance testing.
 
@@ -18,7 +18,7 @@ The uploaded Gemini files came from a separate starter workspace (`react-example
 | Supabase Auth | Implemented in code | `src/lib/supabase.js`, auth flows in `src/App.jsx` |
 | Cloudflare Pages Functions | Implemented in code | `functions/api/chat.js`, `image.js`, `drama/generate.js` |
 | External AI providers | Implemented in code | Gemini, OpenAI, Anthropic/Claude, Groq adapters |
-| GERSA One Brain | Planned; not primary runtime | No complete native orchestration/inference stack found |
+| GERSA One Brain | Foundation in development; not primary runtime | PR #69 adds provider-neutral contracts/router/planner/orchestrator on a draft branch; not connected to live chat or UI |
 | Conversation history | Partial implementation | `ai_conversations`, `ai_messages`, RLS, sidebar; bounded list, no cursor pagination/idempotency |
 | Personal Storage | Partial implementation | Private bucket, four UI categories, upload/download/delete; no trash/recovery or full quota model |
 | Drama Creator | Partial implementation | Project/episode/character/scene generation and persistence |
@@ -31,7 +31,7 @@ The uploaded Gemini files came from a separate starter workspace (`react-example
 | Pages deployment | Present but gated | Preview/production jobs require exact enable variables set to `true` |
 | Professional video rendering, distributed compute, hardware, AIPRO OS, ads | Future design/research | No production implementation found |
 
-## Actual repository stack
+## Latest development reconciliation (2026-12-12)\n\n- PR #66 (Intelligence Engine foundation) is merged. Its research, review, knowledge, and append-only storage modules are present in the repository; its proposed Supabase migration was not applied by the PR.\n- PR #68 (shared AI Assistant / AI Studio conversation UI) is merged. Its code and branch preview were deployed by the Pages integration; production deployment status must be checked separately before claiming live behavior.\n- PR #69 (GERSA One Brain Core foundation) is a draft development PR. It introduces the first provider-neutral orchestration foundation and updates the canonical blueprint. It is not merged or wired into the production chat endpoint.\n- Existing external provider adapters, Input Understanding V3, chat/image endpoints, and video prompt handoff remain separate systems awaiting tested One Brain adapters.\n\n## Actual repository stack
 
 - React 18.3.1 and Vite 6.4.4
 - Supabase JS client

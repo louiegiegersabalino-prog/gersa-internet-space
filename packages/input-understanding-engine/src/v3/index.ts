@@ -141,3 +141,6 @@ export type {
   ReproducibilityMetadata,
   EngineMetadata
 } from "./types/metadata.js";
+
+export { IntentAnalyzer, createIntentAnalyzer } from "./analyzers/intent/IntentAnalyzer.js";
+export { LanguageAnalyzer, createLanguageAnalyzer } from "./analyzers/language/LanguageAnalyzer.js";
