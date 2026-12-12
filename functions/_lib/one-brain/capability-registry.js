@@ -41,8 +41,6 @@ export function createCapabilityRegistry(initial = []) {
     return registry;
   }
 
-  for (const item of initial) register(item.id, item);
-
   const registry = Object.freeze({
     register,
     get(id) {
@@ -59,6 +57,7 @@ export function createCapabilityRegistry(initial = []) {
     }
   });
 
+  for (const item of initial) register(item.id, item);
   return registry;
 }
 
