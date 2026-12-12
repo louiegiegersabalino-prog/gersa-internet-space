@@ -7,3 +7,4 @@ export {
   summarizeClaimEvidence
 } from "./contracts.js";
 \nexport { ResearchSearchError, searchWeb } from "./research/search.js";\n
+export { analyzeSource, analyzeSourceSet } from "./sources/analyzer.js";
