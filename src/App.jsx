@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight, ShieldCheck, Cloud, Cpu, Layers3, Menu, X, LogIn,
   UserPlus, LogOut, LayoutDashboard, Sparkles, FolderOpen, Settings,
-  Bell, Send, Paperclip, ImagePlus, Minimize2, Maximize2, Video
+  Bell, Send, Paperclip, ImagePlus, Minimize2, Maximize2, Video, Sun, Moon, ChevronDown
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { saveGeneratedImage } from "./lib/generated-image-storage";
@@ -24,6 +24,8 @@ export default function App() {
   const [displayName, setDisplayName] = useState("");
   const [activeSection, setActiveSection] = useState("overview");
   const [transparentChat, setTransparentChat] = useState(true);
+  const [lightTheme, setLightTheme] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [chatMinimized, setChatMinimized] = useState(false);
   const [chatInput, setChatInput] = useState("");
   const [selectedAiProvider, setSelectedAiProvider] = useState("auto");
@@ -482,7 +484,8 @@ export default function App() {
       "Member";
 
     return (
-      <div className="member-app">
+      <div className={`member-app ${lightTheme ? "light-theme" : ""}`}>
+        
         <aside className={`member-sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
           <a className="brand member-brand" href="#member-home">
             <span className="brand-mark"><Layers3 size={22}/></span>
@@ -541,10 +544,20 @@ export default function App() {
             </div>
 
             <div className="topbar-actions">
-              <button className="icon-button" aria-label="Notifications coming soon" title="Notifications are not available yet" disabled>
-                <Bell size={18}/>
+              <button className="icon-button theme-toggle" onClick={() => setLightTheme(value => !value)} aria-label={lightTheme ? "Switch to dark appearance" : "Switch to light appearance"} title="Toggle workspace brightness" aria-pressed={lightTheme}>
+                {lightTheme ? <Moon size={18}/> : <Sun size={18}/>}
               </button>
-              <div className="topbar-avatar">{display.slice(0, 1).toUpperCase()}</div>
+              <button className="icon-button notification-button" aria-label="Notifications are not available yet" title="Notifications are not available yet" disabled><Bell size={18}/></button>
+              <div className="profile-menu-wrap">
+                <button className="profile-menu-trigger" onClick={() => setProfileMenuOpen(value => !value)} aria-expanded={profileMenuOpen} aria-haspopup="menu">
+                  <span className="topbar-avatar">{display.slice(0, 1).toUpperCase()}</span><span className="profile-menu-name">{display}</span><ChevronDown size={15}/>
+                </button>
+                {profileMenuOpen && <div className="profile-menu" role="menu">
+                  <div className="profile-menu-email">{session.user.email}</div>
+                  <button role="menuitem" onClick={() => { setActiveSection("settings"); setProfileMenuOpen(false); }}>Settings</button>
+                  <button role="menuitem" onClick={() => { setProfileMenuOpen(false); signOut(); }}>Sign out</button>
+                </div>}
+              </div>
             </div>
           </header>
 
