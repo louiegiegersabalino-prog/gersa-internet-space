@@ -12,7 +12,18 @@ create table if not exists public.knowledge_record_versions (
   status text not null check (
     status in ('verified', 'partially_verified', 'unverified', 'contradicted', 'outdated')
   ),
-  record jsonb not null check (jsonb_typeof(record) = 'object'),
+  record jsonb not null check (
+    jsonb_typeof(record) = 'object'
+    and record ->> 'status' = status
+    and (
+      status <> 'verified'
+      or (
+        record ->> 'reviewed' = 'true'
+        and record @? '$.sources[*] ? (@.reviewed == true && @.relation == "supports")'
+        and not (record @? '$.sources[*] ? (@.reviewed == true && @.relation == "contradicts")')
+      )
+    )
+  ),
   created_at timestamptz not null default now(),
   constraint knowledge_record_versions_unique
     unique (owner_id, collection_id, claim_id, version)
