@@ -168,9 +168,9 @@ export default function DramaProjectEditor({ project, details, onSaved }) {
       await onSaved?.(editing.type === "project" ? updatedRecord : null);
     } catch (saveError) {
       if (editing.type === "scene" && isStaleSceneRevision(saveError)) {
-        setEditing(null);
-        setValues({});
-        setError("Hindi na-save ang changes dahil may mas bagong version na ang scene. Bumalik sa project list at buksan muli ang project para makuha ang latest version bago mag-edit.");
+        // Keep the unsaved form values visible so a version conflict never silently
+        // discards the member's draft. Saving remains blocked by the stale version.
+        setError("Hindi na-save dahil may mas bagong version na ang scene. Nananatili sa form ang iyong unsaved draft—kopyahin muna ang mga pagbabago bago isara ang editor at buksan muli ang project para makuha ang latest version.");
       } else {
         setError(saveError.message || "Hindi na-save ang changes. Subukan muli.");
       }
