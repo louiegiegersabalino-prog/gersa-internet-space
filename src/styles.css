@@ -362,3 +362,52 @@
 .drama-delete-project:hover:not(:disabled){border-color:rgba(255,120,135,.65);background:rgba(150,40,60,.25)}
 .drama-delete-project:disabled{opacity:.5;cursor:wait}
 @media(max-width:420px){.saved-project-actions{flex-direction:column}.saved-project-actions .drama-open-project,.drama-delete-project{width:100%}}
+
+
+/* Drama scene revision history */
+.drama-scene-history {
+  margin-top: 14px;
+  border-top: 1px solid var(--border, rgba(148, 163, 184, 0.22));
+  padding-top: 10px;
+}
+
+.drama-scene-history > summary {
+  color: var(--text-secondary, #94a3b8);
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 650;
+  padding: 4px 0;
+}
+
+.drama-scene-history-item {
+  background: var(--surface-muted, rgba(148, 163, 184, 0.07));
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.18));
+  border-radius: 12px;
+  margin-top: 10px;
+  padding: 12px;
+}
+
+.drama-scene-history-heading {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  justify-content: space-between;
+}
+
+.drama-scene-history-heading span {
+  color: var(--text-secondary, #94a3b8);
+  font-size: 0.78rem;
+}
+
+.drama-scene-history-item > p {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 640px) {
+  .drama-scene-history-item {
+    padding: 10px;
+  }
+}
