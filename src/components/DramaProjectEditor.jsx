@@ -48,6 +48,11 @@ function isMissingRevisionRpc(error) {
     || /save_drama_scene_revision.*(not found|does not exist)|could not find the function/i.test(error?.message || "");
 }
 
+function isStaleSceneRevision(error) {
+  return error?.code === "40001"
+    || /changed since it was opened|reload it before saving/i.test(error?.message || "");
+}
+
 function formatVersionDate(value) {
   if (!value) return "Date unavailable";
   const date = new Date(value);
@@ -162,7 +167,18 @@ export default function DramaProjectEditor({ project, details, onSaved }) {
         : "Matagumpay na na-save ang changes.");
       await onSaved?.(editing.type === "project" ? updatedRecord : null);
     } catch (saveError) {
-      setError(saveError.message || "Hindi na-save ang changes. Subukan muli.");
+      if (editing.type === "scene" && isStaleSceneRevision(saveError)) {
+        setEditing(null);
+        setValues({});
+        setError("May bagong version na na-save para sa scene na ito. Ni-refresh ang project details; buksan muli ang scene bago mag-edit para hindi matabunan ang ibang changes.");
+        try {
+          await onSaved?.(null);
+        } catch {
+          // Keep the original version-conflict message visible if the refresh also fails.
+        }
+      } else {
+        setError(saveError.message || "Hindi na-save ang changes. Subukan muli.");
+      }
     } finally {
       setBusy(false);
     }
