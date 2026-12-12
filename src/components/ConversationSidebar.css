@@ -224,3 +224,10 @@
 .ai-chat-dock:not(.chat-is-minimized) .chat-body{
   overflow:hidden;
 }
+
+
+/* Override the more specific global expanded-chat rule in styles.css.
+   The message thread owns scrolling; the workspace frame itself stays fixed. */
+.ai-chat-dock:not(.chat-is-minimized) .chat-workspace > .chat-body{
+  overflow:hidden;
+}
