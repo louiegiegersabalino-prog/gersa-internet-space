@@ -319,7 +319,7 @@ The One Brain capability registry is designed to grow through specialized, indep
 - **Spatial and 3D:** diagrams, 3D modeling assistance, CAD concepts, product design, and simulation support.
 - **Security and responsible operation:** identity and permission checks, safe tool execution, approval gates, privacy controls, and auditability.
 
-A listed capability is a **design target**, not proof of implementation. Each capability must have a registered adapter, explicit availability status, input/output validation, permissions, cost controls, automated tests, and end-to-end validation before it is advertised as working.
+The One Brain Core maintains a modular capability registry. Each capability is marked unavailable until a real, tested handler is registered; catalog presence alone never means the feature is operational.\n\nA listed capability is a **design target**, not proof of implementation. Each capability must have a registered adapter, explicit availability status, input/output validation, permissions, cost controls, automated tests, and end-to-end validation before it is advertised as working.
 
 ### 4.9 Implementation Status — 2026-12-12
 
