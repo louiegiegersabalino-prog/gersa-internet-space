@@ -21,11 +21,7 @@ function hasAny(text, patterns) {
   return patterns.some((pattern) => pattern.test(text));
 }
 
-/**
- * Refines broad V3 intent only when the original request contains an explicit,
- * bounded capability phrase. This remains conservative: unsupported media
- * capabilities are routed to their own unavailable registry slots.
- */
+/** Refines broad V3 intent only when the request contains explicit phrases. */
 export function resolveOneBrainCapability(understanding) {
   const intent = understanding?.primary_intent;
   const text = typeof understanding?.original_input === "string"
@@ -34,9 +30,8 @@ export function resolveOneBrainCapability(understanding) {
 
   if (["creation", "modification", "technical", "troubleshooting"].includes(intent)) {
     if (hasAny(text, [
-      /\b(generate|create|make|edit)\s+(an?\s+)?(image|picture|photo|illustration|poster|logo)\b/,
-      /\b(gumawa|igawa)\s+(ka\s+)?(ng\s+)?(larawan|imahe|poster|logo)\b/,
-      /\b(gumawa|iguhit)\s+(ka\s+)?(ng\s+)?(drawing|drawing\s+art)\b/
+      /\b(generate|create|make|edit|draw|design)\s+(an?\s+)?(image|picture|photo|illustration|poster|logo)\b/,
+      /\b(gumawa|igawa)\s+(ka\s+)?(ng\s+)?(larawan|imahe|poster|logo)\b/
     ])) return "image_generation";
 
     if (hasAny(text, [
@@ -45,8 +40,9 @@ export function resolveOneBrainCapability(understanding) {
     ])) return "video_generation";
 
     if (hasAny(text, [
-      /\b(write|generate|create|debug|review)\s+(some\s+|the\s+)?(code|program|script)\b/,
-      /\b(gumawa|sumulat|ayusin)\s+(ka\s+)?(ng\s+)?(code|programa|website|app)\b/
+      /\b(write|generate|create|debug|review|build)\s+(some\s+|the\s+|a\s+)?(code|program|script|website|app)\b/,
+      /\b(gumawa|sumulat|ayusin)\s+(ka\s+)?(ng\s+)?(code|programa|website|app)\b/,
+      /\b(write|generate|create)\s+(javascript|typescript|python|html|css|react|api)\b/
     ])) return "code_generation";
 
     if (hasAny(text, [
@@ -91,9 +87,5 @@ export function routeOneBrainIntent(understanding) {
     });
   }
 
-  return Object.freeze({
-    capability,
-    needsClarification: false,
-    reason: null
-  });
+  return Object.freeze({ capability, needsClarification: false, reason: null });
 }
