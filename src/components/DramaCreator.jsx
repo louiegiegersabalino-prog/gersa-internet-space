@@ -112,10 +112,24 @@ export default function DramaCreator() {
       if (episodesResult.error) throw episodesResult.error;
       if (charactersResult.error) throw charactersResult.error;
       if (scenesResult.error) throw scenesResult.error;
+
+      const sceneIds = (scenesResult.data || []).map(scene => scene.id);
+      let sceneVersions = [];
+      if (sceneIds.length > 0) {
+        const versionsResult = await supabase
+          .from("drama_scene_versions")
+          .select("id, scene_id, version_number, script_snapshot, prompt_snapshot, change_summary, created_at")
+          .in("scene_id", sceneIds)
+          .order("version_number", { ascending: false });
+        if (versionsResult.error) throw versionsResult.error;
+        sceneVersions = versionsResult.data || [];
+      }
+
       setProjectDetails({
         episodes: episodesResult.data || [],
         characters: charactersResult.data || [],
-        scenes: scenesResult.data || []
+        scenes: scenesResult.data || [],
+        sceneVersions
       });
     } catch (queryError) {
       setDetailsError(queryError.message || "Hindi ma-load ang project details.");
@@ -188,7 +202,7 @@ export default function DramaCreator() {
   }
 
   if (selectedProject) {
-    const details = projectDetails || { episodes: [], characters: [], scenes: [] };
+    const details = projectDetails || { episodes: [], characters: [], scenes: [], sceneVersions: [] };
     return (
       <section className="drama-creator panel drama-project-details">
         <button type="button" className="saved-projects-refresh drama-back-button" onClick={closeProject}>← Back to Video Generator</button>
@@ -206,7 +220,7 @@ export default function DramaCreator() {
           <span>Created {formatDate(selectedProject.created_at)}</span>
         </div>
         {detailsBusy && <p className="drama-status" role="status">Loading episodes, characters, and scenes...</p>}
-        {detailsError && <div className="drama-error" role="alert"><b>Hindi ma-load ang project details.</b><p>{detailsError}</p></div>}
+        {detailsError && <div className="drama-error" role="alert"><b>Hindi ma-load ang project details.</b><p>{detailsError}</p><button type="button" className="saved-projects-refresh" onClick={() => openProject(selectedProject)} disabled={detailsBusy}>Try again</button></div>}
         {!detailsBusy && !detailsError && projectDetails && (
           <>
             <div className="drama-detail-counts">
