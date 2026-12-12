@@ -20,6 +20,8 @@ describe("GERSA Drama scene version history contract", () => {
     expect(migration).toContain("auth.uid()");
     expect(migration).toMatch(/for update/i);
     expect(migration).toContain("p_project_id");
+    expect(migration).toMatch(/set search_path = ''/i);
+    expect(migration).toMatch(/where id = p_scene_id[\s\S]*?and project_id = p_project_id[\s\S]*?and user_id = auth\.uid\(\)/i);
   });
 
   it("rejects stale edits with optimistic version checking", () => {
