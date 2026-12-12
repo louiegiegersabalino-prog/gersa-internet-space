@@ -60,6 +60,11 @@ describe("GERSA Drama scene version history contract", () => {
     expect(workspace).toContain(".in(\"scene_id\", sceneIds)");
     expect(editor).toContain("renderSceneHistory(record)");
     expect(editor).toContain("Version history");
+    expect(editor).toContain("snapshot.purpose");
+    expect(editor).toContain("snapshot.location");
+    expect(editor).toContain("snapshot.time_of_day");
+    expect(editor).toContain("snapshot.duration_seconds");
+    expect(editor).toContain("snapshot.negative_prompt");
   });
 
   it("keeps scene editing usable when the additive RPC migration has not been applied", () => {
