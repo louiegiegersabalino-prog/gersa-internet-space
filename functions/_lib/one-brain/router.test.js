@@ -24,6 +24,15 @@ describe("One Brain capability refinement", () => {
       .toMatchObject({ capability: "video_generation" });
   });
 
+  it("routes drawing, sketching, and lettering to their visual capabilities", () => {
+    expect(routeOneBrainIntent(input("creation", "Draw a cat.")))
+      .toMatchObject({ capability: "drawing" });
+    expect(routeOneBrainIntent(input("creation", "Sketch a simple house.")))
+      .toMatchObject({ capability: "sketching" });
+    expect(routeOneBrainIntent(input("creation", "Create calligraphy lettering.")))
+      .toMatchObject({ capability: "lettering" });
+  });
+
   it("routes code requests", () => {
     expect(routeOneBrainIntent(input("technical", "Write code for a React app.")))
       .toMatchObject({ capability: "code_generation" });
