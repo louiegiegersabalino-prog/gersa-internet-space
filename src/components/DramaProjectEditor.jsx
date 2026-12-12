@@ -117,6 +117,7 @@ export default function DramaProjectEditor({ project, details, onSaved }) {
       }[editing.type];
 
       let savedWithHistory = false;
+      let updatedRecord = null;
       if (editing.type === "scene") {
         const { error: revisionError } = await supabase.rpc("save_drama_scene_revision", {
           p_scene_id: editing.id,
@@ -141,16 +142,15 @@ export default function DramaProjectEditor({ project, details, onSaved }) {
             .single();
           if (updateError) throw updateError;
           if (!data) throw new Error("Walang na-update na record. Suriin ang account access at RLS policy.");
+          updatedRecord = data;
         }
       } else {
-        const { data, error: updateError } = await supabase
-          .from(table)
-          .update(payload)
-          .eq("id", editing.id)
-          .select("*")
-          .single();
+        let query = supabase.from(table).update(payload).eq("id", editing.id);
+        if (editing.type !== "project") query = query.eq("project_id", project.id);
+        const { data, error: updateError } = await query.select("*").single();
         if (updateError) throw updateError;
         if (!data) throw new Error("Walang na-update na record. Suriin ang account access at RLS policy.");
+        updatedRecord = data;
       }
 
       setEditing(null);
@@ -160,7 +160,7 @@ export default function DramaProjectEditor({ project, details, onSaved }) {
           ? "Na-save ang scene at naitala ang dating version sa history."
           : "Na-save ang scene, pero hindi pa active ang version history. I-apply muna ang bagong Supabase migration para sa revision snapshots."
         : "Matagumpay na na-save ang changes.");
-      await onSaved?.(editing.type === "project" ? null : null);
+      await onSaved?.(editing.type === "project" ? updatedRecord : null);
     } catch (saveError) {
       setError(saveError.message || "Hindi na-save ang changes. Subukan muli.");
     } finally {
