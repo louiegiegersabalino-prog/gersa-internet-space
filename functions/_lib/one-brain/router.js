@@ -1,6 +1,7 @@
 import { ONE_BRAIN_CAPABILITIES } from "./contracts.js";
 
 const INTENT_ROUTES = Object.freeze({
+  greeting: "conversation",
   question: "conversation",
   explanation: "conversation",
   assistance: "conversation",
@@ -35,7 +36,7 @@ export function resolveOneBrainCapability(understanding) {
     ])) return "image_generation";
 
     if (hasAny(text, [
-      /\b(create|generate|make|edit|produce)\s+(a\s+)?(video|film|movie|animation|clip)\b/,
+      /\b(create|generate|make|edit|produce)\s+(a\s+)?(?:(?:short|long|cinematic|animated|quick)\s+)?(video|film|movie|animation|clip)\b/,
       /\b(gumawa|gawan)\s+(mo\s+)?(ako\s+)?(ng\s+)?(video|pelikula|animation)\b/
     ])) return "video_generation";
 
