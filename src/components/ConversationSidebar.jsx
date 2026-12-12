@@ -15,7 +15,7 @@ export default function ConversationSidebar({
         type="button"
         className="conversation-new-button"
         onClick={onNew}
-        disabled={disabled}
+        disabled={disabled || loading}
       >
         <Plus size={17} />
         <span>New message</span>
