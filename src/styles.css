@@ -362,3 +362,153 @@
 .drama-delete-project:hover:not(:disabled){border-color:rgba(255,120,135,.65);background:rgba(150,40,60,.25)}
 .drama-delete-project:disabled{opacity:.5;cursor:wait}
 @media(max-width:420px){.saved-project-actions{flex-direction:column}.saved-project-actions .drama-open-project,.drama-delete-project{width:100%}}
+
+
+/* AI Studio — full-height ChatGPT-style workspace.
+   Keep the app header, conversation sidebar and composer stationary;
+   only the active message thread scrolls. */
+.member-main-ai{
+  display:flex;
+  flex-direction:column;
+  height:100dvh;
+  min-height:0;
+  padding-bottom:0;
+  overflow:hidden;
+}
+.member-main-ai > .member-topbar{
+  flex:0 0 76px;
+}
+.member-main-ai > .member-content{
+  display:flex;
+  flex:1 1 0;
+  flex-direction:column;
+  width:100%;
+  min-width:0;
+  min-height:0;
+  margin:0;
+  padding:16px clamp(16px,2vw,28px) 18px;
+  overflow:hidden;
+}
+.member-main-ai .ai-studio{
+  flex:1 1 0;
+  width:100%;
+  min-width:0;
+  min-height:0;
+  padding:18px;
+  gap:14px;
+  overflow:hidden;
+}
+.member-main-ai .ai-studio-heading{
+  flex:0 0 auto;
+}
+.member-main-ai .ai-studio-layout{
+  flex:1 1 0;
+  min-width:0;
+  min-height:0;
+  overflow:hidden;
+}
+.member-main-ai .conversation-sidebar{
+  height:100%;
+  min-height:0;
+  max-height:none;
+  overflow:hidden;
+}
+.member-main-ai .conversation-sidebar-list{
+  flex:1 1 0;
+  min-height:0;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.member-main-ai .ai-studio-main{
+  min-height:0;
+  overflow:hidden;
+}
+.member-main-ai .ai-studio-main .ai-studio-conversation{
+  flex:1 1 0;
+  min-height:0;
+  max-height:none;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+.member-main-ai .ai-studio-message-list{
+  display:flex;
+  flex-direction:column;
+  gap:15px;
+}
+.member-main-ai .ai-studio-composer{
+  flex:0 0 auto;
+  margin:0;
+}
+.member-main-ai .ai-studio-composer textarea{
+  max-height:180px;
+}
+@media(max-width:700px){
+  .member-main-ai{
+    height:100dvh;
+    min-height:0;
+  }
+  .member-main-ai > .member-topbar{
+    flex-basis:64px;
+  }
+  .member-main-ai > .member-content{
+    width:100%;
+    padding:10px 10px 12px;
+  }
+  .member-main-ai .ai-studio{
+    padding:12px;
+    gap:11px;
+  }
+  .member-main-ai .ai-studio-heading{
+    gap:9px;
+  }
+  .member-main-ai .ai-studio-heading h1{
+    font-size:23px;
+  }
+  .member-main-ai .ai-studio-layout{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:132px minmax(0,1fr);
+    gap:10px;
+  }
+  .member-main-ai .conversation-sidebar{
+    height:auto;
+    min-height:0;
+    max-height:none;
+    padding:9px 10px;
+    border-radius:10px;
+  }
+  .member-main-ai .conversation-sidebar-heading{
+    margin:8px 2px 5px;
+  }
+  .member-main-ai .conversation-sidebar-list{
+    display:flex;
+    flex-direction:row;
+    align-items:flex-start;
+    overflow-x:auto;
+    overflow-y:hidden;
+  }
+  .member-main-ai .conversation-sidebar-item{
+    flex:0 0 170px;
+    max-width:170px;
+    padding:8px;
+  }
+  .member-main-ai .conversation-sidebar-footer{
+    display:none;
+  }
+  .member-main-ai .ai-studio-main .ai-studio-conversation{
+    min-height:0;
+    padding:12px;
+  }
+  .member-main-ai .ai-studio-composer{
+    padding:9px;
+  }
+  .member-main-ai .ai-studio-composer textarea{
+    min-height:58px;
+    max-height:112px;
+  }
+  .member-main-ai .ai-studio-composer-footer{
+    gap:8px;
+  }
+}
