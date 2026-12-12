@@ -15,7 +15,17 @@ export const ONE_BRAIN_CAPABILITIES = Object.freeze([
   "technical",
   "analysis",
   "decision_support",
-  "system"
+  "system",
+  "image_generation",
+  "video_generation",
+  "code_generation",
+  "sketching",
+  "drawing",
+  "lettering",
+  "audio",
+  "document_creation",
+  "three_d_design",
+  "automation"
 ]);
 
 export function validateOneBrainMessage(message) {
