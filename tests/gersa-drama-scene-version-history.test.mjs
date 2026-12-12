@@ -33,7 +33,7 @@ describe("GERSA Drama scene version history contract", () => {
     expect(editor).toContain("function isStaleSceneRevision(error)");
     expect(editor).toContain('error?.code === "40001"');
     expect(editor).toContain("Bumalik sa project list at buksan muli ang project");
-    expect(editor).toContain("buksan muli ang scene bago mag-edit");
+    expect(editor).toContain("buksan muli ang project para makuha ang latest version");
   });
 
   it("records the previous snapshot before applying the new scene values", () => {
