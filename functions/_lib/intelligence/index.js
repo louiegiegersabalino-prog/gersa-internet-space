@@ -12,3 +12,4 @@ export { assessSourceReliability, compareReviewedEvidenceAcrossSources } from ".
 export { runResearchPipeline } from "./orchestrator.js";
 export { reviewResearchPacket } from "./review.js";
 export { createKnowledgeRecords, retrieveKnowledge } from "./knowledge.js";
+export { appendKnowledgeRecordVersion, listKnowledgeRecordVersions } from "./knowledge-store.js";
