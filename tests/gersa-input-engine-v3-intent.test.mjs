@@ -5,6 +5,16 @@ import { createIntentAnalyzer } from "../packages/input-understanding-engine/src
 describe("GERSA V3 conservative intent analyzer", () => {
   const analyzer = createIntentAnalyzer();
 
+  it("recognizes common greetings as conversational assistance", async () => {
+    const result = await runInputUnderstandingPipeline(
+      { content: "hello gersa" },
+      [analyzer]
+    );
+    expect(result.success).toBe(true);
+    expect(result.result.primary_intent).toBe("assistance");
+    expect(result.result.needs_user_clarification).toBe(false);
+  });
+
   it("recognizes clear research requests", async () => {
     const result = await runInputUnderstandingPipeline(
       { content: "Please research this topic and find sources." },
@@ -22,6 +32,20 @@ describe("GERSA V3 conservative intent analyzer", () => {
     );
     expect(result.success).toBe(true);
     expect(result.result.primary_intent).toBe("creation");
+  });
+
+  it("recognizes direct image and visual-design requests", async () => {
+    for (const content of [
+      "Make an image of a mountain.",
+      "Draw a cat.",
+      "Sketch a simple house.",
+      "Create calligraphy lettering."
+    ]) {
+      const result = await runInputUnderstandingPipeline({ content }, [analyzer]);
+      expect(result.success).toBe(true);
+      expect(result.result.primary_intent).toBe("creation");
+      expect(result.result.needs_user_clarification).toBe(false);
+    }
   });
 
   it("does not guess when the intent has no clear phrase evidence", async () => {

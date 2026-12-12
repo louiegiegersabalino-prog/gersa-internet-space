@@ -5,6 +5,19 @@ import { getSupabaseConfig } from "./_lib/supabase-config.js";
 const ALLOWED_PROVIDERS = ["gemini", "openai", "anthropic", "claude", "groq"];
 
 function responseForOneBrain(result) {
+  if (result.status === "completed" && ["image_generation", "sketching", "drawing", "lettering"].includes(result.capability)) {
+    return {
+      reply: "Image generated successfully.",
+      image: result.output?.image ?? null,
+      mimeType: result.output?.mimeType ?? "image/png",
+      model: result.output?.model ?? null,
+      provider: null,
+      capability: result.capability,
+      oneBrainStatus: result.status,
+      oneBrainVersion: result.version
+    };
+  }
+
   if (result.status === "completed") {
     return {
       reply: result.output?.reply?.reply ?? "GERSA completed the request.",
@@ -14,11 +27,15 @@ function responseForOneBrain(result) {
       oneBrainVersion: result.version
     };
   }
+
   const messages = {
     needs_clarification: "Hindi ko pa tiyak kung anong klaseng output ang kailangan mo. Maaari mo bang linawin ang gusto mong gawin ko?",
-    capability_unavailable: "Nauunawaan ko ang hinihingi mo, pero hindi pa nakakabit ang capability na kailangan para magawa ito. Hindi ako magpapanggap na nagawa ko na.",
+    capability_unavailable: result.capability === "video_generation"
+      ? "Naiintindihan ko na video ang gusto mong gawin. Hindi pa nakakabit ang direct video-rendering engine sa GERSA; available pa rin ang Meta AI Video Generator bilang manual prompt handoff."
+      : "Nauunawaan ko ang hinihingi mo, pero hindi pa nakakabit ang capability na kailangan para magawa ito. Hindi ako magpapanggap na nagawa ko na.",
     pending_approval: "Kailangan muna ng awtorisadong human approval bago magpatuloy."
   };
+
   return {
     reply: messages[result.status] ?? "Hindi pa maiproseso ang request na ito.",
     provider: null,
@@ -67,10 +84,17 @@ export async function onRequestPost({ request, env }) {
       return Response.json({ error: "This AI provider is not supported." }, { status: 400 });
     }
 
-    const limitResponse = await enforceUsageLimit({ supabaseUrl, token, anonKey, action: "chat" });
-    if (limitResponse) return limitResponse;
+    const brain = await createProductionOneBrain({
+      provider,
+      env,
+      checkUsageLimit: (action) => enforceUsageLimit({
+        supabaseUrl,
+        token,
+        anonKey,
+        action
+      })
+    });
 
-    const brain = await createProductionOneBrain({ provider, env });
     const result = await brain.process({
       message: message.trim(),
       context: {
@@ -80,7 +104,11 @@ export async function onRequestPost({ request, env }) {
     });
     return Response.json(responseForOneBrain(result));
   } catch (err) {
-    console.error("[GERSA ONE BRAIN ERROR]", err);
+    if (err?.response instanceof Response) return err.response;
+    if (err?.code === "IMAGE_PROMPT_TOO_LONG" || err?.code === "IMAGE_PROMPT_INVALID") {
+      return Response.json({ error: err.message }, { status: 400 });
+    }
+    console.error("[GERSA ONE BRAIN ERROR]", { code: err?.code || "ONE_BRAIN_REQUEST_FAILED" });
     return Response.json({ error: "GERSA AI is temporarily unavailable. Please try again." }, { status: 502 });
   }
 }
