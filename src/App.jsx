@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight, ShieldCheck, Cloud, Cpu, Layers3, Menu, X, LogIn,
   UserPlus, LogOut, LayoutDashboard, Sparkles, FolderOpen, Settings,
@@ -34,6 +34,7 @@ export default function App() {
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
+  const chatMessageScrollRef = useRef(null);
 
   useEffect(() => {
     if (!supabase) return;
@@ -119,6 +120,11 @@ export default function App() {
     restoreConversationHistory();
     return () => { cancelled = true; };
   }, [session?.user?.id]);
+
+  useEffect(() => {
+    const messageArea = chatMessageScrollRef.current;
+    if (messageArea) messageArea.scrollTop = messageArea.scrollHeight;
+  }, [chatMessages, chatBusy, activeConversationId]);
 
   async function createConversation(firstMessage = "New conversation") {
     if (!supabase || !session?.user?.id) throw new Error("Mag-login muli para mag-save ng conversation.");
@@ -781,7 +787,7 @@ export default function App() {
                   disabled={chatBusy}
                 />
                 <div className="chat-body">
-                  <div className="chat-message-scroll">
+                  <div className="chat-message-scroll" ref={chatMessageScrollRef}>
                     {historyError && <div className="notice notice-warn" role="status">{historyError}</div>}
                     {chatMessages.length === 0 ? (
                       <div className="chat-welcome">
