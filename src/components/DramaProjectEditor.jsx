@@ -42,6 +42,21 @@ function initialValues(type, record) {
   return values;
 }
 
+function isMissingRevisionRpc(error) {
+  return error?.code === "PGRST202"
+    || error?.code === "42883"
+    || /save_drama_scene_revision.*(not found|does not exist)|could not find the function/i.test(error?.message || "");
+}
+
+function formatVersionDate(value) {
+  if (!value) return "Date unavailable";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+  return new Intl.DateTimeFormat("en-PH", {
+    year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+  }).format(date);
+}
+
 export default function DramaProjectEditor({ project, details, onSaved }) {
   const [editing, setEditing] = useState(null);
   const [values, setValues] = useState({});
@@ -50,7 +65,7 @@ export default function DramaProjectEditor({ project, details, onSaved }) {
   const [notice, setNotice] = useState("");
 
   function startEdit(type, record) {
-    setEditing({ type, id: record.id });
+    setEditing({ type, id: record.id, expectedVersion: record.version ?? 1 });
     setValues(initialValues(type, record));
     setError("");
     setNotice("");
@@ -101,16 +116,51 @@ export default function DramaProjectEditor({ project, details, onSaved }) {
         scene: "drama_scenes"
       }[editing.type];
 
-      let query = supabase.from(table).update(payload).eq("id", editing.id);
-      if (editing.type !== "project") query = query.eq("project_id", project.id);
-      const { data, error: updateError } = await query.select("*").single();
-      if (updateError) throw updateError;
-      if (!data) throw new Error("Walang na-update na record. Suriin ang account access at RLS policy.");
+      let savedWithHistory = false;
+      if (editing.type === "scene") {
+        const { error: revisionError } = await supabase.rpc("save_drama_scene_revision", {
+          p_scene_id: editing.id,
+          p_project_id: project.id,
+          p_expected_version: editing.expectedVersion,
+          p_payload: payload,
+          p_change_summary: "Edited in GERSA Drama Workspace"
+        });
+
+        if (revisionError && !isMissingRevisionRpc(revisionError)) throw revisionError;
+
+        if (!revisionError) {
+          savedWithHistory = true;
+        } else {
+          // Keep editing available if the member has not applied the additive history migration yet.
+          const { data, error: updateError } = await supabase
+            .from(table)
+            .update(payload)
+            .eq("id", editing.id)
+            .eq("project_id", project.id)
+            .select("*")
+            .single();
+          if (updateError) throw updateError;
+          if (!data) throw new Error("Walang na-update na record. Suriin ang account access at RLS policy.");
+        }
+      } else {
+        const { data, error: updateError } = await supabase
+          .from(table)
+          .update(payload)
+          .eq("id", editing.id)
+          .select("*")
+          .single();
+        if (updateError) throw updateError;
+        if (!data) throw new Error("Walang na-update na record. Suriin ang account access at RLS policy.");
+      }
 
       setEditing(null);
       setValues({});
-      setNotice("Matagumpay na na-save ang changes.");
-      await onSaved?.(editing.type === "project" ? data : null);
+      setNotice(editing.type === "scene"
+        ? savedWithHistory
+          ? "Na-save ang scene at naitala ang dating version sa history."
+          : "Na-save ang scene, pero hindi pa active ang version history. I-apply muna ang bagong Supabase migration para sa revision snapshots."
+        : "Matagumpay na na-save ang changes.");
+      await onSaved?.(editing.type === "project" ? null : null);
     } catch (saveError) {
       setError(saveError.message || "Hindi na-save ang changes. Subukan muli.");
     } finally {
@@ -150,6 +200,48 @@ export default function DramaProjectEditor({ project, details, onSaved }) {
     );
   }
 
+  function renderSceneHistory(scene) {
+    const versions = (details.sceneVersions || [])
+      .filter(version => version.scene_id === scene.id)
+      .sort((a, b) => b.version_number - a.version_number);
+
+    return (
+      <details className="drama-scene-history">
+        <summary>Version history ({versions.length})</summary>
+        {versions.length === 0 ? (
+          <p className="drama-empty-note">Wala pang previous revision na naka-save para sa scene na ito.</p>
+        ) : versions.map(version => {
+          const snapshot = version.script_snapshot || {};
+          return (
+            <article className="drama-scene-history-item" key={version.id}>
+              <div className="drama-scene-history-heading">
+                <strong>Version {version.version_number}</strong>
+                <span>{formatVersionDate(version.created_at)}</span>
+              </div>
+              {version.change_summary && <p>{version.change_summary}</p>}
+              {snapshot.title && <p><b>Title:</b> {snapshot.title}</p>}
+              {snapshot.action && <p><b>Previous action:</b> {snapshot.action}</p>}
+              {Array.isArray(snapshot.dialogue) && snapshot.dialogue.length > 0 && (
+                <div className="drama-dialogue">
+                  <b>Previous dialogue</b>
+                  {snapshot.dialogue.map((line, index) => (
+                    <p key={index}><strong>{line.speaker || "Speaker"}:</strong> {line.line || ""}</p>
+                  ))}
+                </div>
+              )}
+              {version.prompt_snapshot && (
+                <details className="drama-prompt-details">
+                  <summary>View previous image prompt</summary>
+                  <p>{version.prompt_snapshot}</p>
+                </details>
+              )}
+            </article>
+          );
+        })}
+      </details>
+    );
+  }
+
   return (
     <section className="drama-edit-workspace" aria-label="Project editing controls">
       <div className="drama-edit-heading">
@@ -178,9 +270,10 @@ export default function DramaProjectEditor({ project, details, onSaved }) {
         <article className="drama-edit-card" key={record.id}>
           <div className="drama-edit-card-title"><h3>Scene {record.scene_number}: {record.title}</h3>{renderEditor("scene", record)}</div>
           {editing?.type === "scene" && editing.id === record.id && renderEditForm("scene", record)}
+          {renderSceneHistory(record)}
         </article>
       ))}
-      <p className="drama-footnote">Note: Ang edit form na ito ay hindi gumagawa ng bagong version history record. Ang current record ang ina-update; idaragdag ang version history matapos ma-verify ang aktuwal na database schema.</p>
+      <p className="drama-footnote">Scene edits create an atomic snapshot of the previous version when the GERSA scene-history migration is active. Project, episode, and character edit history is a separate planned enhancement.</p>
     </section>
   );
 }
