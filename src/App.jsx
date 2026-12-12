@@ -143,10 +143,18 @@ export default function App() {
       provider
     });
     if (error) throw error;
-    await supabase.from("ai_conversations")
-      .update({ updated_at: new Date().toISOString() })
+    const updatedAt = new Date().toISOString();
+    const { error: conversationError } = await supabase.from("ai_conversations")
+      .update({ updated_at: updatedAt })
       .eq("id", conversationId)
       .eq("user_id", session.user.id);
+    if (conversationError) throw conversationError;
+    setConversations(current => {
+      const updated = current.map(item =>
+        item.id === conversationId ? { ...item, updated_at: updatedAt } : item
+      );
+      return updated.sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
+    });
   }
 
   async function openConversation(conversationId) {
@@ -740,7 +748,6 @@ export default function App() {
                 </div>
 
                 <div className="chat-header-controls">
-                  <button type="button" className="chat-control" onClick={startNewConversation} disabled={chatBusy} title="Start a new conversation">New</button>
                   <span className="transparent-label">Transparent</span>
 
                   <button
@@ -764,8 +771,18 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="chat-body">
-                {chatMessages.length === 0 ? (
+              <div className="chat-workspace">
+                <ConversationSidebar
+                  conversations={conversations}
+                  activeConversationId={activeConversationId}
+                  onSelect={openConversation}
+                  onNew={startNewConversation}
+                  loading={historyLoading}
+                  disabled={chatBusy}
+                />
+                <div className="chat-body">
+                  {historyError && <div className="notice notice-warn" role="status">{historyError}</div>}
+                  {chatMessages.length === 0 ? (
                   <div className="chat-welcome">
                     <p>Hello, {display}! What would you like to ask or create today?</p>
                     <div className="chat-suggestions">
@@ -787,9 +804,10 @@ export default function App() {
                   </div>
                 )}
 
-                {chatBusy && (
-                  <div className="chat-message assistant">GERSA AI is thinking...</div>
-                )}
+                  {chatBusy && (
+                    <div className="chat-message assistant">GERSA AI is thinking...</div>
+                  )}
+                </div>
               </div>
 
               <form className="chat-composer" onSubmit={sendChat}>
