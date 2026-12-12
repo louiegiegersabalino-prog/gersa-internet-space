@@ -289,6 +289,45 @@ Governs safe, controlled improvement over time—**never** uncontrolled online w
 - **Evaluation**: Automated regression suites + human/curator approval gates measure accuracy, hallucination rate, and multilingual fidelity.
 - **Controlled Improvement & Versioning**: Every knowledge pack, dictionary release, and model/prompt bundle carries semantic versioning (`vMAJOR.MINOR.PATCH`) with instant rollback capability.
 
+
+### 4.7 Unified User Experience: AI Assistant + AI Studio
+
+**Approved product decision:** AI Assistant and AI Studio are two interfaces to the same GERSA One Brain. They must not maintain separate intelligence, routing, reasoning, or memory implementations.
+
+- Both interfaces call one authenticated backend One Brain entry point.
+- Both use the same conversation identity and authorized context; conversation history remains distinct from long-term user memory.
+- A user describes the desired outcome in natural language. One Brain determines which capability is needed and presents the result in the active conversation/workspace.
+- AI Studio may expose advanced project controls, asset management, job progress, and editing controls. These are workspace controls, not a separate brain.
+- The floating AI Assistant remains a conversational entry point to the same capabilities.
+
+### 4.8 Expanded Capability Portfolio
+
+The One Brain capability registry is designed to grow through specialized, independently testable engines:
+
+- **Language and communication:** multilingual conversation, translation, interpretation, writing, editing, transcription, and voice.
+- **Knowledge and education:** tutoring, explanations, mathematics, science, learning materials, and guided practice.
+- **Creative and visual:** image generation/editing, sketching, drawing, painting, illustration, comics, lettering, calligraphy, typography, graphic design, logos, and storyboards.
+- **Video and film:** scriptwriting, story/lore development, scene and shot planning, animation, video generation/editing, sound design, voice-over, and production workflows.
+- **Software and engineering:** code generation/review/debugging, websites, applications, games, APIs, databases, system architecture, technical documentation, and hardware-design assistance.
+- **Audio and music:** speech, transcription, audio editing, sound effects, music assistance, and podcast workflows.
+- **Research and truth:** web research, evidence analysis, source citations, fact checking, conflict identification, and explicit uncertainty.
+- **Memory and knowledge management:** authorized user memory, conversation continuity, project context, and versioned knowledge.
+- **Productivity and office:** documents, spreadsheets, presentations, file processing, planning, scheduling, and project management.
+- **Business and data:** business planning, marketing, market research, budgeting calculations, analytics, statistics, and visualization.
+- **Everyday assistance:** travel, cooking, shopping comparisons, household organization, and general wellness information.
+- **Automation and agents:** permissioned multi-step workflows, authorized website/app actions, task tracking, and progress reporting.
+- **Spatial and 3D:** diagrams, 3D modeling assistance, CAD concepts, product design, and simulation support.
+- **Security and responsible operation:** identity and permission checks, safe tool execution, approval gates, privacy controls, and auditability.
+
+A listed capability is a **design target**, not proof of implementation. Each capability must have a registered adapter, explicit availability status, input/output validation, permissions, cost controls, automated tests, and end-to-end validation before it is advertised as working.
+
+### 4.9 Implementation Status — 2026-12-12
+
+The first provider-neutral One Brain foundation is being introduced in `functions/_lib/one-brain/` on a development branch. It currently provides bounded request/result contracts, structured-intent routing, deterministic planning, injected capability handlers, and human-review gates.
+
+This foundation is **not yet connected** to the production chat endpoint, AI Assistant, or AI Studio. It is not a standalone model and does not independently reason, learn, or generate media/code. The existing Input Understanding V3, intelligence/research modules, provider adapters, chat/image endpoints, and conversation UI/history must be reused through tested adapters. Existing integrations must not be replaced or broken.
+
+
 ---
 
 ## 5. Language and Dictionary System
