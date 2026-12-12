@@ -781,32 +781,33 @@ export default function App() {
                   disabled={chatBusy}
                 />
                 <div className="chat-body">
-                  {historyError && <div className="notice notice-warn" role="status">{historyError}</div>}
-                  {chatMessages.length === 0 ? (
-                  <div className="chat-welcome">
-                    <p>Hello, {display}! What would you like to ask or create today?</p>
-                    <div className="chat-suggestions">
-                      <button onClick={() => setChatInput("Help me plan a project")}>Plan a project</button>
-                      <button onClick={() => setChatInput("Help me write something")}>Write something</button>
-                      <button onClick={() => setChatInput("Explain how GERSA works")}>Ask a question</button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="chat-message-list">
-                    {chatMessages.map((message, index) => (
-                      <div key={index} className={`chat-message ${message.role}`}>
-                        {message.role === "assistant" && message.provider && (
-                          <span className="chat-message-provider">{message.provider.toUpperCase()} • GERSA AI</span>
-                        )}
-                        {message.text}
+                  <div className="chat-message-scroll">
+                    {historyError && <div className="notice notice-warn" role="status">{historyError}</div>}
+                    {chatMessages.length === 0 ? (
+                      <div className="chat-welcome">
+                        <p>Hello, {display}! What would you like to ask or create today?</p>
+                        <div className="chat-suggestions">
+                          <button type="button" onClick={() => setChatInput("Help me plan a project")}>Plan a project</button>
+                          <button type="button" onClick={() => setChatInput("Help me write something")}>Write something</button>
+                          <button type="button" onClick={() => setChatInput("Explain how GERSA works")}>Ask a question</button>
+                        </div>
                       </div>
-                    ))}
+                    ) : (
+                      <div className="chat-message-list">
+                        {chatMessages.map((message, index) => (
+                          <div key={index} className={`chat-message ${message.role}`}>
+                            {message.role === "assistant" && message.provider && (
+                              <span className="chat-message-provider">{message.provider.toUpperCase()} • GERSA AI</span>
+                            )}
+                            {message.text}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {chatBusy && (
+                      <div className="chat-message assistant">GERSA AI is thinking...</div>
+                    )}
                   </div>
-                )}
-
-                  {chatBusy && (
-                    <div className="chat-message assistant">GERSA AI is thinking...</div>
-                  )}
                 </div>
               </div>
 
