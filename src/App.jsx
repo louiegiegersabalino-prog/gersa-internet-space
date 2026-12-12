@@ -550,47 +550,36 @@ export default function App() {
 
           <main className="member-content">
             {activeSection === "overview" && <>
-              <div className="welcome-heading">
-                <div>
-                  <div className="section-kicker">YOUR DIGITAL WORKSPACE</div>
-                  <h1>Welcome to GERSA, {display}.</h1>
-                  <p>Everything you need, connected in one space.</p>
+              <section className="gersa-home-hero">
+                <div className="gersa-hero-copy">
+                  <div className="section-kicker">YOUR INTELLIGENT DIGITAL ECOSYSTEM</div>
+                  <h1>GERSA</h1>
+                  <h2>One Brain. One Workspace.<br/><span>Endless Possibilities.</span></h2>
+                  <p>Your Intelligent Digital Ecosystem</p>
+                  <div className="gersa-hero-orbit" aria-hidden="true"><div className="gersa-hero-brain"><Sparkles size={76}/></div><i/><b/><em/></div>
+                  <div className="gersa-dream-script">Dream<br/>Create<br/>Achieve</div>
                 </div>
-                <div className="welcome-mark"><Sparkles size={25}/></div>
-              </div>
+              </section>
 
-              <div className="quick-actions">
-                <button className="workspace-card" onClick={() => setActiveSection("ai")}>
-                  <span className="workspace-icon"><Sparkles/></span>
-                  <b>AI Studio</b><small>Explore AI tools</small>
-                  <ArrowRight className="card-arrow" size={17}/>
-                </button>
-
-                <button className="workspace-card" onClick={() => setActiveSection("files")}>
-                  <span className="workspace-icon"><Cloud/></span>
-                  <b>My Files</b><small>Your personal file space</small>
-                  <ArrowRight className="card-arrow" size={17}/>
-                </button>
-
-                <button className="workspace-card" onClick={() => setActiveSection("projects")}>
-                  <span className="workspace-icon"><Layers3/></span>
-                  <b>My Projects</b><small>Organize your work</small>
-                  <ArrowRight className="card-arrow" size={17}/>
-                </button>
-
-                <button className="workspace-card" onClick={() => setActiveSection("security")}>
-                  <span className="workspace-icon"><ShieldCheck/></span>
-                  <b>Security Center</b><small>Account protection</small>
-                  <ArrowRight className="card-arrow" size={17}/>
-                </button>
-              </div>
-
-              <section className="welcome-note panel">
-                <div className="welcome-note-icon"><Cpu size={21}/></div>
-                <div>
-                  <b>Your workspace is ready to grow</b>
-                  <p>New GERSA tools and services will appear here as they become available.</p>
+              <section className="gersa-home-workbench">
+                <div className="gersa-prompt-heading"><Sparkles size={26}/><div><b>What would you like to do today?</b><p>Just tell me what you need. I'll take care of the rest.</p></div></div>
+                <form className="gersa-home-prompt" onSubmit={sendChat}>
+                  <textarea value={chatInput} onChange={event => setChatInput(event.target.value)} placeholder="Ask GERSA One Brain anything..." aria-label="Message GERSA One Brain" rows={2} maxLength={10000} disabled={chatBusy}/>
+                  <div className="gersa-prompt-tools"><button type="button" title="Generate image" onClick={generateImage} disabled={!chatInput.trim() || chatBusy}><ImagePlus size={20}/></button><button type="button" title="Open AI Studio" onClick={() => setActiveSection("ai")}><Sparkles size={20}/></button><button type="submit" aria-label="Send message" disabled={!chatInput.trim() || chatBusy}><Send size={20}/></button></div>
+                </form>
+                <div className="gersa-capability-grid">
+                  <button onClick={() => {setChatInput("Create an image: ");}}><ImagePlus/><b>Generate<br/>Images</b></button>
+                  <button onClick={() => setActiveSection("meta-video")}><Video/><b>Create<br/>Videos</b></button>
+                  <button onClick={() => {setActiveSection("ai");setChatInput("Help me write or edit code: ");}}><Cpu/><b>Write & Edit<br/>Code</b></button>
+                  <button onClick={() => {setActiveSection("ai");setChatInput("Help me sketch and draw: ");}}><Sparkles/><b>Sketch & Draw</b></button>
+                  <button onClick={() => {setActiveSection("ai");setChatInput("Create an illustration: ");}}><Layers3/><b>Create<br/>Illustrations</b></button>
+                  <button onClick={() => {setActiveSection("ai");setChatInput("Help me with design and lettering: ");}}><Settings/><b>Design<br/>& Lettering</b></button>
+                  <button onClick={() => {setActiveSection("ai");setChatInput("Research and analyze: ");}}><Cloud/><b>Research &<br/>Analyze</b></button>
+                  <button onClick={() => {setActiveSection("ai");setChatInput("Help me plan and organize: ");}}><LayoutDashboard/><b>Plan & Organize</b></button>
+                  <button onClick={() => setActiveSection("projects")}><Layers3/><b>Automate<br/>Tasks</b></button>
+                  <button onClick={() => setActiveSection("files")}><FolderOpen/><b>More Tools<br/>& Features</b></button>
                 </div>
+                <div className="gersa-onebrain-footer"><Sparkles size={18}/><b>Powered by GERSA One Brain</b><span>•</span> Smarter. Faster. More Helpful.</div>
               </section>
             </>}
 
