@@ -57,3 +57,27 @@ export function createInputUnderstandingAdapter({
     return understanding;
   };
 }
+
+/**
+ * Creates the currently available deterministic V3 baseline. This baseline
+ * covers the implemented Filipino/English/Taglish language analyzer and the
+ * conservative phrase-rule intent analyzer. It is not worldwide multilingual
+ * understanding; unsupported or ambiguous intents remain unknown.
+ */
+export async function createBaselineInputUnderstanding(options = {}) {
+  const [
+    { runInputUnderstandingPipeline },
+    { createLanguageAnalyzer },
+    { createIntentAnalyzer }
+  ] = await Promise.all([
+    import("../../../packages/input-understanding-engine/src/v3/core/pipeline.ts"),
+    import("../../../packages/input-understanding-engine/src/v3/analyzers/language/LanguageAnalyzer.ts"),
+    import("../../../packages/input-understanding-engine/src/v3/analyzers/intent/IntentAnalyzer.ts")
+  ]);
+
+  return createInputUnderstandingAdapter({
+    runPipeline: runInputUnderstandingPipeline,
+    analyzers: [createLanguageAnalyzer(), createIntentAnalyzer()],
+    options: { execution_environment: "edge", ...options }
+  });
+}
