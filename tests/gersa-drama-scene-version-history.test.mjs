@@ -31,11 +31,12 @@ describe("GERSA Drama scene version history contract", () => {
     expect(editor).toContain("p_expected_version: editing.expectedVersion");
   });
 
-  it("refreshes the project after a stale scene revision conflict", () => {
+  it("preserves the member's unsaved draft after a stale scene revision conflict", () => {
     expect(editor).toContain("function isStaleSceneRevision(error)");
     expect(editor).toContain('error?.code === "40001"');
-    expect(editor).toContain("Bumalik sa project list at buksan muli ang project");
-    expect(editor).toContain("buksan muli ang project para makuha ang latest version");
+    expect(editor).toContain("Nananatili sa form ang iyong unsaved draft");
+    expect(editor).toContain("kopyahin muna ang mga pagbabago bago isara ang editor");
+    expect(editor).not.toMatch(/isStaleSceneRevision\(saveError\)[\s\S]{0,250}setEditing\(null\)/);
   });
 
   it("records the previous snapshot before applying the new scene values", () => {
