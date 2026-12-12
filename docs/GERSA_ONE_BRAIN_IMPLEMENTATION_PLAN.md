@@ -54,7 +54,7 @@ These systems must be integrated through adapters. Do not duplicate or replace t
 - `functions/_lib/one-brain/planner.js`: deterministic execution plan and human-review gate.
 - `functions/_lib/one-brain/core.js`: provider-neutral orchestration with injected understanding and capability handlers.
 - `functions/_lib/one-brain/index.js`: public module exports.
-- Unit tests for routing, execution, unavailable capabilities, validation, and approval boundaries.
+- Unit tests for routing, execution, unavailable capabilities, validation, and approval boundaries.\n- Input Understanding V3 adapter boundary with mandatory reviewed analyzers, strict successful-result validation, and no fabricated fallback intent.\n- Trusted authorization verifier injection: caller-provided `approved: true` is not sufficient to pass a human-review gate.
 
 ## Capability roadmap
 
