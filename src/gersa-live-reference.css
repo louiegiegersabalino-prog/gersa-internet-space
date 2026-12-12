@@ -1,0 +1,103 @@
+/* GERSA live-page reference restoration.
+   Keep the existing React workspace and behavior; this stylesheet only corrects presentation. */
+.member-app,
+.member-app.light-theme {
+  min-height: 100vh;
+  background-color: #020b1b;
+  background-image:
+    linear-gradient(90deg, rgba(1, 9, 25, .34), rgba(1, 12, 30, .10) 58%, rgba(1, 9, 25, .28)),
+    linear-gradient(180deg, rgba(1, 8, 22, .12), rgba(1, 8, 22, .34)),
+    url("https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2072&auto=format&fit=crop"),
+    radial-gradient(ellipse at 68% 34%, rgba(0, 125, 255, .34), transparent 42%),
+    linear-gradient(135deg, #020817, #061c3c 55%, #020817);
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+.member-app::before {
+  background: linear-gradient(90deg, rgba(1, 8, 22, .12), transparent 48%, rgba(1, 8, 22, .10));
+  opacity: 1;
+}
+.member-sidebar {
+  background: linear-gradient(180deg, rgba(2, 15, 39, .78), rgba(1, 8, 25, .88));
+  border-right-color: rgba(39, 188, 255, .48);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.member-main { background: transparent; }
+.member-topbar {
+  background: rgba(1, 9, 24, .30);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.gersa-home-hero {
+  position: relative;
+  min-height: clamp(340px, 52vh, 570px);
+  background: transparent;
+}
+.gersa-hero-orbit {
+  left: min(55vw, 760px);
+  top: 12px;
+  width: 390px;
+  height: 330px;
+  filter: drop-shadow(0 0 24px rgba(0, 177, 255, .42));
+}
+.gersa-hero-orbit::before,
+.gersa-hero-orbit::after {
+  border-color: rgba(82, 218, 255, .82);
+  box-shadow: 0 0 24px rgba(0, 172, 255, .62), inset 0 0 22px rgba(0, 172, 255, .16);
+}
+.gersa-hero-brain {
+  left: 104px;
+  top: 44px;
+  width: 176px;
+  height: 176px;
+  color: #a8f7ff;
+  border: 1px solid rgba(108, 231, 255, .46);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(31, 177, 255, .34), rgba(0, 53, 133, .14) 66%, transparent 72%);
+  filter: drop-shadow(0 0 30px #009dff);
+}
+.gersa-home-workbench {
+  margin: auto auto 0;
+  background: rgba(3, 19, 44, .70);
+  border-color: rgba(53, 195, 255, .62);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 18px 65px rgba(0, 0, 0, .38), 0 0 36px rgba(0, 145, 255, .20);
+}
+.gersa-prompt-heading b { color: #effaff; }
+.gersa-home-prompt {
+  background: rgba(12, 79, 139, .42);
+}
+.gersa-prompt-tools button {
+  border: 1px solid rgba(74, 211, 255, .24);
+}
+.gersa-prompt-tools button[type="submit"] {
+  background: linear-gradient(135deg, #00b9ff, #0874ed);
+}
+.member-app.light-theme {
+  background-image:
+    linear-gradient(90deg, rgba(218, 240, 255, .48), rgba(220, 241, 255, .26) 58%, rgba(218, 240, 255, .42)),
+    linear-gradient(180deg, rgba(218, 240, 255, .10), rgba(218, 240, 255, .20)),
+    url("https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2072&auto=format&fit=crop"),
+    linear-gradient(135deg, #d9efff, #9bc8e8);
+}
+.member-app.light-theme .gersa-home-workbench {
+  background: rgba(221, 241, 255, .84);
+}
+.member-app.light-theme .gersa-prompt-heading b { color: #103a5a; }
+@media (max-width: 760px) {
+  .member-app,
+  .member-app.light-theme { background-attachment: scroll; background-position: center top; }
+  .gersa-home-hero { min-height: 300px; }
+  .gersa-hero-orbit {
+    left: 43%;
+    top: 38px;
+    transform: scale(.66);
+    transform-origin: top left;
+    opacity: .82;
+  }
+  .gersa-home-workbench { margin: 18px auto 0; }
+}
