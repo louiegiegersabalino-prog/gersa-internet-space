@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createOneBrain } from "./core.js";
 import { routeOneBrainIntent } from "./router.js";
+import { createCapabilityRegistry } from "./capability-registry.js";
 
 const understand = async (_message) => ({
   primary_intent: "question",
@@ -36,6 +37,18 @@ describe("GERSA One Brain foundation", () => {
     expect(result.status).toBe("completed");
     expect(result.capability).toBe("conversation");
     expect(result.output).toEqual({ answer: "Hello GERSA" });
+    expect(execute).toHaveBeenCalledTimes(1);
+  });
+
+  it("dispatches capabilities registered through the shared registry", async () => {
+    const execute = vi.fn(async () => "registry output");
+    const registry = createCapabilityRegistry([
+      { id: "conversation", execute }
+    ]);
+    const brain = createOneBrain({ understand, capabilities: registry });
+    const result = await brain.process({ message: "Hello through registry" });
+    expect(result.status).toBe("completed");
+    expect(result.output).toBe("registry output");
     expect(execute).toHaveBeenCalledTimes(1);
   });
 
