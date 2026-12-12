@@ -7,3 +7,4 @@ export { analyzeSource, analyzeSourceSet } from "./sources/analyzer.js";
 export { extractClaimCandidates, matchEvidenceCandidates } from "./claims.js";
 export { evaluateClaimEvidence } from "./verification.js";
 export { synthesizeResearchAnswer } from "./synthesis.js";
+export { assessResearchQuality } from "./quality.js";
