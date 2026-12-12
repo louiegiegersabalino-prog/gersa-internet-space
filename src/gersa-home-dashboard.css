@@ -144,3 +144,29 @@
 .member-app.light-theme .gersa-prompt-heading p{color:#315d7c}
 .member-app.light-theme .gersa-home-prompt{background:rgba(195,229,250,.72)}
 @media(max-width:700px){.profile-menu-name{max-width:90px}.topbar-actions{gap:7px}.profile-menu-trigger{gap:5px;padding-right:7px}}
+
+
+/* Use the exact Earth-at-night background image supplied in the approved HTML reference. */
+.member-app{
+  background-image:
+    linear-gradient(90deg,rgba(1,9,25,.42),rgba(1,12,30,.16) 58%,rgba(1,9,25,.34)),
+    linear-gradient(180deg,rgba(1,8,22,.18),rgba(1,8,22,.42)),
+    url("https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2072&auto=format&fit=crop");
+  background-size:cover;
+  background-position:center center;
+  background-repeat:no-repeat;
+  background-attachment:fixed;
+}
+.member-app.light-theme{
+  background-image:
+    linear-gradient(90deg,rgba(15,23,42,.18),rgba(15,23,42,.12) 58%,rgba(15,23,42,.2)),
+    linear-gradient(180deg,rgba(15,23,42,.1),rgba(15,23,42,.25)),
+    url("https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2072&auto=format&fit=crop");
+  background-size:cover;
+  background-position:center center;
+  background-repeat:no-repeat;
+  background-attachment:fixed;
+}
+@media(max-width:760px){
+  .member-app,.member-app.light-theme{background-attachment:scroll;background-position:center top}
+}
