@@ -5,7 +5,7 @@ import { getSupabaseConfig } from "./_lib/supabase-config.js";
 const ALLOWED_PROVIDERS = ["gemini", "openai", "anthropic", "claude", "groq"];
 
 function responseForOneBrain(result) {
-  if (result.status === "completed" && result.capability === "image_generation") {
+  if (result.status === "completed" && ["image_generation", "sketching", "drawing", "lettering"].includes(result.capability)) {
     return {
       reply: "Image generated successfully.",
       image: result.output?.image ?? null,
