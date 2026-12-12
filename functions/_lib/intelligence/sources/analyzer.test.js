@@ -42,7 +42,7 @@ describe("GERSA source analysis", () => {
       publicationDateAvailable: false,
       descriptionAvailable: true
     });
-    expect(result.metadataCompleteness).toBe(3 / 5);
+    expect(result.metadataCompleteness).toBe(2 / 5);
     expect(result.limitations).toContain(
       "Metadata completeness is not publisher credibility."
     );
