@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight, ShieldCheck, Cloud, Cpu, Layers3, Menu, X, LogIn,
   UserPlus, LogOut, LayoutDashboard, Sparkles, FolderOpen, Settings,
-  Bell, Send, Paperclip, Minimize2, Maximize2, Video, Sun, Moon, ChevronDown
+  Bell, Send, Paperclip, ImagePlus, Minimize2, Maximize2, Video
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { saveGeneratedImage } from "./lib/generated-image-storage";
@@ -23,23 +23,10 @@ export default function App() {
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [activeSection, setActiveSection] = useState("overview");
-  const [transparentChat, setTransparentChat] = useState(() => {
-    try { return window.localStorage.getItem("gersa.chat.transparent") !== "false"; }
-    catch { return true; }
-  });
-  const [lightTheme, setLightTheme] = useState(() => {
-    try { return window.localStorage.getItem("gersa.workspace.lightTheme") === "true"; }
-    catch { return false; }
-  });
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [transparentChat, setTransparentChat] = useState(true);
   const [chatMinimized, setChatMinimized] = useState(false);
   const [chatInput, setChatInput] = useState("");
-  const [selectedAiProvider, setSelectedAiProvider] = useState(() => {
-    try {
-      const saved = window.localStorage.getItem("gersa.ai.provider");
-      return ["auto", "gemini", "groq"].includes(saved) ? saved : "auto";
-    } catch { return "auto"; }
-  });
+  const [selectedAiProvider, setSelectedAiProvider] = useState("auto");
   const [chatMessages, setChatMessages] = useState([]);
   const [chatBusy, setChatBusy] = useState(false);
   const [chatBusyMode, setChatBusyMode] = useState(null);
@@ -47,22 +34,6 @@ export default function App() {
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
-
-  useEffect(() => {
-    try { window.localStorage.setItem("gersa.chat.transparent", String(transparentChat)); }
-    catch { /* Preferences remain available for this session if storage is blocked. */ }
-  }, [transparentChat]);
-
-  useEffect(() => {
-    try { window.localStorage.setItem("gersa.workspace.lightTheme", String(lightTheme)); }
-    catch { /* Preferences remain available for this session if storage is blocked. */ }
-  }, [lightTheme]);
-
-  useEffect(() => {
-    try { window.localStorage.setItem("gersa.ai.provider", selectedAiProvider); }
-    catch { /* Preferences remain available for this session if storage is blocked. */ }
-  }, [selectedAiProvider]);
-
   const chatMessageScrollRef = useRef(null);
   const aiStudioConversationRef = useRef(null);
 
@@ -352,37 +323,15 @@ export default function App() {
       }
 
       const reply = result.reply || "Walang natanggap na sagot mula sa AI.";
-      let assistantMessage = {
-        role: "assistant",
-        text: reply,
-        provider: result.provider || null
-      };
-
-      if (typeof result.image === "string" && result.image.trim()) {
-        let storageStatus = "Saved to My Files / Images.";
-        try {
-          await saveGeneratedImage({
-            supabase,
-            userId: session.user.id,
-            imageBase64: result.image
-          });
-        } catch (storageError) {
-          console.error("[GERSA IMAGE STORAGE]", storageError);
-          storageStatus = "Image generated, but could not be saved to My Files. You can still download it below.";
-        }
-
-        assistantMessage = {
-          ...assistantMessage,
-          imageModel: result.model === "@cf/black-forest-labs/flux-2-klein-4b"
-            ? "FLUX.2 KLEIN"
-            : "GERSA IMAGE",
-          imageDataUrl: `data:${result.mimeType || "image/png"};base64,${result.image}`,
-          storageStatus
-        };
-      }
-
       await saveChatMessage(conversationId, "assistant", reply, result.provider || null);
-      setChatMessages(current => [...current, assistantMessage]);
+      setChatMessages(current => [
+        ...current,
+        {
+          role: "assistant",
+          text: reply,
+          provider: result.provider || null
+        }
+      ]);
 
     } catch (error) {
       setChatMessages(current => [
@@ -393,6 +342,123 @@ export default function App() {
         }
       ]);
       setHistoryError("May problema sa pag-save o pagproseso ng usapan. Pakisubukan muli.");
+    } finally {
+      setChatBusy(false);
+      setChatBusyMode(null);
+    }
+  }
+
+  async function generateImage(event) {
+    event.preventDefault();
+
+    const prompt = chatInput.trim();
+
+    if (!prompt || chatBusy) return;
+
+    if (prompt.length > 4000) {
+      setChatMessages(current => [
+        ...current,
+        {
+          role: "assistant",
+          text: "Image prompts must be 4,000 characters or fewer."
+        }
+      ]);
+      return;
+    }
+
+    if (!supabase) {
+      setChatMessages(current => [
+        ...current,
+        { role: "user", text: `Generate image: ${prompt}` },
+        { role: "assistant", text: "Hindi available ang Supabase connection." }
+      ]);
+      setChatInput("");
+      return;
+    }
+
+    setChatInput("");
+    setChatBusy(true);
+    setChatBusyMode("image");
+
+    setChatMessages(current => [
+      ...current,
+      { role: "user", text: `Generate image: ${prompt}` }
+    ]);
+
+    try {
+      const { data, error } = await supabase.auth.getSession();
+
+      if (error) throw error;
+
+      const accessToken = data.session?.access_token;
+
+      if (!accessToken) {
+        throw new Error("Mag-login muli para magamit ang GERSA image generation.");
+      }
+
+      const response = await fetch("/api/image", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({ prompt })
+      });
+
+      const contentType = response.headers.get("content-type") || "";
+      const responseText = await response.text();
+
+      let result;
+      try {
+        result = responseText ? JSON.parse(responseText) : {};
+      } catch {
+        throw new Error(
+          `GERSA image service returned a non-JSON response (HTTP ${response.status}; ${contentType || "unknown content type"}).`
+        );
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          result.error || `Hindi nakagawa ng image ang GERSA. (HTTP ${response.status})`
+        );
+      }
+
+      if (typeof result.image !== "string" || !result.image.trim()) {
+        throw new Error("Walang image data na natanggap mula sa GERSA image service.");
+      }
+
+      let storageStatus = "Saved to My Files / Images.";
+      try {
+        await saveGeneratedImage({
+          supabase,
+          userId: session.user.id,
+          imageBase64: result.image
+        });
+      } catch (storageError) {
+        console.error("[GERSA IMAGE STORAGE]", storageError);
+        storageStatus = "Image generated, but could not be saved to My Files. You can still download it below.";
+      }
+
+      setChatMessages(current => [
+        ...current,
+        {
+          role: "assistant",
+          text: "Image generated successfully.",
+          imageModel: result.model === "@cf/black-forest-labs/flux-2-klein-4b"
+            ? "FLUX.2 KLEIN"
+            : "GERSA IMAGE",
+          imageDataUrl: `data:image/png;base64,${result.image}`,
+          storageStatus
+        }
+      ]);
+    } catch (error) {
+      setChatMessages(current => [
+        ...current,
+        {
+          role: "assistant",
+          text: error.message || "Hindi available ang GERSA image generation. Subukan muli."
+        }
+      ]);
     } finally {
       setChatBusy(false);
       setChatBusyMode(null);
@@ -416,8 +482,7 @@ export default function App() {
       "Member";
 
     return (
-      <div className={`member-app ${lightTheme ? "light-theme" : ""}`}>
-        
+      <div className="member-app">
         <aside className={`member-sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
           <a className="brand member-brand" href="#member-home">
             <span className="brand-mark"><Layers3 size={22}/></span>
@@ -476,51 +541,56 @@ export default function App() {
             </div>
 
             <div className="topbar-actions">
-              <button className="icon-button theme-toggle" onClick={() => setLightTheme(value => !value)} aria-label={lightTheme ? "Switch to dark appearance" : "Switch to light appearance"} title="Toggle workspace brightness" aria-pressed={lightTheme}>
-                {lightTheme ? <Moon size={18}/> : <Sun size={18}/>}
+              <button className="icon-button" aria-label="Notifications coming soon" title="Notifications are not available yet" disabled>
+                <Bell size={18}/>
               </button>
-              <button className="icon-button notification-button" aria-label="Notifications are not available yet" title="Notifications are not available yet" disabled><Bell size={18}/></button>
-              <div className="profile-menu-wrap">
-                <button className="profile-menu-trigger" onClick={() => setProfileMenuOpen(value => !value)} aria-expanded={profileMenuOpen} aria-haspopup="menu">
-                  <span className="topbar-avatar">{display.slice(0, 1).toUpperCase()}</span><span className="profile-menu-name">{display}</span><ChevronDown size={15}/>
-                </button>
-                {profileMenuOpen && <div className="profile-menu" role="menu">
-                  <div className="profile-menu-email">{session.user.email}</div>
-                  <button role="menuitem" onClick={() => { setActiveSection("settings"); setProfileMenuOpen(false); }}>Settings</button>
-                  <button role="menuitem" onClick={() => { setProfileMenuOpen(false); signOut(); }}>Sign out</button>
-                </div>}
-              </div>
+              <div className="topbar-avatar">{display.slice(0, 1).toUpperCase()}</div>
             </div>
           </header>
 
           <main className="member-content">
             {activeSection === "overview" && <>
-              <section className="gersa-home-hero">
-                <div className="gersa-hero-copy">
-                  <div className="section-kicker">YOUR INTELLIGENT DIGITAL ECOSYSTEM</div>
-                  <h1>GERSA</h1>
-                  <h2>One Brain. One Workspace.<br/><span>Endless Possibilities.</span></h2>
-                  <p>Your Intelligent Digital Ecosystem</p>
-                  <div className="gersa-hero-orbit" aria-hidden="true"><div className="gersa-hero-brain"><Sparkles size={76}/></div><i/><b/><em/></div>
-                  <div className="gersa-dream-script">Dream<br/>Create<br/>Achieve</div>
+              <div className="welcome-heading">
+                <div>
+                  <div className="section-kicker">YOUR DIGITAL WORKSPACE</div>
+                  <h1>Welcome to GERSA, {display}.</h1>
+                  <p>Everything you need, connected in one space.</p>
                 </div>
-              </section>
+                <div className="welcome-mark"><Sparkles size={25}/></div>
+              </div>
 
-              <section className="gersa-home-workbench">
-                {chatMessages.length > 0 && <div className="gersa-home-messages" role="log" aria-live="polite">
-                  {chatMessages.map((message,index) => <article key={`home-${message.role}-${index}`} className={`gersa-home-message ${message.role}`}>
-                    <b>{message.role === "user" ? "You" : message.provider ? `${message.provider.toUpperCase()} • GERSA AI` : "GERSA AI"}</b>
-                    <p>{message.text}</p>
-                    {message.imageDataUrl && <img src={message.imageDataUrl} alt="Generated by GERSA AI"/>}
-                  </article>)}
-                  {chatBusy && <p className="gersa-home-loading">GERSA One Brain is working...</p>}
-                </div>}
-                <div className="gersa-prompt-heading"><Sparkles size={26}/><div><b>What would you like to do today?</b><p>Just tell me what you need. I'll take care of the rest.</p></div></div>
-                <form className="gersa-home-prompt" onSubmit={sendChat}>
-                  <textarea value={chatInput} onChange={event => setChatInput(event.target.value)} placeholder="Ask GERSA One Brain anything..." aria-label="Message GERSA One Brain" rows={2} maxLength={10000} disabled={chatBusy}/>
-                  <div className="gersa-prompt-tools"><button type="button" title="Open AI Studio" onClick={() => setActiveSection("ai")}><Sparkles size={20}/></button><button type="submit" aria-label="Send message" disabled={!chatInput.trim() || chatBusy}><Send size={20}/></button></div>
-                </form>
-                <div className="gersa-onebrain-footer"><Sparkles size={18}/><b>Powered by GERSA One Brain</b><span>•</span> Smarter. Faster. More Helpful.</div>
+              <div className="quick-actions">
+                <button className="workspace-card" onClick={() => setActiveSection("ai")}>
+                  <span className="workspace-icon"><Sparkles/></span>
+                  <b>AI Studio</b><small>Explore AI tools</small>
+                  <ArrowRight className="card-arrow" size={17}/>
+                </button>
+
+                <button className="workspace-card" onClick={() => setActiveSection("files")}>
+                  <span className="workspace-icon"><Cloud/></span>
+                  <b>My Files</b><small>Your personal file space</small>
+                  <ArrowRight className="card-arrow" size={17}/>
+                </button>
+
+                <button className="workspace-card" onClick={() => setActiveSection("projects")}>
+                  <span className="workspace-icon"><Layers3/></span>
+                  <b>My Projects</b><small>Organize your work</small>
+                  <ArrowRight className="card-arrow" size={17}/>
+                </button>
+
+                <button className="workspace-card" onClick={() => setActiveSection("security")}>
+                  <span className="workspace-icon"><ShieldCheck/></span>
+                  <b>Security Center</b><small>Account protection</small>
+                  <ArrowRight className="card-arrow" size={17}/>
+                </button>
+              </div>
+
+              <section className="welcome-note panel">
+                <div className="welcome-note-icon"><Cpu size={21}/></div>
+                <div>
+                  <b>Your workspace is ready to grow</b>
+                  <p>New GERSA tools and services will appear here as they become available.</p>
+                </div>
               </section>
             </>}
 
@@ -617,8 +687,16 @@ export default function App() {
                     disabled={chatBusy}
                   />
                   <div className="ai-studio-composer-footer">
-                    <span>Chat: maximum 10,000 characters. Image requests are handled automatically when you describe what to create.</span>
+                    <span>Chat: maximum 10,000 characters. Image prompt: maximum 4,000 characters.</span>
                     <div className="ai-studio-composer-actions">
+                      <button
+                        type="button"
+                        className="ai-studio-image-button"
+                        onClick={generateImage}
+                        disabled={!chatInput.trim() || chatBusy}
+                      >
+                        <ImagePlus size={16}/> Generate image
+                      </button>
                       <button type="submit" className="ai-studio-send" disabled={!chatInput.trim() || chatBusy}>
                         <Send size={16}/> Send message
                       </button>
@@ -637,70 +715,22 @@ export default function App() {
             {activeSection === "meta-video" && <MetaVideoGenerator />}
 
             {activeSection === "security" && (
-              <section className="workspace-settings-page">
-                <div className="settings-page-heading">
-                  <div className="settings-page-icon"><ShieldCheck size={25}/></div>
-                  <div><div className="section-kicker">ACCOUNT PROTECTION</div><h1>Security Center</h1><p>Review your signed-in account and essential safety controls.</p></div>
-                </div>
-                <div className="settings-card-grid">
-                  <article className="settings-card">
-                    <div className="settings-card-top"><ShieldCheck size={19}/><span className="settings-status">Authenticated</span></div>
-                    <h2>Current session</h2>
-                    <p>You are signed in to GERSA with your current account.</p>
-                    <div className="settings-detail"><span>Account email</span><b>{session.user.email || "Email unavailable"}</b></div>
-                    <div className="settings-detail"><span>Authentication</span><b>Supabase Auth</b></div>
-                  </article>
-                  <article className="settings-card">
-                    <div className="settings-card-top"><LogOut size={19}/></div>
-                    <h2>Sign out safely</h2>
-                    <p>End this session on the current device. Sign in again to access your workspace.</p>
-                    <button className="settings-action-button" onClick={signOut}><LogOut size={16}/> Sign out</button>
-                  </article>
-                  <article className="settings-card settings-card-wide">
-                    <div className="settings-card-top"><ShieldCheck size={19}/><span className="settings-status settings-status-muted">Security guidance</span></div>
-                    <h2>Protect your account</h2>
-                    <ul><li>Never share your password or sign-in codes.</li><li>Use a unique, strong password for your account.</li><li>Sign out when using a shared computer.</li></ul>
-                    <p className="settings-note">Detailed login history, device management, and multi-factor authentication are not yet available in this workspace.</p>
-                  </article>
-                </div>
+              <section className="module-placeholder panel">
+                <ShieldCheck/>
+                <div className="section-kicker">ACCOUNT PROTECTION</div>
+                <h1>Security Center</h1>
+                <p>Security tools and account activity controls will be added here.</p>
+                <span className="coming-soon">In development</span>
               </section>
             )}
 
             {activeSection === "settings" && (
-              <section className="workspace-settings-page">
-                <div className="settings-page-heading">
-                  <div className="settings-page-icon"><Settings size={25}/></div>
-                  <div><div className="section-kicker">WORKSPACE PREFERENCES</div><h1>Settings</h1><p>Personalize the appearance and behavior of your GERSA workspace.</p></div>
-                </div>
-                <div className="settings-card-grid">
-                  <article className="settings-card">
-                    <div className="settings-card-top"><Sun size={19}/></div>
-                    <h2>Appearance</h2>
-                    <p>Choose the workspace brightness.</p>
-                    <div className="settings-choice-row"><span>{lightTheme ? "Light appearance" : "Dark appearance"}</span><button className="settings-action-button" onClick={() => setLightTheme(value => !value)}>{lightTheme ? <Moon size={16}/> : <Sun size={16}/>} Switch to {lightTheme ? "Dark" : "Light"}</button></div>
-                  </article>
-                  <article className="settings-card">
-                    <div className="settings-card-top"><Sparkles size={19}/></div>
-                    <h2>AI provider</h2>
-                    <p>Choose how GERSA selects the response engine.</p>
-                    <select className="settings-select" value={selectedAiProvider} onChange={event => setSelectedAiProvider(event.target.value)} aria-label="Preferred AI provider">
-                      <option value="auto">Automatic (Gemini primary, Groq fallback)</option><option value="gemini">Google Gemini</option><option value="groq">Groq</option>
-                    </select>
-                    <span className="settings-note">Unavailable providers are not selectable.</span>
-                  </article>
-                  <article className="settings-card">
-                    <div className="settings-card-top"><Layers3 size={19}/></div>
-                    <h2>Chat appearance</h2>
-                    <p>Adjust the assistant panel transparency.</p>
-                    <button className="settings-action-button" onClick={() => setTransparentChat(value => !value)}>{transparentChat ? "Use solid dark chat" : "Use transparent chat"}</button>
-                  </article>
-                  <article className="settings-card">
-                    <div className="settings-card-top"><UserPlus size={19}/></div>
-                    <h2>Signed-in account</h2>
-                    <p>{session.user.email || "Your account email is unavailable."}</p>
-                    <button className="settings-action-button settings-danger-button" onClick={signOut}><LogOut size={16}/> Sign out</button>
-                  </article>
-                </div>
+              <section className="module-placeholder panel">
+                <Settings/>
+                <div className="section-kicker">PREFERENCES</div>
+                <h1>Settings</h1>
+                <p>Account and workspace preferences will be available here.</p>
+                <span className="coming-soon">Coming in a future phase</span>
               </section>
             )}
           </main>
@@ -833,6 +863,17 @@ export default function App() {
                   disabled
                 >
                   <Paperclip size={18}/>
+                </button>
+
+                <button
+                  type="button"
+                  className="chat-attach"
+                  aria-label="Generate image"
+                  title="Generate image"
+                  onClick={generateImage}
+                  disabled={!chatInput.trim() || chatBusy}
+                >
+                  <ImagePlus size={18}/>
                 </button>
 
                 <button
