@@ -54,6 +54,12 @@ describe("GERSA Drama scene version history contract", () => {
     expect(migration).not.toMatch(/on public\.drama_scene_versions for all/i);
   });
 
+  it("scopes revision reads and inserts to the authenticated owner and scene", () => {
+    expect(migration).toMatch(/on public\.drama_scene_versions for select to authenticated\s+using \(auth\.uid\(\) = user_id\)/i);
+    expect(migration).toMatch(/on public\.drama_scene_versions for insert to authenticated[\s\S]*?with check \([\s\S]*?auth\.uid\(\) = user_id[\s\S]*?s\.id = scene_id and s\.user_id = auth\.uid\(\)/i);
+    expect(migration).not.toMatch(/on public\.drama_scene_versions for (update|delete|all)/i);
+  });
+
   it("limits the RPC to authenticated members and validates incoming fields", () => {
     expect(migration).toContain("revoke all on function public.save_drama_scene_revision");
     expect(migration).toContain("to authenticated");
