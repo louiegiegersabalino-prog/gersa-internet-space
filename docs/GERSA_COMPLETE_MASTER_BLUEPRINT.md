@@ -1118,3 +1118,18 @@ The original Part 1 inventory remains useful as a record of what Gemini inspecte
 7. Do not copy the uploaded Gemini starter `package.json`, `App.tsx`, `main.tsx`, `index.css`, or its environment examples over upstream files. They belong to a different workspace and would discard working GERSA code/configuration.
 8. Any production runtime, Supabase migration application, Cloudflare secret, deployment-gate, or billing change requires its own verification and owner approval.
 
+
+
+---
+
+# GERSA KNOWLEDGE & TRUTH JUDGMENT ADDENDUM (2026-12-12)
+
+The One Brain Knowledge System must cover dictionary and language knowledge, science, technology, inventions, engineering, and future domains. It must also distinguish factual correctness, logical validity, contradiction, source quality, safety, legal status, ethical judgment, and opinion. These are separate judgments and must not be collapsed into one true/false label.
+
+Canonical judgment outcomes: `correct`, `incorrect`, `partially_correct`, `misleading`, `unverified`, `insufficient_information`, `context_dependent`, `outdated`, `disputed`, and `not_a_factual_claim`. Every result must retain scope, date, evidence, provenance, uncertainty, rationale, and review status. A contradiction only identifies incompatible claims; it does not prove which claim is true.
+
+Few-shot examples and contrastive pairs are design aids, not evidence. Temporal claims with non-overlapping validity periods may both be historically correct; different definitions, study findings, versions, jurisdictions, and operating conditions require context alignment before a conflict is declared. Severity must reflect potential consequences and applicable standards, not merely numerical differences. Numeric confidence requires calibration against human-reviewed evaluation data.
+
+The detailed architecture, claim lifecycle, safety rules, corrected few-shot guidance, and implementation phases are specified in [GERSA Knowledge, Truth, Correctness & Judgment Architecture](./GERSA_KNOWLEDGE_TRUTH_JUDGMENT_SPEC.md).
+
+**Status:** Designed / not implemented. No production behavior or knowledge source is implied by this addendum.
