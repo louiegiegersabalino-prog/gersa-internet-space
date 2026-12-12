@@ -5,7 +5,7 @@ This folder contains the provider-neutral orchestration layer shared by AI Assis
 ## Composition
 
 - `createOneBrain()` accepts an understanding function and registered capability handlers.
-- `createInputUnderstandingAdapter()` adapts the GERSA Input Understanding V3 pipeline.
+- `createInputUnderstandingAdapter()` adapts the GERSA Input Understanding V3 pipeline.\n- `createBaselineInputUnderstanding()` composes the existing Filipino/English/Taglish language analyzer with the new conservative English/Filipino intent analyzer.
 - The adapter requires a non-empty, reviewed analyzer registry and a successful structured pipeline result.
 - `routeOneBrainIntent()` routes only structured intent; it never guesses from raw prompt keywords.
 - `createOneBrainPlan()` creates a deterministic execution plan and carries review requirements.
@@ -13,7 +13,7 @@ This folder contains the provider-neutral orchestration layer shared by AI Assis
 
 ## Important integration boundary
 
-The current Input Understanding V3 package defines a pipeline and analyzer contract. The repository audit did not find a ready-to-use production analyzer registry. Therefore, the adapter is a tested integration seam, not a claim that full natural-language understanding is already operational. A production composition must supply reviewed analyzers before it can be enabled.
+The current V3 baseline includes language detection for Filipino/English/Taglish and a conservative phrase-rule intent analyzer. It is not worldwide multilingual semantic understanding, does not provide deep semantic reasoning, and intentionally asks for clarification when intent evidence is ambiguous. The adapter is a tested baseline integration seam, not a claim that full natural-language understanding is already operational. A production composition must supply reviewed analyzers before it can be enabled.
 
 Likewise, no endpoint or frontend currently invokes this module. The next integration stage must build and test the analyzer registry, compose the existing conversation engine as a capability, then connect both interfaces to one authenticated endpoint. Do not bypass the existing auth, quota, ownership, or usage-limit checks.
 
