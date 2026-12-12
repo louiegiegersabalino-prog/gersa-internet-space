@@ -713,22 +713,70 @@ export default function App() {
             {activeSection === "meta-video" && <MetaVideoGenerator />}
 
             {activeSection === "security" && (
-              <section className="module-placeholder panel">
-                <ShieldCheck/>
-                <div className="section-kicker">ACCOUNT PROTECTION</div>
-                <h1>Security Center</h1>
-                <p>Security tools and account activity controls will be added here.</p>
-                <span className="coming-soon">In development</span>
+              <section className="workspace-settings-page">
+                <div className="settings-page-heading">
+                  <div className="settings-page-icon"><ShieldCheck size={25}/></div>
+                  <div><div className="section-kicker">ACCOUNT PROTECTION</div><h1>Security Center</h1><p>Review your signed-in account and essential safety controls.</p></div>
+                </div>
+                <div className="settings-card-grid">
+                  <article className="settings-card">
+                    <div className="settings-card-top"><ShieldCheck size={19}/><span className="settings-status">Authenticated</span></div>
+                    <h2>Current session</h2>
+                    <p>You are signed in to GERSA with your current account.</p>
+                    <div className="settings-detail"><span>Account email</span><b>{session.user.email || "Email unavailable"}</b></div>
+                    <div className="settings-detail"><span>Authentication</span><b>Supabase Auth</b></div>
+                  </article>
+                  <article className="settings-card">
+                    <div className="settings-card-top"><LogOut size={19}/></div>
+                    <h2>Sign out safely</h2>
+                    <p>End this session on the current device. Sign in again to access your workspace.</p>
+                    <button className="settings-action-button" onClick={signOut}><LogOut size={16}/> Sign out</button>
+                  </article>
+                  <article className="settings-card settings-card-wide">
+                    <div className="settings-card-top"><ShieldCheck size={19}/><span className="settings-status settings-status-muted">Security guidance</span></div>
+                    <h2>Protect your account</h2>
+                    <ul><li>Never share your password or sign-in codes.</li><li>Use a unique, strong password for your account.</li><li>Sign out when using a shared computer.</li></ul>
+                    <p className="settings-note">Detailed login history, device management, and multi-factor authentication are not yet available in this workspace.</p>
+                  </article>
+                </div>
               </section>
             )}
 
             {activeSection === "settings" && (
-              <section className="module-placeholder panel">
-                <Settings/>
-                <div className="section-kicker">PREFERENCES</div>
-                <h1>Settings</h1>
-                <p>Account and workspace preferences will be available here.</p>
-                <span className="coming-soon">Coming in a future phase</span>
+              <section className="workspace-settings-page">
+                <div className="settings-page-heading">
+                  <div className="settings-page-icon"><Settings size={25}/></div>
+                  <div><div className="section-kicker">WORKSPACE PREFERENCES</div><h1>Settings</h1><p>Personalize the appearance and behavior of your GERSA workspace.</p></div>
+                </div>
+                <div className="settings-card-grid">
+                  <article className="settings-card">
+                    <div className="settings-card-top"><Sun size={19}/></div>
+                    <h2>Appearance</h2>
+                    <p>Choose the workspace brightness.</p>
+                    <div className="settings-choice-row"><span>{lightTheme ? "Light appearance" : "Dark appearance"}</span><button className="settings-action-button" onClick={() => setLightTheme(value => !value)}>{lightTheme ? <Moon size={16}/> : <Sun size={16}/>} Switch to {lightTheme ? "Dark" : "Light"}</button></div>
+                  </article>
+                  <article className="settings-card">
+                    <div className="settings-card-top"><Sparkles size={19}/></div>
+                    <h2>AI provider</h2>
+                    <p>Choose how GERSA selects the response engine.</p>
+                    <select className="settings-select" value={selectedAiProvider} onChange={event => setSelectedAiProvider(event.target.value)} aria-label="Preferred AI provider">
+                      <option value="auto">Automatic (Gemini primary, Groq fallback)</option><option value="gemini">Google Gemini</option><option value="groq">Groq</option>
+                    </select>
+                    <span className="settings-note">Unavailable providers are not selectable.</span>
+                  </article>
+                  <article className="settings-card">
+                    <div className="settings-card-top"><Layers3 size={19}/></div>
+                    <h2>Chat appearance</h2>
+                    <p>Adjust the assistant panel transparency.</p>
+                    <button className="settings-action-button" onClick={() => setTransparentChat(value => !value)}>{transparentChat ? "Use solid dark chat" : "Use transparent chat"}</button>
+                  </article>
+                  <article className="settings-card">
+                    <div className="settings-card-top"><UserPlus size={19}/></div>
+                    <h2>Signed-in account</h2>
+                    <p>{session.user.email || "Your account email is unavailable."}</p>
+                    <button className="settings-action-button settings-danger-button" onClick={signOut}><LogOut size={16}/> Sign out</button>
+                  </article>
+                </div>
               </section>
             )}
           </main>
