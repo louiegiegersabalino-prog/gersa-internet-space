@@ -43,7 +43,8 @@ export function reviewResearchPacket({
     if (relationByPair.has(pair)) throw new TypeError("Duplicate claim/evidence review decision");
     relationByPair.add(pair);
     return Object.freeze({
-      ...source, relation: decision.relation, reviewed: true,
+      ...source, id: source.id + "::" + decision.claimId, sourceEvidenceId: source.id,
+      relation: decision.relation, reviewed: true,
       reviewedBy: reviewerLabel?.trim() ?? null,
       reviewedAt: now.toISOString(), claimId: decision.claimId
     });
