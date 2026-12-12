@@ -325,6 +325,22 @@ export default function MyFiles({ userId }) {
       {error && <div className="my-files-alert error" role="alert">{error}</div>}
       {notice && <div className="my-files-alert success" role="status">{notice}</div>}
 
+      <div className="my-files-library-tools">
+        <label className="my-files-search">
+          <Search size={16}/>
+          <input value={searchQuery} onChange={event => setSearchQuery(event.target.value)} placeholder="Search files and folders..." aria-label="Search files and folders"/>
+          {searchQuery && <button type="button" onClick={() => setSearchQuery("")} aria-label="Clear search"><X size={14}/></button>}
+        </label>
+        <label className="my-files-sort-label">Sort by
+          <select value={sortBy} onChange={event => setSortBy(event.target.value)} aria-label="Sort files">
+            <option value="newest">Newest</option>
+            <option value="name">Name A–Z</option>
+            <option value="largest">Largest</option>
+          </select>
+        </label>
+        <span className="my-files-count">{visibleItems.length} {visibleItems.length === 1 ? "item" : "items"}</span>
+      </div>
+
       <div className="my-files-list">
         {loading ? (
           <div className="my-files-empty"><LoaderCircle className="my-files-spin" size={22}/> Loading your files...</div>
