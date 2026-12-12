@@ -35,6 +35,7 @@ export default function App() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
   const chatMessageScrollRef = useRef(null);
+  const aiStudioConversationRef = useRef(null);
 
   useEffect(() => {
     if (!supabase) return;
@@ -125,6 +126,11 @@ export default function App() {
     const messageArea = chatMessageScrollRef.current;
     if (messageArea) messageArea.scrollTop = messageArea.scrollHeight;
   }, [chatMessages, chatBusy, activeConversationId]);
+
+  useEffect(() => {
+    const messageArea = aiStudioConversationRef.current;
+    if (messageArea) messageArea.scrollTop = messageArea.scrollHeight;
+  }, [chatMessages, chatBusy, activeConversationId, activeSection]);
 
   async function createConversation(firstMessage = "New conversation") {
     if (!supabase || !session?.user?.id) throw new Error("Mag-login muli para mag-save ng conversation.");
@@ -624,7 +630,7 @@ export default function App() {
                   />
                   <div className="ai-studio-main">
                     {historyError && <div className="notice notice-warn" role="status">{historyError}</div>}
-                    <div className="ai-studio-conversation" role="log" aria-live="polite" aria-relevant="additions">
+                    <div className="ai-studio-conversation" ref={aiStudioConversationRef} role="log" aria-live="polite" aria-relevant="additions">
                   {chatMessages.length === 0 ? (
                     <div className="ai-studio-empty">
                       <span className="workspace-icon"><Sparkles size={22}/></span>
