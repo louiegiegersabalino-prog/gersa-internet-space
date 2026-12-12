@@ -29,6 +29,13 @@ describe("GERSA Drama scene version history contract", () => {
     expect(editor).toContain("p_expected_version: editing.expectedVersion");
   });
 
+  it("refreshes the project after a stale scene revision conflict", () => {
+    expect(editor).toContain("function isStaleSceneRevision(error)");
+    expect(editor).toContain('error?.code === "40001"');
+    expect(editor).toContain("await onSaved?.(null)");
+    expect(editor).toContain("buksan muli ang scene bago mag-edit");
+  });
+
   it("records the previous snapshot before applying the new scene values", () => {
     const snapshotIndex = migration.indexOf("insert into public.drama_scene_versions");
     const updateIndex = migration.indexOf("update public.drama_scenes");
