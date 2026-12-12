@@ -10,3 +10,5 @@ export { createOneBrainPlan } from "./planner.js";
 export { createOneBrain } from "./core.js";
 
 export { createInputUnderstandingAdapter } from "./input-understanding.js";
+
+export { createCapabilityRegistry, listOneBrainCapabilities } from "./capability-registry.js";
