@@ -231,6 +231,10 @@ export default function DramaProjectEditor({ project, details, onSaved }) {
               </div>
               {version.change_summary && <p>{version.change_summary}</p>}
               {snapshot.title && <p><b>Title:</b> {snapshot.title}</p>}
+              {snapshot.purpose && <p><b>Purpose:</b> {snapshot.purpose}</p>}
+              {snapshot.location && <p><b>Location:</b> {snapshot.location}</p>}
+              {snapshot.time_of_day && <p><b>Time:</b> {snapshot.time_of_day}</p>}
+              {Number.isInteger(snapshot.duration_seconds) && <p><b>Duration:</b> {snapshot.duration_seconds} seconds</p>}
               {snapshot.action && <p><b>Previous action:</b> {snapshot.action}</p>}
               {Array.isArray(snapshot.dialogue) && snapshot.dialogue.length > 0 && (
                 <div className="drama-dialogue">
@@ -239,6 +243,12 @@ export default function DramaProjectEditor({ project, details, onSaved }) {
                     <p key={index}><strong>{line.speaker || "Speaker"}:</strong> {line.line || ""}</p>
                   ))}
                 </div>
+              )}
+              {snapshot.negative_prompt && (
+                <details className="drama-prompt-details">
+                  <summary>View previous negative prompt</summary>
+                  <p>{snapshot.negative_prompt}</p>
+                </details>
               )}
               {version.prompt_snapshot && (
                 <details className="drama-prompt-details">
