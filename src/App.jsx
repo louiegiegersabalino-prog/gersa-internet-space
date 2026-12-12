@@ -575,18 +575,6 @@ export default function App() {
                   <textarea value={chatInput} onChange={event => setChatInput(event.target.value)} placeholder="Ask GERSA One Brain anything..." aria-label="Message GERSA One Brain" rows={2} maxLength={10000} disabled={chatBusy}/>
                   <div className="gersa-prompt-tools"><button type="button" title="Generate image" onClick={generateImage} disabled={!chatInput.trim() || chatBusy}><ImagePlus size={20}/></button><button type="button" title="Open AI Studio" onClick={() => setActiveSection("ai")}><Sparkles size={20}/></button><button type="submit" aria-label="Send message" disabled={!chatInput.trim() || chatBusy}><Send size={20}/></button></div>
                 </form>
-                <div className="gersa-capability-grid">
-                  <button onClick={() => {setChatInput("Create an image: ");}}><ImagePlus/><b>Generate<br/>Images</b></button>
-                  <button onClick={() => setActiveSection("meta-video")}><Video/><b>Create<br/>Videos</b></button>
-                  <button onClick={() => {setActiveSection("ai");setChatInput("Help me write or edit code: ");}}><Cpu/><b>Write & Edit<br/>Code</b></button>
-                  <button onClick={() => {setActiveSection("ai");setChatInput("Help me sketch and draw: ");}}><Sparkles/><b>Sketch & Draw</b></button>
-                  <button onClick={() => {setActiveSection("ai");setChatInput("Create an illustration: ");}}><Layers3/><b>Create<br/>Illustrations</b></button>
-                  <button onClick={() => {setActiveSection("ai");setChatInput("Help me with design and lettering: ");}}><Settings/><b>Design<br/>& Lettering</b></button>
-                  <button onClick={() => {setActiveSection("ai");setChatInput("Research and analyze: ");}}><Cloud/><b>Research &<br/>Analyze</b></button>
-                  <button onClick={() => {setActiveSection("ai");setChatInput("Help me plan and organize: ");}}><LayoutDashboard/><b>Plan & Organize</b></button>
-                  <button onClick={() => setActiveSection("projects")}><Layers3/><b>Automate<br/>Tasks</b></button>
-                  <button onClick={() => setActiveSection("files")}><FolderOpen/><b>More Tools<br/>& Features</b></button>
-                </div>
                 <div className="gersa-onebrain-footer"><Sparkles size={18}/><b>Powered by GERSA One Brain</b><span>•</span> Smarter. Faster. More Helpful.</div>
               </section>
             </>}
