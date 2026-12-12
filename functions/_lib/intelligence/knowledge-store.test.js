@@ -8,19 +8,17 @@ const record = {
 };
 
 function makeClient({ insertResult, listResult } = {}) {
-  const query = {
-    eq: vi.fn(() => query),
-    order: vi.fn(() => query),
-    limit: vi.fn(async () => listResult ?? { data: [], error: null })
-  };
-  const insertBuilder = {
-    insert: vi.fn(() => insertBuilder),
-    select: vi.fn(() => insertBuilder),
+  const builder = {
+    insert: vi.fn(() => builder),
+    select: vi.fn(() => builder),
+    eq: vi.fn(() => builder),
+    order: vi.fn(() => builder),
+    limit: vi.fn(async () => listResult ?? { data: [], error: null }),
     single: vi.fn(async () => insertResult ?? { data: { id: "row-1", record }, error: null })
   };
   return {
     auth: { getUser: vi.fn(async () => ({ data: { user: { id: "user-1" } }, error: null })) },
-    from: vi.fn(() => ({ ...query, ...insertBuilder }))
+    from: vi.fn(() => builder)
   };
 }
 
@@ -50,6 +48,14 @@ describe("GERSA persistent knowledge storage adapter", () => {
     await expect(appendKnowledgeRecordVersion({
       client, collectionId: "research-1", version: 1, record: { ...record, text: "x".repeat(300000) }
     })).rejects.toThrow("256 KB");
+  });
+
+  it("rejects a forged verified record without reviewed supporting evidence", async () => {
+    const client = makeClient();
+    const forged = { ...record, reviewed: false, sources: [] };
+    await expect(appendKnowledgeRecordVersion({
+      client, collectionId: "research-1", version: 1, record: forged
+    })).rejects.toThrow("verified records require explicit review");
   });
 
   it("reports duplicate versions without overwriting history", async () => {
