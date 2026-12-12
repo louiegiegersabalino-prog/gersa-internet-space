@@ -89,7 +89,7 @@ describe("GERSA production One Brain composition", () => {
       env: { AI: { run: vi.fn() } },
       generateImageFn,
       checkUsageLimit: async () => null,
-      understand: async () => understood(intent, message)
+      understand: async () => understood("creation", message)
     });
 
     const result = await brain.process({ message });
