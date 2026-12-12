@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight, ShieldCheck, Cloud, Cpu, Layers3, Menu, X, LogIn,
   UserPlus, LogOut, LayoutDashboard, Sparkles, FolderOpen, Settings,
@@ -34,6 +34,7 @@ export default function App() {
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
+  const chatMessageScrollRef = useRef(null);
 
   useEffect(() => {
     if (!supabase) return;
@@ -120,6 +121,11 @@ export default function App() {
     return () => { cancelled = true; };
   }, [session?.user?.id]);
 
+  useEffect(() => {
+    const messageArea = chatMessageScrollRef.current;
+    if (messageArea) messageArea.scrollTop = messageArea.scrollHeight;
+  }, [chatMessages, chatBusy, activeConversationId]);
+
   async function createConversation(firstMessage = "New conversation") {
     if (!supabase || !session?.user?.id) throw new Error("Mag-login muli para mag-save ng conversation.");
     const title = firstMessage.trim().replace(/\s+/g, " ").slice(0, 70) || "New conversation";
@@ -143,10 +149,18 @@ export default function App() {
       provider
     });
     if (error) throw error;
-    await supabase.from("ai_conversations")
-      .update({ updated_at: new Date().toISOString() })
+    const updatedAt = new Date().toISOString();
+    const { error: conversationError } = await supabase.from("ai_conversations")
+      .update({ updated_at: updatedAt })
       .eq("id", conversationId)
       .eq("user_id", session.user.id);
+    if (conversationError) throw conversationError;
+    setConversations(current => {
+      const updated = current.map(item =>
+        item.id === conversationId ? { ...item, updated_at: updatedAt } : item
+      );
+      return updated.sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
+    });
   }
 
   async function openConversation(conversationId) {
@@ -740,7 +754,6 @@ export default function App() {
                 </div>
 
                 <div className="chat-header-controls">
-                  <button type="button" className="chat-control" onClick={startNewConversation} disabled={chatBusy} title="Start a new conversation">New</button>
                   <span className="transparent-label">Transparent</span>
 
                   <button
@@ -764,32 +777,44 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="chat-body">
-                {chatMessages.length === 0 ? (
-                  <div className="chat-welcome">
-                    <p>Hello, {display}! What would you like to ask or create today?</p>
-                    <div className="chat-suggestions">
-                      <button onClick={() => setChatInput("Help me plan a project")}>Plan a project</button>
-                      <button onClick={() => setChatInput("Help me write something")}>Write something</button>
-                      <button onClick={() => setChatInput("Explain how GERSA works")}>Ask a question</button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="chat-message-list">
-                    {chatMessages.map((message, index) => (
-                      <div key={index} className={`chat-message ${message.role}`}>
-                        {message.role === "assistant" && message.provider && (
-                          <span className="chat-message-provider">{message.provider.toUpperCase()} • GERSA AI</span>
-                        )}
-                        {message.text}
+              <div className="chat-workspace">
+                <ConversationSidebar
+                  conversations={conversations}
+                  activeConversationId={activeConversationId}
+                  onSelect={openConversation}
+                  onNew={startNewConversation}
+                  loading={historyLoading}
+                  disabled={chatBusy}
+                />
+                <div className="chat-body">
+                  <div className="chat-message-scroll" ref={chatMessageScrollRef}>
+                    {historyError && <div className="notice notice-warn" role="status">{historyError}</div>}
+                    {chatMessages.length === 0 ? (
+                      <div className="chat-welcome">
+                        <p>Hello, {display}! What would you like to ask or create today?</p>
+                        <div className="chat-suggestions">
+                          <button type="button" onClick={() => setChatInput("Help me plan a project")}>Plan a project</button>
+                          <button type="button" onClick={() => setChatInput("Help me write something")}>Write something</button>
+                          <button type="button" onClick={() => setChatInput("Explain how GERSA works")}>Ask a question</button>
+                        </div>
                       </div>
-                    ))}
+                    ) : (
+                      <div className="chat-message-list">
+                        {chatMessages.map((message, index) => (
+                          <div key={index} className={`chat-message ${message.role}`}>
+                            {message.role === "assistant" && message.provider && (
+                              <span className="chat-message-provider">{message.provider.toUpperCase()} • GERSA AI</span>
+                            )}
+                            {message.text}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {chatBusy && (
+                      <div className="chat-message assistant">GERSA AI is thinking...</div>
+                    )}
                   </div>
-                )}
-
-                {chatBusy && (
-                  <div className="chat-message assistant">GERSA AI is thinking...</div>
-                )}
+                </div>
               </div>
 
               <form className="chat-composer" onSubmit={sendChat}>

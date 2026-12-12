@@ -109,3 +109,125 @@
   .conversation-sidebar-footer{display:none}
   .ai-studio-main .ai-studio-conversation{min-height:250px}
 }
+
+
+/* Floating GERSA chat — persistent conversation switcher */
+.chat-workspace{
+  display:grid;
+  grid-template-columns:220px minmax(0,1fr);
+  flex:1 1 auto;
+  min-height:0;
+  overflow:hidden;
+}
+.ai-chat-dock .conversation-sidebar{
+  min-height:0;
+  max-height:none;
+  overflow:hidden;
+  padding:12px;
+  border:0;
+  border-right:1px solid rgba(120,190,230,.15);
+  border-radius:0;
+  background:rgba(2,14,25,.2);
+}
+.ai-chat-dock .conversation-sidebar-heading{
+  margin-top:14px;
+}
+.ai-chat-dock .conversation-sidebar-list{
+  flex:1 1 auto;
+}
+.ai-chat-dock .conversation-sidebar-footer{
+  padding-top:10px;
+}
+.ai-chat-dock .chat-body{
+  min-width:0;
+  min-height:0;
+  max-height:none;
+  margin:0;
+  flex:1 1 auto;
+  overflow-y:auto;
+}
+.ai-chat-dock .chat-composer{
+  flex:0 0 auto;
+}
+@media(max-width:700px){
+  .chat-workspace{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:138px minmax(0,1fr);
+  }
+  .ai-chat-dock .conversation-sidebar{
+    min-height:0;
+    max-height:none;
+    padding:9px 10px;
+    border-right:0;
+    border-bottom:1px solid rgba(120,190,230,.15);
+  }
+  .ai-chat-dock .conversation-sidebar-heading{
+    margin:8px 2px 5px;
+  }
+  .ai-chat-dock .conversation-sidebar-list{
+    display:flex;
+    flex-direction:row;
+    align-items:flex-start;
+    overflow-x:auto;
+    overflow-y:hidden;
+  }
+  .ai-chat-dock .conversation-sidebar-item{
+    flex:0 0 170px;
+    max-width:170px;
+    padding:8px;
+  }
+  .ai-chat-dock .conversation-sidebar-footer{
+    display:none;
+  }
+}
+
+
+/* Keep the chat frame, sidebar, header and composer stationary.
+   Only the active message thread scrolls vertically. */
+.ai-chat-dock .chat-workspace{
+  flex:1 1 0;
+  min-height:0;
+  overflow:hidden;
+}
+.ai-chat-dock .chat-body{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  min-height:0;
+  max-height:none;
+  overflow:hidden;
+}
+.ai-chat-dock .chat-message-scroll{
+  flex:1 1 auto;
+  min-width:0;
+  min-height:0;
+  padding:13px 16px;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+.ai-chat-dock .chat-message-list{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.ai-chat-dock .chat-composer{
+  flex:0 0 auto;
+}
+@media(max-width:700px){
+  .ai-chat-dock .chat-message-scroll{
+    padding:10px 12px;
+  }
+}
+
+.ai-chat-dock:not(.chat-is-minimized) .chat-body{
+  overflow:hidden;
+}
+
+
+/* Override the more specific global expanded-chat rule in styles.css.
+   The message thread owns scrolling; the workspace frame itself stays fixed. */
+.ai-chat-dock:not(.chat-is-minimized) .chat-workspace > .chat-body{
+  overflow:hidden;
+}
