@@ -54,7 +54,10 @@ These systems must be integrated through adapters. Do not duplicate or replace t
 - `functions/_lib/one-brain/planner.js`: deterministic execution plan and human-review gate.
 - `functions/_lib/one-brain/core.js`: provider-neutral orchestration with injected understanding and capability handlers.
 - `functions/_lib/one-brain/index.js`: public module exports.
-- Unit tests for routing, execution, unavailable capabilities, validation, and approval boundaries.\n- Input Understanding V3 adapter boundary with strict successful-result validation and no fabricated fallback intent.\n- A clearly labeled deterministic baseline composition using the repository's existing Filipino/English/Taglish language analyzer plus a conservative English/Filipino intent analyzer. This baseline is not worldwide multilingual semantic understanding and asks for clarification when intent evidence is weak or conflicting.\n- Trusted authorization verifier injection: caller-provided `approved: true` is not sufficient to pass a human-review gate.
+- Unit tests for routing, execution, unavailable capabilities, validation, and approval boundaries.
+- Input Understanding V3 adapter boundary with strict successful-result validation and no fabricated fallback intent.
+- A clearly labeled deterministic baseline composition using the repository's existing Filipino/English/Taglish language analyzer plus a conservative English/Filipino intent analyzer. This baseline is not worldwide multilingual semantic understanding and asks for clarification when intent evidence is weak or conflicting.
+- Trusted authorization verifier injection: caller-provided `approved: true` is not sufficient to pass a human-review gate.
 
 ## Capability roadmap
 
