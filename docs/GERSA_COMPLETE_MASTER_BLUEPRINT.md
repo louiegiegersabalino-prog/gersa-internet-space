@@ -319,11 +319,13 @@ The One Brain capability registry is designed to grow through specialized, indep
 - **Spatial and 3D:** diagrams, 3D modeling assistance, CAD concepts, product design, and simulation support.
 - **Security and responsible operation:** identity and permission checks, safe tool execution, approval gates, privacy controls, and auditability.
 
-The One Brain Core maintains a modular capability registry. Each capability is marked unavailable until a real, tested handler is registered; catalog presence alone never means the feature is operational.\n\nA listed capability is a **design target**, not proof of implementation. Each capability must have a registered adapter, explicit availability status, input/output validation, permissions, cost controls, automated tests, and end-to-end validation before it is advertised as working.
+The One Brain Core maintains a modular capability registry. Each capability is marked unavailable until a real, tested handler is registered; catalog presence alone never means the feature is operational.
+
+A listed capability is a **design target**, not proof of implementation. Each capability must have a registered adapter, explicit availability status, input/output validation, permissions, cost controls, automated tests, and end-to-end validation before it is advertised as working.
 
 ### 4.9 Implementation Status — 2026-12-12
 
-The first provider-neutral One Brain foundation is being introduced in `functions/_lib/one-brain/` on a development branch. It currently provides bounded request/result contracts, structured-intent routing, deterministic planning, injected capability handlers, and human-review gates.
+The first provider-neutral One Brain foundation is being introduced in `functions/_lib/one-brain/` on a development branch. It currently provides bounded request/result contracts, structured-intent routing, deterministic planning, an injected capability registry/catalog, a validated adapter to Input Understanding V3, a limited Filipino/English/Taglish language plus conservative Filipino/English intent baseline, and trusted human-review gates. This baseline is not worldwide multilingual semantic understanding.
 
 This foundation is **not yet connected** to the production chat endpoint, AI Assistant, or AI Studio. It is not a standalone model and does not independently reason, learn, or generate media/code. The existing Input Understanding V3, intelligence/research modules, provider adapters, chat/image endpoints, and conversation UI/history must be reused through tested adapters. Existing integrations must not be replaced or broken.
 
