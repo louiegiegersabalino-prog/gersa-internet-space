@@ -39,7 +39,16 @@ function validateRecord(record) {
   if (new TextEncoder().encode(serialized).byteLength > MAX_RECORD_BYTES) {
     throw new RangeError("record exceeds the 256 KB storage limit");
   }
-  return JSON.parse(serialized);
+  const safeRecord = JSON.parse(serialized);
+  if (safeRecord.status === "verified") {
+    const sources = Array.isArray(safeRecord.sources) ? safeRecord.sources : [];
+    const hasReviewedSupport = sources.some((item) => item?.reviewed === true && item?.relation === "supports");
+    const hasReviewedContradiction = sources.some((item) => item?.reviewed === true && item?.relation === "contradicts");
+    if (safeRecord.reviewed !== true || !hasReviewedSupport || hasReviewedContradiction) {
+      throw new TypeError("verified records require explicit review, reviewed supporting evidence, and no reviewed contradiction");
+    }
+  }
+  return safeRecord;
 }
 
 /** Append one immutable knowledge-record version for the authenticated user. */
