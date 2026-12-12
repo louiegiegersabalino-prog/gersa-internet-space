@@ -57,13 +57,16 @@ export async function createProductionOneBrain({
   ];
 
   if (env.AI && typeof env.AI.run === "function") {
-    capabilities.push({
-      id: "image_generation",
-      execute: async ({ message }) => {
-        await consume("image");
-        return generateImageFn({ prompt: message, env });
-      }
-    });
+    const imageHandler = async ({ message }) => {
+      await consume("image");
+      return generateImageFn({ prompt: message, env });
+    };
+    capabilities.push(
+      { id: "image_generation", execute: imageHandler },
+      { id: "sketching", execute: imageHandler },
+      { id: "drawing", execute: imageHandler },
+      { id: "lettering", execute: imageHandler }
+    );
   }
 
   return createOneBrain({
