@@ -8,7 +8,7 @@ This folder contains the provider-neutral orchestration layer shared by AI Assis
 - `createInputUnderstandingAdapter()` adapts the GERSA Input Understanding V3 pipeline.\n- `createBaselineInputUnderstanding()` composes the existing Filipino/English/Taglish language analyzer with the new conservative English/Filipino intent analyzer.
 - The adapter requires a non-empty, reviewed analyzer registry and a successful structured pipeline result.
 - `routeOneBrainIntent()` routes only structured intent; it never guesses from raw prompt keywords.
-- `createOneBrainPlan()` creates a deterministic execution plan and carries review requirements.
+- `createOneBrainPlan()` creates a deterministic execution plan and carries review requirements.\n- `createCapabilityRegistry()` provides a validated registry for conversation, research, image/video, code, sketching, drawing, lettering, audio, documents, 3D, automation, and other capability slots. Unregistered slots are explicitly marked `not_connected`.
 - Capability handlers are injected; the core does not assume that an unregistered capability exists.
 
 ## Important integration boundary
