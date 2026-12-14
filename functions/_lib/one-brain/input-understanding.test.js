@@ -69,6 +69,33 @@ describe("One Brain Input Understanding adapter", () => {
 });
 
 describe("One Brain V3 baseline composition", () => {
+
+  it.each([
+    ["English", "Please help me build a plan for my project.", "English"],
+    ["Filipino", "Sige, tuloy lang muna at gawin natin ito.", "Filipino"],
+    ["Taglish", "Please tulungan mo ako with my project and plan.", "Taglish"]
+  ])("detects %s consistently", async (_label, message, expected) => {
+    const createBaseline = (await import("./input-understanding.js")).createBaselineInputUnderstanding;
+    const understand = await createBaseline();
+    const result = await understand(message);
+    expect(result.language.detected_language).toBe(expected);
+  });
+
+  it("does not force a language label when evidence is insufficient", async () => {
+    const createBaseline = (await import("./input-understanding.js")).createBaselineInputUnderstanding;
+    const understand = await createBaseline();
+    const result = await understand("xyz qqq blorf");
+    expect(result.language.detected_language).toBe("unknown");
+  });
+
+  it("does not invent an intent for a heavily misspelled request", async () => {
+    const createBaseline = (await import("./input-understanding.js")).createBaselineInputUnderstanding;
+    const understand = await createBaseline();
+    const result = await understand("Mag init karaw ng tubig.");
+    expect(result.primary_intent).toBe("unknown");
+    expect(result.needs_user_clarification).toBe(true);
+  });
+
   it("uses the repository's implemented language and intent analyzers", async () => {
     const createBaseline = (await import("./input-understanding.js")).createBaselineInputUnderstanding;
     const understand = await createBaseline();
