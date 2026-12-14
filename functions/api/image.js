@@ -6,8 +6,9 @@ const MAX_PROMPT_LENGTH = 4000;
 export async function onRequestPost({ request, env }) {
   try {
     const supabaseConfig = getSupabaseConfig(env);
-    if (supabaseConfig.error) {
-      return Response.json({ error: supabaseConfig.error }, { status: 503 });
+    if (supabaseConfig.errorCode) {
+      console.error("[GERSA CONFIG ERROR]", { code: supabaseConfig.errorCode, route: "image" });
+      return Response.json({ error: SUPABASE_CONFIGURATION_ERROR }, { status: 503 });
     }
     const { supabaseUrl, anonKey } = supabaseConfig;
     const authHeader = request.headers.get("Authorization") || "";
