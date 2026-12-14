@@ -79,8 +79,9 @@ export async function onRequestPost({ request, env }) {
 
   try {
     const supabaseConfig = getSupabaseConfig(env);
-    if (supabaseConfig.error) {
-      return jsonError(supabaseConfig.error, 503);
+    if (supabaseConfig.errorCode) {
+      console.error("[GERSA CONFIG ERROR]", { code: supabaseConfig.errorCode, route: "drama" });
+      return jsonError(SUPABASE_CONFIGURATION_ERROR, 503);
     }
     supabaseUrl = supabaseConfig.supabaseUrl;
     anonKey = supabaseConfig.anonKey;
