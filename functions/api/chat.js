@@ -160,8 +160,15 @@ export async function onRequestPost({ request, env }) {
     // Keep provider diagnostics in server logs only. Never expose internal
     // provider errors, model details, or configuration information to members.
     return Response.json(
-      { error: err?.message || "GERSA AI is temporarily unavailable. Please try again." },
-      { status: Number.isInteger(err?.status) ? err.status : 502 }
+      {
+        error: err?.name === "ImageGenerationError"
+          ? err.message
+          : "GERSA AI is temporarily unavailable. Please try again."
+      },
+      {
+        status: Number.isInteger(err?.status) ? err.status : 502,
+        headers: err?.headers || {}
+      }
     );
   }
 }
