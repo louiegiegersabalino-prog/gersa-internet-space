@@ -351,14 +351,41 @@ export default function App() {
         );
       }
 
-      const reply = result.reply || "Walang natanggap na sagot mula sa AI.";
+      const reply = result.reply || (result.image
+        ? "Image generated successfully."
+        : "Walang natanggap na sagot mula sa AI.");
       await saveChatMessage(conversationId, "assistant", reply, result.provider || null);
+
+      let imageDataUrl = null;
+      let storageStatus = null;
+      if (typeof result.image === "string" && result.image.trim()) {
+        imageDataUrl = `data:${result.mimeType || "image/png"};base64,${result.image}`;
+        storageStatus = "Saved to My Files / Images.";
+        try {
+          await saveGeneratedImage({
+            supabase,
+            userId: session.user.id,
+            imageBase64: result.image
+          });
+        } catch (storageError) {
+          console.error("[GERSA IMAGE STORAGE]", storageError);
+          storageStatus = "Image generated, but could not be saved to My Files. You can still download it below.";
+        }
+      }
+
       setChatMessages(current => [
         ...current,
         {
           role: "assistant",
           text: reply,
-          provider: result.provider || null
+          provider: result.provider || null,
+          ...(imageDataUrl ? {
+            imageDataUrl,
+            imageModel: result.model === "@cf/black-forest-labs/flux-2-klein-4b"
+              ? "FLUX.2 KLEIN"
+              : "GERSA IMAGE",
+            storageStatus
+          } : {})
         }
       ]);
 
