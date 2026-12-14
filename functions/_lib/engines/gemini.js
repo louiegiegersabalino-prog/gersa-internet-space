@@ -56,7 +56,7 @@ export async function generateWithGemini({ message, env }) {
         body: JSON.stringify({
           model,
           input: message,
-          system_instruction: GERSA_SYSTEM_INSTRUCTION,
+          system_instruction: `${GERSA_SYSTEM_INSTRUCTION}\nCURRENT DATE (UTC): ${new Date().toISOString().slice(0, 10)}. Use this date only as the current-date reference; do not infer live news or events without an active research source. Never state a different current date.`,
           store: false
         })
       }
