@@ -54,7 +54,10 @@ export async function importCuratedDictionarySeed({
     } catch {
       throw new TypeError("Curated seed source references must be valid HTTPS URLs.");
     }
-    if (source.protocol !== "https:" || !normalizedHosts.has(source.hostname.toLowerCase())) {
+    if (source.protocol !== "https:") {
+      throw new TypeError("Curated seed source references must use HTTPS.");
+    }
+    if (!normalizedHosts.has(source.hostname.toLowerCase())) {
       throw new TypeError("Curated seed source host is not trusted.");
     }
     return entry;
