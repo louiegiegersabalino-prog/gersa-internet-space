@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getSupabaseConfig } from "./supabase-config.js";
+import { getSupabaseConfig, SUPABASE_CONFIGURATION_ERROR } from "./supabase-config.js";
 
 describe("Pages Functions Supabase configuration", () => {
   it("trims valid settings and removes trailing URL slashes", () => {
@@ -12,14 +12,13 @@ describe("Pages Functions Supabase configuration", () => {
     });
   });
 
-  it("returns setup guidance without exposing configuration values when settings are missing", () => {
-    const result = getSupabaseConfig({
+  it("returns only a stable diagnostic code for missing settings", () => {
+    expect(getSupabaseConfig({
       SUPABASE_URL: "https://project.supabase.co"
-    });
-
-    expect(result.error).toContain("SUPABASE_URL and SUPABASE_ANON_KEY");
-    expect(result.error).toContain("Production and Preview");
-    expect(result.error).not.toContain("project.supabase.co");
+    })).toEqual({ errorCode: "SUPABASE_CONFIG_MISSING" });
+    expect(SUPABASE_CONFIGURATION_ERROR).toBe(
+      "Pansamantalang hindi available ang serbisyo. Subukan ulit mamaya."
+    );
   });
 
   it.each([
@@ -28,14 +27,11 @@ describe("Pages Functions Supabase configuration", () => {
     "https://user:password@project.supabase.co",
     "https://project.supabase.co?key=value",
     "https://project.supabase.co#fragment"
-  ])("rejects an invalid Supabase URL: %s", supabaseUrl => {
-    const result = getSupabaseConfig({
+  ])("rejects invalid Supabase URL without exposing it: %s", supabaseUrl => {
+    expect(getSupabaseConfig({
       SUPABASE_URL: supabaseUrl,
       SUPABASE_ANON_KEY: "public-key"
-    });
-
-    expect(result.error).toContain("SUPABASE_URL must be a valid HTTP(S) URL");
-    expect(result.error).not.toContain(supabaseUrl);
+    })).toEqual({ errorCode: "SUPABASE_URL_INVALID" });
   });
 
   it("allows local HTTP Supabase URLs", () => {
