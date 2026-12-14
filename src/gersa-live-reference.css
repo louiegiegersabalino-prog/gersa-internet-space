@@ -101,3 +101,129 @@
   }
   .gersa-home-workbench { margin: 18px auto 0; }
 }
+
+
+/* Mobile member workspace: prevent flex children from forcing a desktop-width canvas.
+   Keep the Earth-at-night artwork and desktop layout unchanged. */
+@media (max-width: 700px) {
+  html,
+  body,
+  #root {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .member-app {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .member-sidebar {
+    position: fixed;
+    z-index: 40;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: min(270px, 86vw);
+    max-width: 86vw;
+    flex: 0 0 auto;
+  }
+
+  .member-sidebar.sidebar-open {
+    transform: translateX(0);
+  }
+
+  .sidebar-scrim {
+    z-index: 35;
+  }
+
+  .member-main,
+  .member-main.member-main-ai {
+    display: flex;
+    flex: 1 1 0%;
+    width: 0;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    overflow-x: clip;
+  }
+
+  .member-topbar {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .member-content {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 16px;
+    padding-right: 16px;
+    box-sizing: border-box;
+  }
+
+  .gersa-home-hero,
+  .gersa-home-workbench,
+  .ai-studio,
+  .ai-studio-layout,
+  .ai-studio-main,
+  .ai-studio-conversation,
+  .workspace-settings-page,
+  .drama-creator,
+  .drama-project-details {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .gersa-home-workbench {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .welcome-heading,
+  .ai-studio-heading,
+  .ai-studio-message,
+  .chat-message {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .ai-studio-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ai-studio-main,
+  .ai-studio-conversation,
+  .ai-studio-message-list {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .ai-studio-composer,
+  .ai-studio-composer textarea,
+  .gersa-home-prompt,
+  .gersa-home-prompt textarea {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .ai-chat-dock {
+    max-width: calc(100vw - 24px);
+    box-sizing: border-box;
+  }
+}
