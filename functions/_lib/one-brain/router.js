@@ -35,8 +35,8 @@ export function resolveOneBrainCapability(understanding) {
     ])) return "image_generation";
 
     if (hasAny(text, [
-      /\b(create|generate|make|edit|produce)\s+(a\s+)?(video|film|movie|animation|clip)\b/,
-      /\b(gumawa|gawan)\s+(mo\s+)?(ako\s+)?(ng\s+)?(video|pelikula|animation)\b/
+      /\b(create|generate|make|edit|produce)\s+(a\s+)?([\w-]+\s+){0,3}(video|film|movie|animation|clip)\b/,
+      /\b(gumawa|gawan)\s+(mo\s+)?(ako\s+)?(ng\s+)?([\w-]+\s+){0,2}(video|pelikula|animation)\b/
     ])) return "video_generation";
 
     if (hasAny(text, [
