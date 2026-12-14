@@ -19,7 +19,10 @@ describe("GERSA member-safe errors", () => {
     const result = await response.json();
     expect(response.status).toBe(503);
     expect(result.error).toBe("Pansamantalang hindi available ang serbisyo. Subukan ulit mamaya.");
-    expect(result.error).not.toMatch(/SUPABASE|Cloudflare|Variables and Secrets|\\.dev\\.vars/i);
+    expect(result.error).not.toContain("SUPABASE");
+    expect(result.error).not.toContain("Cloudflare");
+    expect(result.error).not.toContain("Variables and Secrets");
+    expect(result.error).not.toContain(".dev.vars");
   });
 
   it("does not expose provider diagnostics even when the legacy debug flag is enabled", async () => {
