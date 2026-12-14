@@ -13,10 +13,13 @@ export async function createProductionOneBrain({ provider, env, understand, runE
   const inputUnderstanding = understand ??
     await createBaselineInputUnderstanding({ execution_environment: "edge" });
 
-  const textHandler = async ({ message }) => ({
-    reply: await runEngineFn({ provider, message, env }),
-    provider
-  });
+  const textHandler = async ({ message }) => {
+    const response = await runEngineFn({ provider, message, env });
+    return {
+      reply: response,
+      provider: response?.provider ?? provider
+    };
+  };
 
   const capabilities = createCapabilityRegistry([
     { id: "conversation", execute: textHandler },
