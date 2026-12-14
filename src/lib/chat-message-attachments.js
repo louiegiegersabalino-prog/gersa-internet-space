@@ -2,7 +2,22 @@ const BUCKET = "gersa-personal-storage";
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
 
 export async function hydrateChatMessages(rows, supabase) {
-  return Promise.all((rows || []).map(async item => {
+  const messages = rows || [];
+  const hasAttachments = messages.some(item => Boolean(item.attachment_path));
+  let authenticatedUserId = null;
+
+  // Resolve the active member once, and fail closed before requesting any
+  // signed URL. Storage RLS remains the authoritative access-control layer.
+  if (hasAttachments) {
+    try {
+      const { data, error } = await supabase.auth.getUser();
+      if (!error && data?.user?.id) authenticatedUserId = data.user.id;
+    } catch {
+      authenticatedUserId = null;
+    }
+  }
+
+  return Promise.all(messages.map(async item => {
     const message = {
       id: item.id,
       role: item.role,
@@ -13,7 +28,14 @@ export async function hydrateChatMessages(rows, supabase) {
     if (!item.attachment_path) return message;
 
     message.imageModel = item.model || "GERSA IMAGE";
-    message.storageStatus = "Saved to My Files / Images.";
+    message.storageStatus = "This image is saved in My Files, but its preview could not be verified.";
+
+    const pathOwnerId = typeof item.attachment_path === "string"
+      ? item.attachment_path.split("/")[0]
+      : "";
+    if (!authenticatedUserId || pathOwnerId !== authenticatedUserId) {
+      return message;
+    }
 
     try {
       const { data, error } = await supabase.storage
@@ -26,6 +48,7 @@ export async function hydrateChatMessages(rows, supabase) {
       }
 
       message.imageDataUrl = data.signedUrl;
+      message.storageStatus = "Saved to My Files / Images.";
       return message;
     } catch {
       message.storageStatus = "This image is saved in My Files, but its preview link could not be refreshed.";
