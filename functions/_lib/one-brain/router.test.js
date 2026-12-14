@@ -1,0 +1,12 @@
+import { describe, expect, it } from "vitest";
+import { routeOneBrainIntent } from "./router.js";
+const input = (primary_intent, original_input) => ({
+  primary_intent, original_input, needs_user_clarification: false, clarification: { required: false }
+});
+describe("One Brain capability refinement", () => {
+  it("routes Filipino image requests", () => expect(routeOneBrainIntent(input("creation", "Gumawa ka ng larawan ng Earth."))).toMatchObject({ capability: "image_generation" }));
+  it("routes video requests", () => expect(routeOneBrainIntent(input("creation", "Create a short video."))).toMatchObject({ capability: "video_generation" }));
+  it("routes code requests", () => expect(routeOneBrainIntent(input("technical", "Write code for a React app."))).toMatchObject({ capability: "code_generation" }));
+  it("keeps ordinary questions on conversation", () => expect(routeOneBrainIntent(input("question", "What is a database?"))).toMatchObject({ capability: "conversation" }));
+  it("does not guess unknown intent", () => expect(routeOneBrainIntent(input("unknown", "Maybe the blue one."))).toMatchObject({ capability: null, needsClarification: true }));
+});
