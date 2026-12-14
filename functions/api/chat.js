@@ -1,6 +1,6 @@
 import { createProductionOneBrain } from "../_lib/one-brain/production.js";
 import { enforceUsageLimit } from "./_lib/usage-limit.js";
-import { getSupabaseConfig } from "./_lib/supabase-config.js";
+import { getSupabaseConfig, SUPABASE_CONFIGURATION_ERROR } from "./_lib/supabase-config.js";
 
 const ALLOWED_PROVIDERS = [
   "gemini",
