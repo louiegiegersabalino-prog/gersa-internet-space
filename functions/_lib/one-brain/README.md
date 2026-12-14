@@ -15,7 +15,7 @@ This folder contains the provider-neutral orchestration layer shared by AI Assis
 
 The current V3 baseline includes language detection for Filipino/English/Taglish and a conservative phrase-rule intent analyzer. It is not worldwide multilingual semantic understanding, does not provide deep semantic reasoning, and intentionally asks for clarification when intent evidence is ambiguous. The adapter is a tested baseline integration seam, not a claim that full natural-language understanding is already operational. A production composition must supply reviewed analyzers before it can be enabled.
 
-Likewise, no endpoint or frontend currently invokes this module. The next integration stage must build and test the analyzer registry, compose the existing conversation engine as a capability, then connect both interfaces to one authenticated endpoint. Do not bypass the existing auth, quota, ownership, or usage-limit checks.
+The authenticated `/api/chat` endpoint now invokes this core after the existing Supabase session validation and chat usage-limit check. The existing Gemini/Groq/provider engine remains the response handler for registered text capabilities. Image, video, audio, and other specialized handlers remain unavailable until connected and tested. The frontend continues to use the existing chat endpoint; do not bypass auth, quota, ownership, or usage-limit checks.
 
 ## Safety
 
