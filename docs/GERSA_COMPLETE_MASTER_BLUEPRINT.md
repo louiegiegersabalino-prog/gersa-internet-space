@@ -912,6 +912,18 @@ Phase 7: Future Compute Expansion, Monetization (Free-First + Ads), AIPRO OS & H
 - **Security Considerations**: Zero private user memory/files shared with ad networks; strict tenant isolation on distributed GPU workers.
 - **Completion Definition**: Each sub-initiative requires its own approved RFC, security review, and dedicated validation benchmark before leaving experimental status.
 
+
+### Phase 7A — Smart Usage & Credit Controls (Proposed, gated)
+
+- **Objective**: Add independent short-term burst protection, true rolling usage allowances, and separate monthly generation-credit pools without conflating request counts with provider cost.
+- **Verified current baseline**: The repository currently enforces fixed one-hour request-count quotas of 30 chat, 5 image, and 3 drama requests per authenticated member. These are not rolling-window credits. The current quota function consumes a request before provider processing and has no reservation/settlement/refund lifecycle.
+- **Target architecture**: Layer a short-term token-bucket or equivalent burst limiter, a configurable rolling usage allowance, and independent image/video/audio generation-credit pools. Each capability must have its own server-side policy and availability gate.
+- **Credit accounting**: Use atomic reservations, idempotency keys, an auditable immutable ledger, provider usage reconciliation, and safe handling of unknown provider outcomes. The browser must never determine authoritative prices, balances, or charges.
+- **Capability boundary**: Image credits may be piloted only after provider cost and failure semantics are verified. Video/audio credits remain unavailable until real GERSA rendering/processing handlers exist; a manual Meta AI prompt handoff is not a billable GERSA video render.
+- **Required safeguards**: Preserve current quotas during shadow testing; keep provider costs disabled until explicit budget approval; add per-member isolation, concurrency, RLS, refund/reconciliation, cooldown independence, and regression tests.
+- **Detailed specification**: See [GERSA One Brain Smart Usage & Credits](./GERSA_ONE_BRAIN_SMART_USAGE_AND_CREDITS.md).
+- **Approval gate**: This is a design proposal only. No production migration, quota change, paid provider spend, billing integration, feature activation, or deployment is authorized by this roadmap entry.
+
 ---
 
 <a id="part-5-gersa-security-infrastructure-architecture"></a>
