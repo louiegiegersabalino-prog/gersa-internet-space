@@ -31,7 +31,8 @@ export function resolveOneBrainCapability(understanding) {
   if (["creation", "modification", "technical", "troubleshooting"].includes(intent)) {
     if (hasAny(text, [
       /\b(generate|create|make|edit|draw|design)\s+(an?\s+)?(image|picture|photo|illustration|poster|logo)\b/,
-      /\b(gumawa|igawa)\s+(ka\s+)?(ng\s+)?(larawan|imahe|poster|logo)\b/
+      /\b(gumawa|igawa)\s+(ka\s+)?(ng\s+)?(larawan|imahe|poster|logo)\b/,
+      /\b(gawan)\s+mo\s+(ako\s+)?(ng\s+)?(larawan|imahe|image|picture|poster|logo)\b/
     ])) return "image_generation";
 
     if (hasAny(text, [
