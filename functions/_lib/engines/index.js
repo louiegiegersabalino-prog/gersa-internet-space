@@ -48,7 +48,10 @@ export async function runEngine({ provider, message, env, jsonMode = false }) {
       provider: selected
     };
   } catch (err) {
-    console.error(`[GERSA] ${selected} failed:`, err.message);
+    console.error("[GERSA ENGINE ERROR]", {
+      provider: selected,
+      errorName: typeof err?.name === "string" ? err.name.slice(0, 80) : "Error"
+    });
 
     // Keep an explicitly configured fallback authoritative for existing
     // deployments. Otherwise, automatically use Groq for Gemini location
