@@ -5,6 +5,7 @@ const input = (primary_intent, original_input) => ({
 });
 describe("One Brain capability refinement", () => {
   it("routes Filipino image requests", () => expect(routeOneBrainIntent(input("creation", "Gumawa ka ng larawan ng Earth."))).toMatchObject({ capability: "image_generation" }));
+  it("routes Taglish image requests", () => expect(routeOneBrainIntent(input("creation", "Gawan mo ako ng image ng pusa."))).toMatchObject({ capability: "image_generation" }));
   it("routes video requests", () => expect(routeOneBrainIntent(input("creation", "Create a short video."))).toMatchObject({ capability: "video_generation" }));
   it("routes code requests", () => expect(routeOneBrainIntent(input("technical", "Write code for a React app."))).toMatchObject({ capability: "code_generation" }));
   it("keeps ordinary questions on conversation", () => expect(routeOneBrainIntent(input("question", "What is a database?"))).toMatchObject({ capability: "conversation" }));
