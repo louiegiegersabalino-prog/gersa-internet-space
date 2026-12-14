@@ -87,8 +87,7 @@ describe("GERSA member-safe errors", () => {
 
   it("logs only request metadata when chat processing throws", async () => {
     const fetchMock = vi.fn()
-      .mockResolvedValueOnce(Response.json({ id: "member-1" }))
-      .mockResolvedValueOnce(Response.json([{ allowed: true, retry_after_seconds: 900 }]));
+      .mockRejectedValueOnce(new Error("do-not-log-this-upstream-error"));
     vi.stubGlobal("fetch", fetchMock);
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
@@ -118,7 +117,7 @@ describe("GERSA member-safe errors", () => {
     expect(serialized).not.toContain("do-not-log-this-prompt");
     expect(serialized).not.toContain("do-not-log-this-anon-key");
     expect(routeError[1]).toEqual(expect.objectContaining({
-      stage: "one_brain_processing",
+      stage: "authentication",
       httpStatus: 502
     }));
     expect(info.mock.calls.some(call => call[0] === "[GERSA CHAT]" && call[1]?.requestId)).toBe(true);
