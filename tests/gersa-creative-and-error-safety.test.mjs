@@ -26,7 +26,7 @@ describe("GERSA member-safe errors", () => {
     expect(result.error).not.toContain(".dev.vars");
   });
 
-  it("does not expose provider diagnostics even when the legacy debug flag is enabled", async () => {
+  it("does not expose provider diagnostics and identifies processing failures separately from configuration failures", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(Response.json({ id: "member-1" }))
       .mockResolvedValueOnce(Response.json([
@@ -62,10 +62,13 @@ describe("GERSA member-safe errors", () => {
 
     const result = await response.json();
     expect(response.status).toBe(502);
-    expect(result.error).toBe("Pansamantalang hindi available ang serbisyo. Subukan ulit mamaya.");
+    expect(result.error).toBe("Hindi muna maiproseso ang mensahe mo. Pakisubukan ulit mamaya.");
+    expect(result.referenceId).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(result.referenceId).toBe(response.headers.get("X-Request-Id"));
     expect(result.error).not.toContain("diagnostic");
     expect(result.error).not.toContain("Gemini");
     expect(result.error).not.toContain("test-model");
+    expect(result.error).not.toContain("SUPABASE");
   });
   it("returns a request ID for early authentication exits", async () => {
     const request = new Request("https://gersa.example/api/chat", {
