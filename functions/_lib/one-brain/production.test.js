@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createProductionOneBrain } from "./production.js";
 const understood = (intent, original_input) => ({
   primary_intent: intent, original_input, needs_user_clarification: false,
@@ -6,6 +6,7 @@ const understood = (intent, original_input) => ({
   authority: { authorization_required: false }
 });
 describe("GERSA production One Brain composition", () => {
+  afterEach(() => vi.unstubAllGlobals());
   it("executes conversation through the existing provider engine", async () => {
     const runEngineFn = vi.fn(async () => ({ reply: "Hello from engine", provider: "groq" }));
     const brain = await createProductionOneBrain({
@@ -30,6 +31,7 @@ describe("GERSA production One Brain composition", () => {
     expect(result.output.reply.reply).toContain("const answer");
   });
   it("routes image requests to authenticated Workers AI generation", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json([{ allowed: true, retry_after_seconds: 0 }])));
     const aiRun = vi.fn(async () => ({ image: "aGVsbG8=" }));
     const brain = await createProductionOneBrain({
       provider: "gemini",
