@@ -30,6 +30,20 @@ describe("GERSA production One Brain composition", () => {
     expect(result.capability).toBe("code_generation");
     expect(result.output.reply.reply).toContain("const answer");
   });
+  it("creates a video prompt through the text engine without claiming to render video", async () => {
+    const runEngineFn = vi.fn(async () => ({ reply: "VIDEO PROMPT\nA cinematic ocean scene.", provider: "groq" }));
+    const brain = await createProductionOneBrain({
+      provider: "groq", env: {}, runEngineFn,
+      understand: async () => understood("creation", "Create a cinematic ocean video.")
+    });
+    const result = await brain.process({ message: "Create a cinematic ocean video." });
+    expect(result.status).toBe("completed");
+    expect(result.capability).toBe("video_generation");
+    expect(runEngineFn).toHaveBeenCalledTimes(1);
+    expect(runEngineFn.mock.calls[0][0].message).toContain("prompt only");
+    expect(runEngineFn.mock.calls[0][0].message).toContain("https://www.meta.ai/");
+    expect(result.output.reply.reply).toContain("VIDEO PROMPT");
+  });
   it("routes image requests to authenticated Workers AI generation", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json([{ allowed: true, retry_after_seconds: 0 }])));
     const aiRun = vi.fn(async () => ({ image: "aGVsbG8=" }));
