@@ -32,6 +32,12 @@ describe("isSafeOwnedAttachmentPath", () => {
       expect(isSafeOwnedAttachmentPath(path, MEMBER_A), path).toBe(false);
     }
     expect(isSafeOwnedAttachmentPath(`${MEMBER_A}/Images/file.png`, "not-a-uuid")).toBe(false);
+    expect(isSafeOwnedAttachmentPath(null, MEMBER_A)).toBe(false);
+    expect(isSafeOwnedAttachmentPath(undefined, MEMBER_A)).toBe(false);
+  });
+
+  it("requires exact canonical owner casing to match Storage RLS", () => {
+    expect(isSafeOwnedAttachmentPath(`${MEMBER_A.toUpperCase()}/Images/file.png`, MEMBER_A)).toBe(false);
   });
 
   it("rejects a path belonging to another member", () => {
