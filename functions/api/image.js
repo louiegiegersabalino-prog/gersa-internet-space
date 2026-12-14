@@ -48,7 +48,9 @@ export async function onRequestPost({ request, env }) {
   } catch (error) {
     console.error("[GERSA IMAGE ERROR]", error);
     return Response.json(
-      { error: error?.message || "GERSA image generation is temporarily unavailable. Please try again." },
+      { error: error?.name === "ImageGenerationError"
+        ? error.message
+        : SUPABASE_CONFIGURATION_ERROR },
       {
         status: Number.isInteger(error?.status) ? error.status : 502,
         headers: error?.headers || {}
