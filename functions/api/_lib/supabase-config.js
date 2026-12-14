@@ -30,7 +30,7 @@ export function getSupabaseConfig(env) {
   }
 
   return {
-    supabaseUrl: supabaseUrl.replace(/\\/+$/, ""),
+    supabaseUrl: supabaseUrl.replace(/\/+$/, ""),
     anonKey
   };
 }
