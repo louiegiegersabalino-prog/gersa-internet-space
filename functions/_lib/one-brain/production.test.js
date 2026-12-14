@@ -29,16 +29,22 @@ describe("GERSA production One Brain composition", () => {
     expect(result.capability).toBe("code_generation");
     expect(result.output.reply.reply).toContain("const answer");
   });
-  it("does not pretend image generation is connected", async () => {
-    const runEngineFn = vi.fn();
+  it("routes image requests to authenticated Workers AI generation", async () => {
+    const aiRun = vi.fn(async () => ({ image: "aGVsbG8=" }));
     const brain = await createProductionOneBrain({
-      provider: "gemini", env: {}, runEngineFn,
+      provider: "gemini",
+      env: { AI: { run: aiRun } },
+      token: "session-token",
+      supabaseUrl: "https://example.supabase.co",
+      anonKey: "public-anon-key",
+      runEngineFn: vi.fn(),
       understand: async () => understood("creation", "Generate an image of a mountain.")
     });
     const result = await brain.process({ message: "Generate an image of a mountain." });
-    expect(result.status).toBe("capability_unavailable");
+    expect(result.status).toBe("completed");
     expect(result.capability).toBe("image_generation");
-    expect(runEngineFn).not.toHaveBeenCalled();
+    expect(result.output.image).toBe("aGVsbG8=");
+    expect(aiRun).toHaveBeenCalledTimes(1);
   });
   it("requires runtime environment", async () => {
     await expect(createProductionOneBrain()).rejects.toThrow(/environment/);
