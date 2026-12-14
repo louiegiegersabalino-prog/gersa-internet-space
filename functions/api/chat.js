@@ -189,6 +189,18 @@ export async function onRequestPost({ request, env }) {
 
     // Keep provider diagnostics in server logs only. Never expose internal
     // provider errors, model details, or configuration information to members.
+    const retryAfterValue =
+      err?.headers instanceof Headers
+        ? err.headers.get("Retry-After")
+        : err?.headers?.["Retry-After"] ?? err?.headers?.["retry-after"];
+    const retryAfterSeconds = typeof retryAfterValue === "string"
+      ? Number(retryAfterValue)
+      : NaN;
+    const safeHeaders = Number.isInteger(retryAfterSeconds) &&
+      retryAfterSeconds >= 1 && retryAfterSeconds <= 3600
+        ? { "Retry-After": String(retryAfterSeconds) }
+        : {};
+
     return jsonResponse(
       {
         error: err?.name === "ImageGenerationError"
@@ -197,7 +209,7 @@ export async function onRequestPost({ request, env }) {
       },
       {
         status: Number.isInteger(err?.status) ? err.status : 502,
-        headers: err?.headers || {}
+        headers: safeHeaders
       }
     );
   }
