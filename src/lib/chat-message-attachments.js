@@ -1,5 +1,29 @@
 const BUCKET = "gersa-personal-storage";
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const SAFE_PATH_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
+/**
+ * Accept only a normalized, relative Storage object path owned by this member.
+ * Reject traversal, empty segments, backslashes, encoded separators, and
+ * unexpected owner identifiers before asking Supabase for a signed URL.
+ */
+export function isSafeOwnedAttachmentPath(path, userId) {
+  if (typeof path !== "string" || path.length > 1024 || typeof userId !== "string") {
+    return false;
+  }
+  if (!UUID_PATTERN.test(userId)) return false;
+
+  const segments = path.split("/");
+  if (segments.length < 3 || segments.some(segment =>
+    !segment || segment === "." || segment === ".." || !SAFE_PATH_SEGMENT.test(segment)
+  )) {
+    return false;
+  }
+
+  return UUID_PATTERN.test(segments[0]) &&
+    segments[0].toLowerCase() === userId.toLowerCase();
+}
 
 export async function hydrateChatMessages(rows, supabase) {
   const messages = rows || [];
@@ -30,10 +54,7 @@ export async function hydrateChatMessages(rows, supabase) {
     message.imageModel = item.model || "GERSA IMAGE";
     message.storageStatus = "This image is saved in My Files, but its preview could not be verified.";
 
-    const pathOwnerId = typeof item.attachment_path === "string"
-      ? item.attachment_path.split("/")[0]
-      : "";
-    if (!authenticatedUserId || pathOwnerId !== authenticatedUserId) {
+    if (!isSafeOwnedAttachmentPath(item.attachment_path, authenticatedUserId)) {
       return message;
     }
 
