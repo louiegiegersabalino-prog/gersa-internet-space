@@ -85,9 +85,18 @@ describe("GERSA member-safe errors", () => {
     expect(response.headers.get("X-Request-Id")).toMatch(/^[0-9a-f-]{36}$/i);
   });
 
-  it("logs only request metadata when chat processing throws", async () => {
+  it("logs only request metadata when One Brain provider processing throws", async () => {
     const fetchMock = vi.fn()
-      .mockRejectedValueOnce(new Error("do-not-log-this-upstream-error"));
+      .mockResolvedValueOnce(Response.json({ id: "member-1" }))
+      .mockResolvedValueOnce(Response.json([
+        { allowed: true, retry_after_seconds: 900 }
+      ]))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        error: { message: "do-not-log-this-upstream-error" }
+      }), {
+        status: 503,
+        headers: { "Content-Type": "application/json" }
+      }));
     vi.stubGlobal("fetch", fetchMock);
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
@@ -109,20 +118,26 @@ describe("GERSA member-safe errors", () => {
       }
     });
 
+    expect(response.status).toBe(502);
     expect(response.headers.get("X-Request-Id")).toMatch(/^[0-9a-f-]{36}$/i);
+    const serializedLogs = JSON.stringify({
+      errors: log.mock.calls,
+      stages: info.mock.calls
+    });
+    expect(serializedLogs).not.toContain("do-not-log-this-token");
+    expect(serializedLogs).not.toContain("do-not-log-this-prompt");
+    expect(serializedLogs).not.toContain("do-not-log-this-anon-key");
+    expect(serializedLogs).not.toContain("do-not-log-this-upstream-error");
     const routeError = log.mock.calls.find(call => call[0] === "[GERSA CHAT ERROR]");
     expect(routeError).toBeTruthy();
-    const serialized = JSON.stringify(routeError);
-    expect(serialized).not.toContain("do-not-log-this-token");
-    expect(serialized).not.toContain("do-not-log-this-prompt");
-    expect(serialized).not.toContain("do-not-log-this-anon-key");
     expect(routeError[1]).toEqual(expect.objectContaining({
-      stage: "authentication",
+      stage: "one_brain_processing",
       httpStatus: 502
     }));
-    expect(info.mock.calls.some(call => call[0] === "[GERSA CHAT]" && call[1]?.requestId)).toBe(true);
+    expect(info.mock.calls.some(call =>
+      call[0] === "[GERSA CHAT]" && call[1]?.stage === "one_brain_processing"
+    )).toBe(true);
   });
-
 });
 
 describe("GERSA creative prompt instructions", () => {
