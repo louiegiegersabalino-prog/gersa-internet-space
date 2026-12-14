@@ -41,22 +41,45 @@ function responseForOneBrain(result) {
   };
 }
 
+function withRequestId(response, requestId) {
+  const headers = new Headers(response.headers);
+  headers.set("X-Request-Id", requestId);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
 export async function onRequestPost({ request, env }) {
+  const requestId = crypto.randomUUID();
+  let stage = "request_received";
+  const markStage = nextStage => {
+    stage = nextStage;
+    console.info("[GERSA CHAT]", { requestId, stage });
+  };
+  const jsonResponse = (body, init = {}) =>
+    withRequestId(Response.json(body, init), requestId);
+
   try {
+    markStage("configuration");
     const supabaseConfig = getSupabaseConfig(env);
     if (supabaseConfig.errorCode) {
-      console.error("[GERSA CONFIG ERROR]", { code: supabaseConfig.errorCode, route: "chat" });
-      return Response.json({ error: SUPABASE_CONFIGURATION_ERROR }, { status: 503 });
+      console.error("[GERSA CHAT ERROR]", {
+        requestId, stage, code: supabaseConfig.errorCode, httpStatus: 503
+      });
+      return jsonResponse({ error: SUPABASE_CONFIGURATION_ERROR }, { status: 503 });
     }
     const { supabaseUrl, anonKey } = supabaseConfig;
 
+    markStage("authentication");
     const authHeader = request.headers.get("Authorization") || "";
     const token = authHeader.startsWith("Bearer ")
       ? authHeader.slice(7).trim()
       : "";
 
     if (!token) {
-      return Response.json(
+      return jsonResponse(
         { error: "Please sign in to use GERSA AI." },
         { status: 401 }
       );
@@ -71,24 +94,25 @@ export async function onRequestPost({ request, env }) {
     });
 
     if (!authResponse.ok) {
-      return Response.json(
+      return jsonResponse(
         { error: "Your session is invalid. Please sign in again." },
         { status: 401 }
       );
     }
 
+    markStage("request_validation");
     let body;
     try {
       body = await request.json();
     } catch {
-      return Response.json(
+      return jsonResponse(
         { error: "Invalid request body." },
         { status: 400 }
       );
     }
 
     if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return Response.json(
+      return jsonResponse(
         { error: "Invalid request data." },
         { status: 400 }
       );
@@ -100,7 +124,7 @@ export async function onRequestPost({ request, env }) {
       !message.trim() ||
       message.length > 10000
     ) {
-      return Response.json(
+      return jsonResponse(
         { error: "Please enter a valid message." },
         { status: 400 }
       );
@@ -117,7 +141,7 @@ export async function onRequestPost({ request, env }) {
         .trim();
     } else {
       if (typeof body.provider !== "string") {
-        return Response.json(
+        return jsonResponse(
           { error: "Invalid AI provider." },
           { status: 400 }
         );
@@ -126,20 +150,22 @@ export async function onRequestPost({ request, env }) {
     }
 
     if (!ALLOWED_PROVIDERS.includes(provider)) {
-      return Response.json(
+      return jsonResponse(
         { error: "This AI provider is not supported." },
         { status: 400 }
       );
     }
 
+    markStage("quota_check");
     const limitResponse = await enforceUsageLimit({
       supabaseUrl,
       token,
       anonKey,
       action: "chat"
     });
-    if (limitResponse) return limitResponse;
+    if (limitResponse) return withRequestId(limitResponse, requestId);
 
+    markStage("one_brain_processing");
     const brain = await createProductionOneBrain({
       provider, env, token, supabaseUrl, anonKey
     });
@@ -151,13 +177,19 @@ export async function onRequestPost({ request, env }) {
       }
     });
 
-    return Response.json(responseForOneBrain(result));
+    markStage("completed");
+    return jsonResponse(responseForOneBrain(result));
   } catch (err) {
-    console.error("[GERSA AI ERROR]", err);
+    console.error("[GERSA CHAT ERROR]", {
+      requestId,
+      stage,
+      errorName: typeof err?.name === "string" ? err.name.slice(0, 80) : "Error",
+      httpStatus: Number.isInteger(err?.status) ? err.status : 502
+    });
 
     // Keep provider diagnostics in server logs only. Never expose internal
     // provider errors, model details, or configuration information to members.
-    return Response.json(
+    return jsonResponse(
       {
         error: err?.name === "ImageGenerationError"
           ? err.message
