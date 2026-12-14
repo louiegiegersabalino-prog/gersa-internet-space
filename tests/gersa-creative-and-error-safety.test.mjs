@@ -179,3 +179,57 @@ describe("GERSA creative prompt instructions", () => {
     expect(systemMessage.content).toMatch(/CURRENT DATE \(UTC\): \d{4}-\d{2}-\d{2}/);
   });
 });
+
+
+describe("GERSA One Brain live chat greeting integration", () => {
+  it("answers Kamusta ka through V3 understanding, conversation routing, and Gemini", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({ id: "member-1" }))
+      .mockResolvedValueOnce(Response.json([
+        { allowed: true, retry_after_seconds: 0 }
+      ]))
+      .mockResolvedValueOnce(Response.json({
+        status: "completed",
+        output_text: "Mabuti naman, salamat sa pagtatanong! Ikaw, kamusta?"
+      }));
+    vi.stubGlobal("fetch", fetchMock);
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const request = new Request("https://gersa.example/api/chat", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer test-session-token",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ message: "Kamusta ka?" })
+    });
+
+    const response = await onRequestPost({
+      request,
+      env: {
+        SUPABASE_URL: "https://supabase.example",
+        SUPABASE_ANON_KEY: "test-public-key",
+        GEMINI_API_KEY: "test-gemini-key",
+        GEMINI_MODEL: "test-model",
+        DEFAULT_AI_PROVIDER: "gemini"
+      }
+    });
+
+    const result = await response.json();
+    expect(response.status).toBe(200);
+    expect(result.oneBrainStatus).toBe("completed");
+    expect(result.capability).toBe("conversation");
+    expect(result.provider).toBe("gemini");
+    expect(result.reply).toContain("Mabuti naman");
+    expect(response.headers.get("X-Request-Id")).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls[2][0]).toBe(
+      "https://generativelanguage.googleapis.com/v1/interactions"
+    );
+    expect(info.mock.calls.some(call =>
+      call[0] === "[GERSA CHAT]" && call[1]?.stage === "completed"
+    )).toBe(true);
+    expect(error).not.toHaveBeenCalled();
+  });
+});
