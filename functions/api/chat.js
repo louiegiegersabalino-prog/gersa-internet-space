@@ -184,6 +184,9 @@ export async function onRequestPost({ request, env }) {
       requestId,
       stage,
       errorName: typeof err?.name === "string" ? err.name.slice(0, 80) : "Error",
+      errorCode: typeof err?.code === "string" && /^[A-Z0-9_]{1,64}$/i.test(err.code)
+        ? err.code.toUpperCase()
+        : "UNCLASSIFIED_ERROR",
       httpStatus: Number.isInteger(err?.status) ? err.status : 502
     });
 
