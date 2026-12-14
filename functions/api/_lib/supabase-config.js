@@ -1,5 +1,5 @@
-const CLOUDFLARE_CONFIGURATION_HINT =
-  "Configure SUPABASE_URL and SUPABASE_ANON_KEY in Cloudflare Pages > Settings > Variables and Secrets for both Production and Preview, or in .dev.vars for local development.";
+export const SUPABASE_CONFIGURATION_ERROR =
+  "Pansamantalang hindi available ang serbisyo. Subukan ulit mamaya.";
 
 export function getSupabaseConfig(env) {
   const supabaseUrl = typeof env?.SUPABASE_URL === "string"
@@ -10,9 +10,7 @@ export function getSupabaseConfig(env) {
     : "";
 
   if (!supabaseUrl || !anonKey) {
-    return {
-      error: `GERSA Supabase configuration is incomplete. ${CLOUDFLARE_CONFIGURATION_HINT}`
-    };
+    return { errorCode: "SUPABASE_CONFIG_MISSING" };
   }
 
   try {
@@ -28,13 +26,11 @@ export function getSupabaseConfig(env) {
       throw new Error("Invalid Supabase URL");
     }
   } catch {
-    return {
-      error: `SUPABASE_URL must be a valid HTTP(S) URL without credentials, query parameters, or a fragment. ${CLOUDFLARE_CONFIGURATION_HINT}`
-    };
+    return { errorCode: "SUPABASE_URL_INVALID" };
   }
 
   return {
-    supabaseUrl: supabaseUrl.replace(/\/+$/, ""),
+    supabaseUrl: supabaseUrl.replace(/\\/+$/, ""),
     anonKey
   };
 }
