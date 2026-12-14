@@ -1,5 +1,5 @@
 import { generateImageForAuthenticatedUser } from "../_lib/image-generation.js";
-import { getSupabaseConfig } from "./_lib/supabase-config.js";
+import { getSupabaseConfig, SUPABASE_CONFIGURATION_ERROR } from "./_lib/supabase-config.js";
 
 const MAX_PROMPT_LENGTH = 4000;
 
