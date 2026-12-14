@@ -30,14 +30,14 @@ export function resolveOneBrainCapability(understanding) {
 
   if (["creation", "modification", "technical", "troubleshooting"].includes(intent)) {
     if (hasAny(text, [
-      /\b(generate|create|make|edit|draw|design)\s+(an?\s+)?(image|picture|photo|illustration|poster|logo)\b/,
-      /\b(gumawa|igawa)\s+(ka\s+)?(ng\s+)?(larawan|imahe|poster|logo)\b/,
-      /\b(gawan)\s+mo\s+(ako\s+)?(ng\s+)?(larawan|imahe|image|picture|poster|logo)\b/
+      /\b(generate|create|make|edit|draw|design)\s+(?:(?:me|us)\s+)?(?:an?\s+)?(?:[\w-]+\s+){0,3}(image|picture|photo|illustration|poster|logo)\b/,
+      /\b(gumawa|igawa)\s+(?:ka\s+)?(?:ng\s+)?(?:[\w-]+\s+){0,3}(larawan|imahe|poster|logo)\b/,
+      /\b(gawan)\s+mo\s+(?:ako\s+)?(?:ng\s+)?(?:[\w-]+\s+){0,3}(larawan|imahe|image|picture|poster|logo)\b/
     ])) return "image_generation";
 
     if (hasAny(text, [
-      /\b(create|generate|make|edit|produce)\s+(a\s+)?([\w-]+\s+){0,3}(video|film|movie|animation|clip)\b/,
-      /\b(gumawa|gawan)\s+(mo\s+)?(ako\s+)?(ng\s+)?([\w-]+\s+){0,2}(video|pelikula|animation)\b/
+      /\b(create|generate|make|edit|produce)\s+(?:(?:me|us)\s+)?(?:a\s+)?([\w-]+\s+){0,3}(video|film|movie|animation|clip)\b/,
+      /\b(gumawa|gawan)\s+(?:mo\s+)?(?:ako\s+)?(?:ng\s+)?([\w-]+\s+){0,2}(video|pelikula|animation)\b/
     ])) return "video_generation";
 
     if (hasAny(text, [
