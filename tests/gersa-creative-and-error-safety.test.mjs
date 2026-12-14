@@ -83,7 +83,7 @@ describe("GERSA creative prompt instructions", () => {
     expect(body.system_instruction).toContain("IMAGE CONTINUITY");
     expect(body.system_instruction).toContain("usable first draft immediately");
     expect(body.system_instruction).toContain("Respond in the language used by the member");
-    expect(body.system_instruction).toMatch(/CURRENT DATE \\(UTC\\): \\d{4}-\\d{2}-\\d{2}/);
+    expect(body.system_instruction).toMatch(/CURRENT DATE \(UTC\): \d{4}-\d{2}-\d{2}/);
   });
 
   it("sends the same creative guidance to Groq fallback", async () => {
@@ -103,6 +103,6 @@ describe("GERSA creative prompt instructions", () => {
     expect(systemMessage.content).toContain("IMAGE CONTINUITY");
     expect(systemMessage.content).toContain("usable first draft immediately");
     expect(systemMessage.content).toContain("Respond in the language used by the member");
-    expect(systemMessage.content).toMatch(/CURRENT DATE \\(UTC\\): \\d{4}-\\d{2}-\\d{2}/);
+    expect(systemMessage.content).toMatch(/CURRENT DATE \(UTC\): \d{4}-\d{2}-\d{2}/);
   });
 });
