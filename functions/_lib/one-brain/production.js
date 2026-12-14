@@ -5,8 +5,8 @@ import { createCapabilityRegistry } from "./capability-registry.js";
 import { createBaselineInputUnderstanding } from "./input-understanding.js";
 
 /**
- * Connects One Brain to existing text and image engines.
- * Other specialized capabilities remain unavailable until real handlers exist.
+ * Connects One Brain to existing text/image engines and a text-only video
+ * prompt workflow. Video rendering remains a manual handoff to a provider.
  */
 export async function createProductionOneBrain({
   provider, env, token, supabaseUrl, anonKey, understand, runEngineFn = runEngine
@@ -17,6 +17,23 @@ export async function createProductionOneBrain({
 
   const textHandler = async ({ message }) => {
     const response = await runEngineFn({ provider, message, env });
+    return { reply: response, provider: response?.provider ?? provider };
+  };
+
+  const videoPromptHandler = async ({ message }) => {
+    const promptRequest = [
+      "You are GERSA One Brain's video-prompt director.",
+      "Turn the member's idea below into a polished, ready-to-paste video-generation prompt.",
+      "Include: subject and setting, visual style, shot composition, camera movement, subject motion, lighting, atmosphere, temporal continuity, and negative constraints against flicker, warping, identity drift, malformed anatomy, and abrupt scene changes.",
+      "If duration or aspect ratio is not specified, choose a sensible short-video default and label it as a suggested default rather than a user requirement.",
+      "Keep the prompt faithful to the member's idea. Do not invent factual claims about real people or places.",
+      "Return a clearly labeled VIDEO PROMPT followed by concise suggested settings.",
+      "Be transparent: this step creates a prompt only; it does not render or export a video. Tell the member they can copy it into Meta AI at https://www.meta.ai/ to generate the video manually.",
+      "",
+      "MEMBER'S VIDEO IDEA:",
+      message
+    ].join("\n");
+    const response = await runEngineFn({ provider, message: promptRequest, env });
     return { reply: response, provider: response?.provider ?? provider };
   };
 
@@ -40,7 +57,8 @@ export async function createProductionOneBrain({
     { id: "planning", execute: textHandler },
     { id: "decision_support", execute: textHandler },
     { id: "code_generation", execute: textHandler },
-    { id: "image_generation", execute: imageHandler }
+    { id: "image_generation", execute: imageHandler },
+    { id: "video_generation", execute: videoPromptHandler }
   ]);
   return createOneBrain({ understand: inputUnderstanding, capabilities });
 }
