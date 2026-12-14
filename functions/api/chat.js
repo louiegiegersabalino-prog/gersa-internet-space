@@ -1,4 +1,4 @@
-import { runEngine } from "../_lib/engines/index.js";
+import { createProductionOneBrain } from "../_lib/one-brain/production.js";
 import { enforceUsageLimit } from "./_lib/usage-limit.js";
 import { getSupabaseConfig } from "./_lib/supabase-config.js";
 
@@ -9,6 +9,32 @@ const ALLOWED_PROVIDERS = [
   "claude",
   "groq"
 ];
+
+function responseForOneBrain(result) {
+  if (result.status === "completed") {
+    return {
+      reply: result.output?.reply?.reply ?? "GERSA completed the request.",
+      provider: result.output?.reply?.provider ?? null,
+      capability: result.capability,
+      oneBrainStatus: result.status,
+      oneBrainVersion: result.version
+    };
+  }
+
+  const messages = {
+    needs_clarification: "Hindi ko pa tiyak kung anong klaseng output ang kailangan mo. Maaari mo bang linawin ang gusto mong gawin ko?",
+    capability_unavailable: "Nauunawaan ko ang hinihingi mo, pero hindi pa nakakabit ang capability na kailangan para magawa ito. Hindi ako magpapanggap na nagawa ko na.",
+    pending_approval: "Kailangan muna ng awtorisadong human approval bago magpatuloy."
+  };
+
+  return {
+    reply: messages[result.status] ?? "Hindi pa maiproseso ang request na ito.",
+    provider: null,
+    capability: result.capability,
+    oneBrainStatus: result.status,
+    oneBrainVersion: result.version
+  };
+}
 
 export async function onRequestPost({ request, env }) {
   try {
@@ -111,16 +137,16 @@ export async function onRequestPost({ request, env }) {
     });
     if (limitResponse) return limitResponse;
 
-    const result = await runEngine({
-      provider,
+    const brain = await createProductionOneBrain({ provider, env });
+    const result = await brain.process({
       message: message.trim(),
-      env
+      context: {
+        ...(typeof body.sessionId === "string" ? { sessionId: body.sessionId.slice(0, 128) } : {}),
+        ...(typeof body.projectId === "string" ? { projectId: body.projectId.slice(0, 128) } : {})
+      }
     });
 
-    return Response.json({
-      reply: result.reply,
-      provider: result.provider
-    });
+    return Response.json(responseForOneBrain(result));
   } catch (err) {
     console.error("[GERSA AI ERROR]", err);
 
