@@ -17,7 +17,12 @@ function responseForOneBrain(result) {
       provider: result.output?.reply?.provider ?? null,
       capability: result.capability,
       oneBrainStatus: result.status,
-      oneBrainVersion: result.version
+      oneBrainVersion: result.version,
+      ...(typeof result.output?.image === "string" ? {
+        image: result.output.image,
+        mimeType: result.output.mimeType,
+        model: result.output.model
+      } : {})
     };
   }
 
@@ -137,7 +142,9 @@ export async function onRequestPost({ request, env }) {
     });
     if (limitResponse) return limitResponse;
 
-    const brain = await createProductionOneBrain({ provider, env });
+    const brain = await createProductionOneBrain({
+      provider, env, token, supabaseUrl, anonKey
+    });
     const result = await brain.process({
       message: message.trim(),
       context: {
@@ -153,8 +160,8 @@ export async function onRequestPost({ request, env }) {
     // Keep provider diagnostics in server logs only. Never expose internal
     // provider errors, model details, or configuration information to members.
     return Response.json(
-      { error: "GERSA AI is temporarily unavailable. Please try again." },
-      { status: 502 }
+      { error: err?.message || "GERSA AI is temporarily unavailable. Please try again." },
+      { status: Number.isInteger(err?.status) ? err.status : 502 }
     );
   }
 }
