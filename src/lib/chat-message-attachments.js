@@ -12,17 +12,17 @@ export function isSafeOwnedAttachmentPath(path, userId) {
   if (typeof path !== "string" || path.length > 1024 || typeof userId !== "string") {
     return false;
   }
-  if (!UUID_PATTERN.test(userId)) return false;
+  if (userId.length !== 36 || !UUID_PATTERN.test(userId)) return false;
 
   const segments = path.split("/");
   if (segments.length < 3 || segments.some(segment =>
-    !segment || segment === "." || segment === ".." || !SAFE_PATH_SEGMENT.test(segment)
+    !segment || segment !== segment.trim() || segment === "." || segment === ".." || !SAFE_PATH_SEGMENT.test(segment)
   )) {
     return false;
   }
 
   return UUID_PATTERN.test(segments[0]) &&
-    segments[0].toLowerCase() === userId.toLowerCase();
+    segments[0] === userId;
 }
 
 export async function hydrateChatMessages(rows, supabase) {
