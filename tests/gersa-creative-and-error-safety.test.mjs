@@ -18,6 +18,7 @@ describe("GERSA member-safe errors", () => {
     const response = await onRequestPost({ request, env: {} });
     const result = await response.json();
     expect(response.status).toBe(503);
+    expect(response.headers.get("X-Request-Id")).toMatch(/^[0-9a-f-]{36}$/i);
     expect(result.error).toBe("Pansamantalang hindi available ang serbisyo. Subukan ulit mamaya.");
     expect(result.error).not.toContain("SUPABASE");
     expect(result.error).not.toContain("Cloudflare");
@@ -66,6 +67,63 @@ describe("GERSA member-safe errors", () => {
     expect(result.error).not.toContain("Gemini");
     expect(result.error).not.toContain("test-model");
   });
+  it("returns a request ID for early authentication exits", async () => {
+    const request = new Request("https://gersa.example/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: "hello" })
+    });
+    const response = await onRequestPost({
+      request,
+      env: {
+        SUPABASE_URL: "https://supabase.example",
+        SUPABASE_ANON_KEY: "test-public-key"
+      }
+    });
+
+    expect(response.status).toBe(401);
+    expect(response.headers.get("X-Request-Id")).toMatch(/^[0-9a-f-]{36}$/i);
+  });
+
+  it("logs only request metadata when chat processing throws", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({ id: "member-1" }))
+      .mockResolvedValueOnce(Response.json([{ allowed: true, retry_after_seconds: 900 }]));
+    vi.stubGlobal("fetch", fetchMock);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const request = new Request("https://gersa.example/api/chat", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer do-not-log-this-token",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ message: "do-not-log-this-prompt" })
+    });
+    const response = await onRequestPost({
+      request,
+      env: {
+        SUPABASE_URL: "https://supabase.example",
+        SUPABASE_ANON_KEY: "do-not-log-this-anon-key",
+        GEMINI_API_KEY: "test-gemini-key",
+        GEMINI_MODEL: "test-model"
+      }
+    });
+
+    expect(response.headers.get("X-Request-Id")).toMatch(/^[0-9a-f-]{36}$/i);
+    const routeError = log.mock.calls.find(call => call[0] === "[GERSA CHAT ERROR]");
+    expect(routeError).toBeTruthy();
+    const serialized = JSON.stringify(routeError);
+    expect(serialized).not.toContain("do-not-log-this-token");
+    expect(serialized).not.toContain("do-not-log-this-prompt");
+    expect(serialized).not.toContain("do-not-log-this-anon-key");
+    expect(routeError[1]).toEqual(expect.objectContaining({
+      stage: "one_brain_processing",
+      httpStatus: 502
+    }));
+    expect(info.mock.calls.some(call => call[0] === "[GERSA CHAT]" && call[1]?.requestId)).toBe(true);
+  });
+
 });
 
 describe("GERSA creative prompt instructions", () => {
