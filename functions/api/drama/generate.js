@@ -8,7 +8,7 @@ import {
 } from "../../_lib/drama-creator.js";
 import { normalizeDramaProductionProfile } from "../../_lib/drama-production-profile.js";
 import { enforceUsageLimit } from "../_lib/usage-limit.js";
-import { getSupabaseConfig } from "../_lib/supabase-config.js";
+import { getSupabaseConfig, SUPABASE_CONFIGURATION_ERROR } from "../_lib/supabase-config.js";
 
 const MAX_DRAMA_PROMPT_LENGTH = 10000;
 const MAX_DRAMA_LANGUAGE_LENGTH = 100;
