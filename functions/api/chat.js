@@ -161,7 +161,7 @@ export async function onRequestPost({ request, env }) {
       {
         error: err?.name === "ImageGenerationError"
           ? err.message
-          : "GERSA AI is temporarily unavailable. Please try again."
+          : SUPABASE_CONFIGURATION_ERROR
       },
       {
         status: Number.isInteger(err?.status) ? err.status : 502,
