@@ -9,6 +9,19 @@ afterEach(() => {
 });
 
 describe("GERSA member-safe errors", () => {
+  it("returns a generic member message when runtime configuration is missing", async () => {
+    const request = new Request("https://gersa.example/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: "Mag init karaw ng tubig." })
+    });
+    const response = await onRequestPost({ request, env: {} });
+    const result = await response.json();
+    expect(response.status).toBe(503);
+    expect(result.error).toBe("Pansamantalang hindi available ang serbisyo. Subukan ulit mamaya.");
+    expect(result.error).not.toMatch(/SUPABASE|Cloudflare|Variables and Secrets|\\.dev\\.vars/i);
+  });
+
   it("does not expose provider diagnostics even when the legacy debug flag is enabled", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(Response.json({ id: "member-1" }))
