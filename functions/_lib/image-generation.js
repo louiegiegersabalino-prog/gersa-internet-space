@@ -2,10 +2,11 @@ import { IMAGE_MODEL } from "./image-model.js";
 import { enforceUsageLimit } from "../api/_lib/usage-limit.js";
 
 export class ImageGenerationError extends Error {
-  constructor(message, status = 502) {
+  constructor(message, status = 502, headers = {}) {
     super(message);
     this.name = "ImageGenerationError";
     this.status = status;
+    this.headers = headers;
   }
 }
 
@@ -33,7 +34,12 @@ export async function generateImageForAuthenticatedUser({
       const body = await limitResponse.clone().json();
       if (typeof body?.error === "string") message = body.error;
     } catch {}
-    throw new ImageGenerationError(message, limitResponse.status || 429);
+    const retryAfter = limitResponse.headers.get("Retry-After");
+    throw new ImageGenerationError(
+      message,
+      limitResponse.status || 429,
+      retryAfter ? { "Retry-After": retryAfter } : {}
+    );
   }
 
   const form = new FormData();
