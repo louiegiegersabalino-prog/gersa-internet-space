@@ -62,7 +62,7 @@ export async function generateWithGemini({ message, env }) {
       }
     );
   } catch (err) {
-    console.error("[GERSA GEMINI NETWORK ERROR]", err?.message);
+    console.error("[GERSA GEMINI NETWORK ERROR]", { code: "GEMINI_NETWORK_ERROR" });
     throw new Error("Gemini network request failed");
   }
 
@@ -84,8 +84,6 @@ export async function generateWithGemini({ message, env }) {
 
     console.error("[GERSA GEMINI API ERROR]", {
       status: res.status,
-      statusText: res.statusText,
-      message: errorMessage,
       model
     });
 
