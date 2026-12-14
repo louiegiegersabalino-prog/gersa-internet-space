@@ -45,7 +45,7 @@ describe("GERSA member-safe errors", () => {
 
     const result = await response.json();
     expect(response.status).toBe(502);
-    expect(result.error).toBe("GERSA AI is temporarily unavailable. Please try again.");
+    expect(result.error).toBe("Pansamantalang hindi available ang serbisyo. Subukan ulit mamaya.");
     expect(result.error).not.toContain("diagnostic");
     expect(result.error).not.toContain("Gemini");
     expect(result.error).not.toContain("test-model");
@@ -69,6 +69,8 @@ describe("GERSA creative prompt instructions", () => {
     expect(body.system_instruction).toContain("SCENE-BY-SCENE DRAMA");
     expect(body.system_instruction).toContain("IMAGE CONTINUITY");
     expect(body.system_instruction).toContain("usable first draft immediately");
+    expect(body.system_instruction).toContain("Respond in the language used by the member");
+    expect(body.system_instruction).toMatch(/CURRENT DATE \\(UTC\\): \\d{4}-\\d{2}-\\d{2}/);
   });
 
   it("sends the same creative guidance to Groq fallback", async () => {
@@ -87,5 +89,7 @@ describe("GERSA creative prompt instructions", () => {
     expect(systemMessage.content).toContain("SCENE-BY-SCENE DRAMA");
     expect(systemMessage.content).toContain("IMAGE CONTINUITY");
     expect(systemMessage.content).toContain("usable first draft immediately");
+    expect(systemMessage.content).toContain("Respond in the language used by the member");
+    expect(systemMessage.content).toMatch(/CURRENT DATE \\(UTC\\): \\d{4}-\\d{2}-\\d{2}/);
   });
 });
