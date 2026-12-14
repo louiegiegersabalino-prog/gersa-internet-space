@@ -37,7 +37,8 @@ describe("isSafeOwnedAttachmentPath", () => {
   });
 
   it("requires exact canonical owner casing to match Storage RLS", () => {
-    expect(isSafeOwnedAttachmentPath(`${MEMBER_A.toUpperCase()}/Images/file.png`, MEMBER_A)).toBe(false);
+    const CASED_MEMBER = "a1111111-1111-4111-8111-111111111111";
+    expect(isSafeOwnedAttachmentPath(`${CASED_MEMBER.toUpperCase()}/Images/file.png`, CASED_MEMBER)).toBe(false);
   });
 
   it("rejects a path belonging to another member", () => {
