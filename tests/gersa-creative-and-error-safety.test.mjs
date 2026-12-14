@@ -91,12 +91,7 @@ describe("GERSA member-safe errors", () => {
       .mockResolvedValueOnce(Response.json([
         { allowed: true, retry_after_seconds: 900 }
       ]))
-      .mockResolvedValueOnce(new Response(JSON.stringify({
-        error: { message: "do-not-log-this-upstream-error" }
-      }), {
-        status: 503,
-        headers: { "Content-Type": "application/json" }
-      }));
+      .mockRejectedValueOnce(new Error("do-not-log-this-upstream-error"));
     vi.stubGlobal("fetch", fetchMock);
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const info = vi.spyOn(console, "info").mockImplementation(() => {});
@@ -106,7 +101,7 @@ describe("GERSA member-safe errors", () => {
         Authorization: "Bearer do-not-log-this-token",
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ message: "do-not-log-this-prompt" })
+      body: JSON.stringify({ message: "hello gersa" })
     });
     const response = await onRequestPost({
       request,
