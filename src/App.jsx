@@ -206,7 +206,7 @@ export default function App() {
     try {
       const { data, error } = await supabase
         .from("ai_messages")
-        .select("id,role,content,provider,created_at")
+        .select("id,role,content,provider,created_at,attachment_path,attachment_mime_type,model")
         .eq("conversation_id", conversationId)
         .eq("user_id", session.user.id)
         .order("created_at", { ascending: true });
@@ -472,13 +472,27 @@ export default function App() {
         storageStatus = "Image generated, but could not be saved to My Files. You can still download it below.";
       }
 
-      await saveChatMessage(
-        conversationId,
-        "assistant",
-        "Image generated successfully.",
-        "image",
-        savedImage ? { path: savedImage.path, mimeType: "image/png", model: result.model || "GERSA IMAGE" } : null
-      );
+      try {
+        await saveChatMessage(
+          conversationId,
+          "assistant",
+          "Image generated successfully.",
+          "image",
+          savedImage ? { path: savedImage.path, mimeType: "image/png", model: result.model || "GERSA IMAGE" } : null
+        );
+      } catch (historyError) {
+        console.error("[GERSA IMAGE HISTORY]", historyError);
+        storageStatus = savedImage
+          ? "Image saved to My Files, but chat attachment history could not be saved. Apply the latest GERSA database migration and try again."
+          : "Image generated, but could not be saved to My Files or chat history.";
+        if (savedImage) {
+          try {
+            await saveChatMessage(conversationId, "assistant", "Image generated successfully.", "image");
+          } catch (textHistoryError) {
+            console.error("[GERSA IMAGE TEXT HISTORY]", textHistoryError);
+          }
+        }
+      }
 
       setChatMessages(current => [
         ...current,
