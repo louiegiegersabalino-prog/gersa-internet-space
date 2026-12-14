@@ -9,6 +9,7 @@ const ALLOWED_PROVIDERS = [
   "claude",
   "groq"
 ];
+const CHAT_PROCESSING_ERROR = "Hindi muna maiproseso ang mensahe mo. Pakisubukan ulit mamaya.";
 
 function responseForOneBrain(result) {
   if (result.status === "completed") {
@@ -208,7 +209,8 @@ export async function onRequestPost({ request, env }) {
       {
         error: err?.name === "ImageGenerationError"
           ? err.message
-          : SUPABASE_CONFIGURATION_ERROR
+          : CHAT_PROCESSING_ERROR,
+        referenceId: requestId
       },
       {
         status: Number.isInteger(err?.status) ? err.status : 502,
