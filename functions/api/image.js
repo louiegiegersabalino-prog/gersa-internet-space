@@ -1,7 +1,17 @@
-import { generateImageForAuthenticatedUser } from "../_lib/image-generation.js";
+import { generateImageForAuthenticatedUser, ImageGenerationError } from "../_lib/image-generation.js";
 import { getSupabaseConfig, SUPABASE_CONFIGURATION_ERROR } from "./_lib/supabase-config.js";
 
 const MAX_PROMPT_LENGTH = 4000;
+
+function safeRetryAfter(error) {
+  const value = error?.headers instanceof Headers
+    ? error.headers.get("Retry-After")
+    : error?.headers?.["Retry-After"] ?? error?.headers?.["retry-after"];
+  const seconds = typeof value === "string" ? Number(value) : NaN;
+  return Number.isInteger(seconds) && seconds >= 1 && seconds <= 3600
+    ? String(seconds)
+    : null;
+}
 
 export async function onRequestPost({ request, env }) {
   try {
@@ -46,14 +56,27 @@ export async function onRequestPost({ request, env }) {
     });
     return Response.json(result);
   } catch (error) {
-    console.error("[GERSA IMAGE ERROR]", error);
+    console.error("[GERSA IMAGE ERROR]", {
+      errorName: typeof error?.name === "string" ? error.name.slice(0, 80) : "Error",
+      errorCode: typeof error?.code === "string" && /^[A-Z0-9_]{1,64}$/i.test(error.code)
+        ? error.code.toUpperCase()
+        : "UNCLASSIFIED_ERROR",
+      httpStatus: Number.isInteger(error?.status) ? error.status : 502
+    });
+
+    const knownImageError = error instanceof ImageGenerationError;
+    const retryAfter = safeRetryAfter(error);
+    const headers = retryAfter ? { "Retry-After": retryAfter } : {};
+
     return Response.json(
-      { error: error?.name === "ImageGenerationError"
-        ? error.message
-        : SUPABASE_CONFIGURATION_ERROR },
+      {
+        error: knownImageError
+          ? error.message
+          : "GERSA could not generate the image. Please try again."
+      },
       {
         status: Number.isInteger(error?.status) ? error.status : 502,
-        headers: error?.headers || {}
+        headers
       }
     );
   }
