@@ -54,7 +54,7 @@ function withRequestId(response, requestId) {
 
 const CONVERSATION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-async function loadConversationHistory({ supabaseUrl, anonKey, token, userId, conversationId, currentMessage }) {
+async function loadConversationHistory({ supabaseUrl, anonKey, token, userId, conversationId, currentMessage, currentMessageId }) {
   if (!CONVERSATION_ID_PATTERN.test(conversationId)) return null;
 
   const headers = {
@@ -75,7 +75,7 @@ async function loadConversationHistory({ supabaseUrl, anonKey, token, userId, co
   const messagesUrl = new URL(`${supabaseUrl}/rest/v1/ai_messages`);
   messagesUrl.searchParams.set("conversation_id", `eq.${conversationId}`);
   messagesUrl.searchParams.set("user_id", `eq.${userId}`);
-  messagesUrl.searchParams.set("select", "role,content,created_at");
+  messagesUrl.searchParams.set("select", "id,role,content,created_at");
   messagesUrl.searchParams.set("order", "created_at.desc");
   messagesUrl.searchParams.set("limit", "12");
 
@@ -88,12 +88,18 @@ async function loadConversationHistory({ supabaseUrl, anonKey, token, userId, co
     .filter(row => ["user", "assistant"].includes(row?.role) && typeof row.content === "string")
     .slice(0, 12);
 
-  // The UI saves the current user turn before calling this endpoint. Remove
-  // only that newest matching row; preserve older intentionally repeated prompts.
-  const duplicateIndex = recent.findIndex(row =>
-    row.role === "user" && row.content === currentMessage
-  );
-  if (duplicateIndex !== -1) recent.splice(duplicateIndex, 1);
+  // The UI saves the current user turn before calling this endpoint.
+  // Prefer its exact database ID so an older identical prompt is never removed.
+  let currentTurnIndex = currentMessageId
+    ? recent.findIndex(row => row.id === currentMessageId && row.role === "user")
+    : -1;
+  if (currentTurnIndex === -1) {
+    // Backward compatibility for older clients that do not send messageId.
+    currentTurnIndex = recent.findIndex(row =>
+      row.role === "user" && row.content === currentMessage
+    );
+  }
+  if (currentTurnIndex !== -1) recent.splice(currentTurnIndex, 1);
 
   const normalized = recent.reverse().map(row => ({
     role: row.role,
@@ -225,6 +231,10 @@ export async function onRequestPost({ request, env }) {
           !CONVERSATION_ID_PATTERN.test(body.conversationId)) {
         return jsonResponse({ error: "Invalid conversation." }, { status: 400 });
       }
+      if (body.messageId !== undefined &&
+          (typeof body.messageId !== "string" || !CONVERSATION_ID_PATTERN.test(body.messageId))) {
+        return jsonResponse({ error: "Invalid conversation message." }, { status: 400 });
+      }
       markStage("conversation_history");
       conversationHistory = await loadConversationHistory({
         supabaseUrl,
@@ -232,7 +242,8 @@ export async function onRequestPost({ request, env }) {
         token,
         userId: authUser.id,
         conversationId: body.conversationId,
-        currentMessage: message.trim()
+        currentMessage: message.trim(),
+        currentMessageId: body.messageId || null
       });
       if (!conversationHistory) {
         return jsonResponse({ error: "Conversation not found." }, { status: 404 });
