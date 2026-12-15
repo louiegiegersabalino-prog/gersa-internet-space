@@ -4451,3 +4451,123 @@ Objective: define a governed layer for approved sensors, devices, facilities, an
 9. Test reminders, recurrence, cancellation, sync conflicts, permissions, and action receipts.
 10. Never claim an action happened unless the connected system confirms successful execution.
 **Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate verification.
+
+## 7.75 Accessibility, Assistive Technology, and Inclusive Interaction
+**Objective:** Make GERSA usable by people with varied abilities, devices, literacy levels, and interaction needs.
+
+1. Adopt WCAG-aligned design goals for semantic structure, keyboard navigation, visible focus, contrast, zoom/reflow, captions, transcripts, and accessible status announcements.
+2. Support screen readers, switch controls, voice input/output, reduced motion, text resizing, and high-contrast preferences where platform capabilities permit.
+3. Ensure chat messages, streaming states, tool results, generated media, dialogs, menus, and error recovery expose meaningful accessible labels and focus behavior.
+4. Provide alternatives for visual, audio, motor, and time-dependent tasks; never make color, sound, drag, or timed interaction the only way to complete a task.
+5. Offer plain-language explanations and adjustable complexity without removing important warnings or consent information.
+6. Include disabled-user research and accessibility review in design, QA, and release acceptance; document known gaps and remediation priority.
+7. Test real assistive technologies and mobile/desktop combinations, not only automated scanners.
+**Status:** target architecture and acceptance requirements; no accessibility conformance or implementation is claimed without independent testing.
+
+## 7.76 Global Localization, Regionalization, and Cultural Adaptation
+**Objective:** Deliver accurate, respectful experiences across languages, regions, calendars, formats, and cultural contexts.
+
+1. Separate translation from localization of dates, time zones, number formats, currencies, units, addresses, names, legal notices, and support pathways.
+2. Support right-to-left layouts, bidirectional text, script shaping, Unicode normalization, locale-aware search, and safe mixed-script rendering.
+3. Preserve user-selected language and regional preferences across sessions while allowing per-conversation overrides.
+4. Distinguish a language, dialect, script, locale, and transliteration preference; do not infer identity or location from language alone.
+5. Use qualified human review for high-impact, legal, safety, financial, and culturally sensitive translations.
+6. Maintain terminology glossaries, variant mappings, locale-specific test cases, and transparent fallbacks when a language capability is weak.
+7. Test formatting boundaries, daylight-saving transitions, calendar systems, plural rules, text expansion, and mixed-language input.
+**Status:** target architecture; worldwide language support remains a staged capability, not a claim of complete coverage.
+
+## 7.77 Data Interoperability, Import/Export, and Portability
+**Objective:** Let users move their own information into and out of GERSA safely and predictably.
+
+1. Define versioned, documented schemas for conversations, projects, files, knowledge collections, workflows, settings, and audit receipts.
+2. Provide user-authorized export in practical open formats where feasible, with clear scope, timestamps, attachments, and provenance.
+3. Validate imports for size, schema, encoding, malware risk, duplicate records, ownership, and unsupported fields before committing changes.
+4. Offer previews, dry runs, conflict resolution, rollback, and item-level error reports for large imports.
+5. Preserve original source metadata and distinguish imported facts from GERSA-generated summaries or transformations.
+6. Apply least privilege, tenant isolation, retention rules, and explicit consent when connecting external data sources.
+7. Test round-trip fidelity, partial failure, malformed files, large datasets, portability, and deletion/export completeness.
+**Status:** target architecture; no universal import/export implementation is claimed.
+
+## 7.78 Backup, Restore, Business Continuity, and Disaster Recovery
+**Objective:** Protect user and operational data and recover services after accidental deletion, corruption, outage, or compromise.
+
+1. Classify data by criticality, sensitivity, recovery objective, retention, and authoritative source.
+2. Define measurable recovery time and recovery point objectives for each service and data class.
+3. Use encrypted, access-controlled, geographically appropriate backups with separation from production credentials and destructive permissions.
+4. Back up database data, object metadata, essential configuration, migration history, and required documentation without copying secrets into unsafe locations.
+5. Verify backups through scheduled integrity checks and isolated restore drills; a successful backup job alone is not proof of recoverability.
+6. Document restore order, dependency recovery, data reconciliation, customer communication, and safe service degradation.
+7. Test corruption, provider outage, credential compromise, accidental deletion, and incomplete restore scenarios.
+**Status:** target architecture; backup coverage and recovery readiness require evidence from actual infrastructure and drills.
+
+## 7.79 Security Incident Response and Vulnerability Disclosure
+**Objective:** Detect, contain, investigate, communicate, and learn from security incidents responsibly.
+
+1. Maintain a severity model, incident commander role, escalation contacts, evidence-handling rules, and decision log.
+2. Define response playbooks for exposed credentials, account takeover, data leakage, malicious uploads, dependency compromise, payment abuse, and provider compromise.
+3. Prioritize containment that limits harm while preserving necessary forensic evidence and service integrity.
+4. Rotate/revoke affected credentials, invalidate sessions or tokens where appropriate, and verify containment before declaring closure.
+5. Establish privacy-conscious notification criteria and legally required timelines with qualified counsel for applicable jurisdictions.
+6. Provide a responsible vulnerability-reporting channel, safe-harbor boundaries where approved, triage expectations, and coordinated disclosure process.
+7. Conduct post-incident reviews focused on root causes, corrective actions, owners, deadlines, and verification; avoid unsupported claims of zero risk.
+**Status:** target architecture; no incident-response certification or active security monitoring is implied.
+
+## 7.80 Governance, Risk, Compliance, and Policy Lifecycle
+**Objective:** Make product rules, risk ownership, and compliance obligations traceable and reviewable.
+
+1. Maintain a jurisdiction-aware register of applicable privacy, consumer, accessibility, intellectual-property, AI, employment, payments, and sector-specific obligations.
+2. Assign accountable owners to risks, controls, policies, exceptions, evidence, review dates, and remediation actions.
+3. Use a policy lifecycle: draft, review, approve, publish, train, monitor, revise, retire, and preserve historical versions.
+4. Map each material requirement to product behavior, technical control, test evidence, user-facing disclosure, and accountable owner.
+5. Conduct impact assessments before high-risk features, sensitive data processing, consequential automation, or new monetization flows.
+6. Provide accessible user notices, meaningful consent, complaint and appeal routes, and human review where appropriate.
+7. Never represent a checklist, planned control, or vendor statement as legal advice, certification, or proof of compliance.
+**Status:** target governance framework; legal applicability and compliance must be assessed for each operating jurisdiction.
+
+## 7.81 Software Supply-Chain Security and Build Provenance
+**Objective:** Reduce risks introduced through dependencies, build systems, artifacts, and third-party services.
+
+1. Pin and review dependencies, maintain lockfiles, remove abandoned or unnecessary packages, and monitor known vulnerabilities.
+2. Generate software bills of materials and record source revision, build workflow, toolchain, and artifact identity for releases where supported.
+3. Protect CI credentials with least privilege, short-lived access, protected environments, and secret scanning.
+4. Require review for workflow changes, release scripts, dependency updates, and privileged automation.
+5. Verify build artifacts and deployment provenance; separate source approval from production release authorization.
+6. Evaluate third-party model/API providers for security, privacy, retention, licensing, availability, and exit strategy.
+7. Define a process for urgent vulnerability patching, dependency rollback, and user-impact assessment.
+**Status:** target controls; actual supply-chain assurance requires repository, CI, dependency, and deployment evidence.
+
+## 7.82 Energy Efficiency, Resource Stewardship, and Sustainable Computing
+**Objective:** Manage compute, storage, network, and model use efficiently without misleading environmental claims.
+
+1. Measure resource use by workload, model, region, and feature where providers expose reliable data.
+2. Prefer task-appropriate models and avoid unnecessary multi-model calls, repeated generation, oversized context, and wasteful retries.
+3. Use caching only when privacy, freshness, rights, and deletion rules permit it.
+4. Offer transparent quality, latency, and cost trade-offs; do not silently reduce quality or route to paid services contrary to user settings.
+5. Apply lifecycle policies to temporary artifacts, logs, model downloads, and unused storage while preserving user-controlled records.
+6. Consider device battery, bandwidth, accessibility, and low-connectivity environments in local-versus-cloud decisions.
+7. Publish environmental metrics only with defined scope, methodology, source, and uncertainty; do not claim carbon neutrality without substantiation.
+**Status:** target optimization and measurement framework; no environmental performance claim is made.
+
+## 7.83 Developer Ecosystem, Extensions, and Marketplace Governance
+**Objective:** Enable safe third-party capabilities without weakening the core One Brain security and trust model.
+
+1. Define extension manifests, capability declarations, permission scopes, version compatibility, identity, ownership, and signing requirements.
+2. Require explicit user/admin authorization before extensions access files, accounts, private context, external services, or paid capabilities.
+3. Isolate extension execution and enforce quotas, network boundaries, data minimization, and revocable credentials.
+4. Establish submission review, automated scanning, human review for elevated-risk capabilities, staged rollout, and abuse reporting.
+5. Show provider identity, capabilities, pricing, data handling, required permissions, and verification status before installation or use.
+6. Support version pinning, update consent for sensitive permission changes, emergency disablement, and uninstall/data cleanup.
+7. Separate catalog listing, configured integration, verified testing, and production approval; marketplace presence alone is not proof of safety or quality.
+**Status:** target ecosystem design; no public extension marketplace or third-party certification is claimed.
+
+## 7.84 Partner APIs, Webhooks, and Integration Operations
+**Objective:** Provide stable, secure interfaces for approved partners and external systems.
+
+1. Publish versioned API contracts, authentication scopes, rate limits, quotas, error semantics, pagination, and deprecation policy.
+2. Use signed webhooks, replay protection, idempotency keys, delivery retries, dead-letter handling, and observable delivery receipts.
+3. Keep partner credentials scoped, revocable, rotated, and stored server-side; never expose privileged secrets in browser code.
+4. Provide sandbox environments and test fixtures that cannot accidentally charge users or mutate production records.
+5. Require explicit user authorization for data sharing and clearly identify the receiving partner, data categories, purpose, and retention where known.
+6. Monitor abuse, latency, failure rates, quota use, and partner health without logging unnecessary personal data.
+7. Test compatibility, webhook forgery, replay, duplicate delivery, partial outage, revocation, and version migration.
+**Status:** target architecture; integrations must be individually implemented, permissioned, tested, and verified before being advertised as available.
