@@ -28,6 +28,16 @@ The latest GitHub Actions run observed during this audit was `49463476703` for t
 
 ## Findings and remaining limitations
 
+### Medium scope gap — One Brain does not yet orchestrate every Studio workspace
+
+PR #87 connects One Brain to the shared AI chat endpoint used by the AI Studio conversation and the assistant chat surface. It does **not** yet make every specialist workspace a One Brain capability:
+
+- `functions/api/drama/generate.js` still calls `runEngine` directly and performs its own structured generation/persistence workflow; it is not dispatched through the One Brain capability registry.
+- `src/components/MetaVideoGenerator.jsx` builds a prompt locally and opens a third-party provider; it does not call the One Brain endpoint.
+- The Language Dictionary package is not wired into the production Input Understanding V3 baseline shown in this branch; the current baseline registers language and intent analyzers only.
+
+This is not a reason to claim the current workflows are broken. It is a material gap against the long-term requirement that all GERSA creation workspaces share one orchestration brain. Copilot should review whether the next safe phase should register Drama Creator as a structured One Brain capability, route the Meta prompt workflow through One Brain, and integrate the dictionary deliberately. Do not make those architectural changes as part of an audit-only pass without separate regression tests and approval.
+
 ### Low severity / improvement candidates
 
 1. **Generated image object-name collision:** `src/lib/generated-image-storage.js` uses millisecond timestamp-only object names with `upsert: false`. Two image saves by the same member in the same millisecond could collide. A random UUID suffix would remove this edge case. This is low probability and does not bypass ownership checks.
