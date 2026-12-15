@@ -1,6 +1,6 @@
 # GERSA One Brain — Release Readiness and Capability Boundaries
 
-**Status:** Integrated in the One Brain review branch; automated validation of the latest head is pending.  
+**Status:** Integrated in the One Brain review branch; automated validation passed on commit `ae0c2d99a937eccfdf0ec530d4c7026712aea0f4`.  
 **Production status:** Not merged. No production deployment or database migration has been performed by this change.
 
 ## 1. Connected workflows in this branch
@@ -45,7 +45,7 @@ This branch does not change the existing fixed one-hour request-count quotas, pr
 
 ## 6. Validation and acceptance
 
-The repository CI workflow is expected to run dependency installation, `npm audit --audit-level=high`, the full Vitest suite, and the Vite production build. The latest branch head must pass all checks before review is considered complete.
+The repository CI workflow ran dependency installation, `npm audit --audit-level=high`, the full Vitest suite, and the Vite production build on commit `ae0c2d99a937eccfdf0ec530d4c7026712aea0f4`; all steps passed. The separate Pages preview-build workflow was skipped by its enable-variable gate. Preview deployment and authenticated end-to-end acceptance remain separate checks.
 
 Automated tests/build do not prove that an authenticated phone session, Supabase migration, Cloudflare runtime secret, provider key, or real provider request works. Those require separate Preview acceptance checks. Do not merge or deploy to Production until:
 1. Latest branch CI passes.
