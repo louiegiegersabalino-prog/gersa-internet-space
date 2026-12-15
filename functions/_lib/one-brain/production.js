@@ -91,7 +91,9 @@ export async function createProductionOneBrain({
     { id: "planning", execute: textHandler },
     { id: "decision_support", execute: textHandler },
     { id: "code_generation", execute: textHandler },
-    { id: "image_generation", execute: imageHandler },
+    ...(env.AI && typeof env.AI.run === "function"
+      ? [{ id: "image_generation", execute: imageHandler }]
+      : []),
     { id: "video_generation", execute: videoPromptHandler },
     ...(typeof env.BRAVE_SEARCH_API_KEY === "string" && env.BRAVE_SEARCH_API_KEY.trim()
       ? [{ id: "research", execute: researchHandler }]
