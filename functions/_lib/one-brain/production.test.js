@@ -120,6 +120,22 @@ describe("GERSA production One Brain composition", () => {
     expect(aiRun).toHaveBeenCalledTimes(1);
   });
 
+  it("does not report image generation as completed when Workers AI fails", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json([{ allowed: true, retry_after_seconds: 0 }])));
+    const brain = await createProductionOneBrain({
+      provider: "gemini",
+      env: { AI: { run: vi.fn(async () => { throw new Error("private Workers AI detail"); }) } },
+      token: "session-token",
+      supabaseUrl: "https://example.supabase.co",
+      anonKey: "public-anon-key",
+      runEngineFn: vi.fn(),
+      understand: async () => understood("creation", "Generate an image of a mountain.")
+    });
+
+    await expect(brain.process({ message: "Generate an image of a mountain." }))
+      .rejects.toMatchObject({ name: "ImageGenerationError", status: 502 });
+  });
+
   it("connects research to the existing evidence-aware pipeline when Brave is configured", async () => {
     const runResearchPipelineFn = vi.fn(async () => ({
       query: "renewable energy",
