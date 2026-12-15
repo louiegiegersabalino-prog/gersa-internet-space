@@ -1181,3 +1181,45 @@ The next source-review stage must inspect and record evidence for:
 **No confirmed secret leak was found in the inspected source files.** This is not a secret scan of Git history, deployed bundles, Cloudflare settings, GitHub Actions secrets, or external logs.
 
 **Governance:** Documentation-only findings. No code, SQL migration, secrets, live RLS, Cloudflare configuration, or deployment was changed.
+
+## 7.9 Production Readiness, Backup, Deployment, and Recovery audit (2026-12-16)
+
+**Scope:** Source review of package scripts, CI and Pages workflows, Wrangler config, deployment script and its unit tests, migration directory, README operational instructions, and docs index. No workflow was dispatched, no production deployment was made, no live Supabase migration history was queried, and no backup/restore was executed.
+
+### Verified strengths
+
+- CI on pushes and pull requests to main runs npm ci, npm audit --audit-level=high, npm test, and npm run build.
+- Pages preview and production deployments are separate workflows. Production deployment is gated on successful main-branch CI, an explicit CLOUDFLARE_PRODUCTION_DEPLOY_ENABLED=true variable, and a protected production environment.
+- Preview and production use distinct GitHub environments and deployment concurrency groups. Preview artifacts are short-lived (one day); the preview build workflow does not receive Cloudflare deployment credentials.
+- scripts/deploy-pages.mjs validates required credentials, branch name, commit SHA, dist/index.html, wrangler.jsonc, and functions directory; masks configured values in Wrangler output; and retries HTTP verification with bounded timeouts.
+- Deployment-script tests cover URL extraction, branch validation, secret masking, failed Wrangler execution, successful HTTP verification, retry behavior, and unverified HTTP failure.
+- wrangler.jsonc declares Pages output dist and the Workers AI binding.
+
+### Gaps and risks
+
+| Area | Source finding | Risk / required action |
+|---|---|---|
+| Database backups | No repository-owned backup schedule, backup verification, restore runbook, or disaster-recovery procedure was found in the inspected docs/scripts. | **Critical operational gap:** configure provider-supported backups/PITR as available, define retention/RPO/RTO, and periodically test restore to a separate project. Verify plan availability and cost first. |
+| Migration status | README says apply every SQL file in supabase/migrations in filename order. One file, 20261212000100_gersa_knowledge_record_versions.sql, explicitly says PROPOSAL ONLY and says not to apply without approval. | **High-risk documentation contradiction:** do not blindly apply every file. Mark proposal files outside the executable migration path or add an explicit reviewed migration manifest/guard before using automated migration tooling. Confirm live migration history before any action. |
+| Rollback | No paired down-migrations or documented rollback procedure found. | Prefer forward-fix migrations; require pre-migration backup, impact review, rollback/restore plan, and staged execution. Do not promise SQL rollback where destructive changes cannot be reversed safely. |
+| Migration automation | No Supabase CLI migration validation/deploy workflow or schema-diff check found in inspected scripts/workflows. | Add a non-production validation pipeline and explicit approval gate before production migration execution. |
+| Preview coverage | Preview workflow is gated by CLOUDFLARE_PREVIEW_DEPLOY_ENABLED=true; when unset, no preview build/deploy job runs. | Keep this intentional cost/safety switch documented; CI tests/build still run independently. |
+| Production health check | Deployment script checks only that the Pages URL returns an HTTP-success response. It does not verify authenticated API calls, Supabase connectivity, AI provider health, storage permissions, or critical user journeys. | Add a separate safe smoke-test suite with non-production test accounts and explicit health endpoints; avoid expensive AI calls in routine deploy verification. |
+| Test coverage | Vitest unit tests and deployment-script mocks exist. No Playwright/Cypress end-to-end or real RLS integration harness was found in package/workflow inspection. | Add layered integration, RLS, API contract, and mobile/browser E2E tests before public scale. |
+| Mobile acceptance | Responsive CSS/source exists, but no automated mobile viewport test or recorded device acceptance report was found. | Test small Android viewport, tablet, desktop, keyboard, file upload/preview, auth, navigation, chat and long-content behavior. |
+| Monitoring/incident response | No configured monitoring, alerting, incident-response runbook, or recovery contact procedure was found in the inspected repository. | Define privacy-conscious error reporting, availability alerts, provider failure monitoring, incident severity, owner notification, and post-incident review. |
+| Artifact retention | Preview build artifact retention is one day. | Suitable for temporary preview handoff, not a backup. Keep production source and releases recoverable through Git history and documented release references. |
+| Build verification | npm run build is Vite frontend build; it does not alone prove Pages Functions compatibility or live service readiness. | Add Worker/Pages runtime tests and distinguish build success from production acceptance. |
+
+### Required release and recovery gates
+
+1. **Before database changes:** verify current production migration history; identify executable versus proposal SQL; back up; rehearse on staging; record expected schema changes; prepare forward-fix/restore plan; obtain owner approval.
+2. **Before production deploy:** require passing CI, review of the exact merged commit, correct GitHub environment configuration, deployment concurrency control, and successful Pages HTTP verification.
+3. **After deploy:** run low-cost smoke tests for site load, auth/session, one safe API health check, RLS ownership, file access, and key mobile layouts. Record commit SHA, deployment URL, test result, and timestamp.
+4. **Recovery:** maintain known-good commit/deployment references; document how to redeploy a prior known-good build. Database rollback is separate from frontend rollback and may require restore or forward migration.
+5. **Backup policy:** choose retention and recovery objectives based on actual data criticality and available Supabase plan. Verify backups can be restored; an untested backup is not a proven recovery capability.
+6. **Incident handling:** document detection, triage, containment, credential rotation, user communication, data recovery, and postmortem. Never expose secrets in logs or ask users to paste them into chat.
+
+**Readiness verdict:** deployment automation has useful safety gates and unit coverage, but production recovery is not proven until backups, restore tests, live migration status, smoke tests, and incident procedures are verified. This repository inspection cannot confirm Cloudflare or Supabase dashboard settings.
+
+**Governance:** documentation-only audit. No application code, workflow, SQL migration, backup, secret, dashboard setting, or production deployment was changed.
