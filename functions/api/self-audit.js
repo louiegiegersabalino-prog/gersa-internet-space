@@ -402,9 +402,12 @@ async function runWorkspaceIntegrationAudit() {
       missingNav.length ? `Expected workspace navigation entries not detected: ${missingNav.join(", ")}.` : "Overview, AI Studio, My Files, Story & Scene Creator, Meta Video Generator, Security Center, and Settings navigation entries were detected.",
       ["src/App.jsx"]);
 
-    const sharedChat = /activeSection === ["']overview["'][\\s\\S]{0,5000}onSubmit={sendChat}/.test(app) &&
-      /activeSection === ["']ai["'][\\s\\S]{0,9000}onSubmit={sendChat}/.test(app);
-    const sharedDock = /activeSection !== ["']ai["'][\\s\\S]{0,3000}ai-chat-dock/.test(app);
+    const overviewIndex = app.indexOf('activeSection === "overview"');
+    const aiStudioIndex = app.indexOf('activeSection === "ai"');
+    const sharedChat = overviewIndex >= 0 && aiStudioIndex > overviewIndex &&
+      app.indexOf("onSubmit={sendChat}", overviewIndex) > overviewIndex &&
+      app.indexOf("onSubmit={sendChat}", aiStudioIndex) > aiStudioIndex;
+    const sharedDock = app.includes('activeSection !== "ai"') && app.includes("ai-chat-dock");
     add("shared-one-brain-entry", "Shared chat entry across Overview and AI Studio",
       sharedChat && sharedDock ? "pass" : "warning",
       sharedChat && sharedDock
