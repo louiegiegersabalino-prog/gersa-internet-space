@@ -453,3 +453,36 @@ Audit and plan a genuine offline experience for GERSA One Brain without confusin
 Do not label GERSA “offline AI ready” until the application shell, local data persistence, at least one legally usable local model on declared supported devices, offline knowledge provenance, safe reconnect/sync, privacy controls, and airplane-mode acceptance tests have all passed. A shell-only PWA must be labeled **offline app shell**, not offline AI.
 
 **Status:** planning/audit requirements only. No app code, database migration, provider credential, paid model, or production setting was changed. No tests/build or device benchmark was run as part of this documentation update.
+
+
+
+## Yugto 33 — Standalone Downloadable Application Audit
+
+### Goal
+Determine how to package GERSA One Brain as a genuine independently launchable application, not merely a website link or browser shortcut, while preserving the current website and shared product behavior.
+
+### Audit checklist
+1. Map the current React/Vite entry point, routing, state, authentication, API contracts, file workflows, environment variables, and build output.
+2. Identify browser-only dependencies and platform-specific assumptions; define adapters for secure storage, filesystem, notifications, downloads, background jobs, and local inference.
+3. Compare Tauri, Electron, Capacitor, PWA, and native platform approaches using measured prototypes and a documented decision matrix.
+4. Define platform targets and minimum OS/device requirements; do not promise universal support before device tests.
+5. Define app identity, bundle/package identifiers, signing, notarization/store requirements, release channels, update signatures, rollback, and support process.
+6. Define the GERSA Downloads & Local AI Manager: compatible models, licenses, size, storage preflight, trusted source, integrity verification, pause/resume, update, deletion, and offline capability labels.
+7. Audit security: no embedded provider/service-role secrets, server-side entitlements and billing, secure token storage, device revocation, signed updates, least-privilege permissions, secure local IPC, and local data controls.
+8. Confirm independent launch without opening the GERSA website, then separately test cloud features that still require authenticated backend access.
+9. Verify offline, online, and hybrid states; distinguish local inference from cloud execution and require authorization before paid remote delegation or private-data upload.
+10. Keep website production stable; use separate staged app builds and release workflows.
+
+### Required deliverables
+- Current-state source inventory and platform dependency map.
+- Architecture Decision Record comparing candidate packaging technologies.
+- Desktop and mobile proof-of-concept builds with measured app size, startup, memory, performance, and compatibility.
+- Platform identity/signing/update plan and release cost estimate.
+- Secure authentication and local storage design.
+- Downloadable model/knowledge manager specification and license register.
+- Platform-by-platform test matrix, rollback plan, and phased PR sequence.
+
+### Acceptance rule
+Do not call GERSA a standalone app until a user can install and launch a signed supported build from the operating system without opening the GERSA website, sign in securely, access supported app functions, update safely, and pass the declared platform test matrix. Do not call it offline AI until local model inference and offline knowledge also pass the separate offline acceptance gates in Part 7.33 / Yugto 32.
+
+**Status:** documentation and planning requirements only. No application code, native wrapper, installer, store submission, signing credential, local model, database, or production setting was changed. No build or device tests were run.
