@@ -69,7 +69,7 @@ export default function SelfAudit() {
             {loading === "runtime" ? <LoaderCircle className="self-audit-spin" size={17} /> : <RefreshCw size={17} />}
             Runtime Audit
           </button>
-          <button className="self-audit-run-button self-audit-secondary-button" onClick={() => runAudit("code")} disabled={Boolean(loading)}>
+          <button className="self-audit-run-button self-audit-secondary-button" onClick={() => runAudit("ai-consistency")} disabled={Boolean(loading)}>\n            {loading === "ai-consistency" ? <LoaderCircle className="self-audit-spin" size={17} /> : <Activity size={17} />}\n            AI Consistency Audit\n          </button>\n          <button className="self-audit-run-button self-audit-secondary-button" onClick={() => runAudit("code")} disabled={Boolean(loading)}>
             {loading === "code" ? <LoaderCircle className="self-audit-spin" size={17} /> : <Code2 size={17} />}
             Code & Security Scan
           </button>
@@ -82,8 +82,8 @@ export default function SelfAudit() {
         <div className="self-audit-check-grid">
           {report.checks.map(check => (
             <article className={`self-audit-check self-audit-${check.status}`} key={check.id}>
-              <div className="self-audit-check-top"><StatusIcon status={check.status} /><span>{STATUS_LABELS[check.status] || "Unknown"}</span></div>
-              <h3>{check.title}</h3><p>{check.detail}</p>
+              <div className="self-audit-check-top"><StatusIcon status={check.status} /><span>{STATUS_LABELS[check.status] || (check.status === "pass" ? "Passed" : "Needs review")}</span></div>
+              <h3>{check.title}</h3><p>{check.detail}</p>{Array.isArray(check.files) && check.files.length > 0 && <p>Files: {check.files.join(", ")}</p>}
             </article>
           ))}
         </div>
