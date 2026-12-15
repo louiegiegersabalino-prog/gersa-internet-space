@@ -1734,3 +1734,59 @@ Do not invent service-level objectives before collecting baseline traffic and pr
 Current source has useful small-scale safeguards (50 conversation cap, database indexes, paginated Storage listing, file/prompt limits and hourly quotas). It does not yet provide measured scale capacity, cost telemetry, request deadlines, durable background jobs, artifact-first image delivery, large-history pagination, or wallet-aware spend enforcement. These are roadmap requirements, not claims of existing implementation.
 
 **Verification boundary:** source inspection only. No benchmarks, load tests, production metrics, cost checks, migrations, code changes, or infrastructure upgrades were performed.
+
+
+## Part 7.15 — User Experience, Mobile-First Design, and Accessibility Audit
+
+### A. Current source observations
+
+- The authenticated workspace is a single React application controlled by `src/App.jsx`; navigation switches among Overview, AI Studio, My Files, Story & Scene Creator, Meta Video Generator, Security Center, and Settings.
+- A responsive sidebar state exists (`mobileMenu`) and navigation closes the menu after a selection. This is a useful mobile foundation, but it is not proof of a complete mobile-first experience.
+- AI Studio and the floating assistant share conversation state and history logic, but the source still contains separate interaction paths for chat and image generation. Image generation is currently a separate form/action path rather than a fully unified intent router.
+- Conversation history restores at most 50 conversations. The selected conversation's messages are loaded as a full ascending list; no message cursor/pagination was observed in the inspected restore/open paths.
+- My Files and Drama Creator are separate workspace surfaces. Meta Video Generator is a separate manual handoff workspace, not a native end-to-end video-rendering workflow.
+- CSS exists across global styles, dashboard styles, sidebar styles, file styles, and video styles. The presence of responsive CSS does not establish that all screens work at small widths.
+- No automated Playwright/Cypress viewport journey, accessibility audit, keyboard-only test, or screen-reader acceptance test was found in the inspected CI/source paths.
+
+### B. UX risks and design gaps
+
+1. **Fragmented creation entry points:** chat, image generation, Drama, and manual video handoff are separate flows. The target is one One Brain input that classifies intent and routes to supported capabilities while being transparent about unsupported or paid features.
+2. **Mobile navigation and density:** the sidebar overlay, long forms, provider controls, file grids, and project editors need real-device checks at narrow widths, landscape orientation, and enlarged text.
+3. **State and feedback:** every long-running action needs clear queued/running/succeeded/failed/cancelled status, retry guidance, and protection against duplicate submissions.
+4. **Conversation usability:** long histories need cursor pagination or virtualization, clear active-conversation state, and user controls for rename/delete/export when those capabilities are implemented.
+5. **Accessibility:** semantic landmarks, heading order, visible focus, keyboard navigation, input labels, accessible validation, dialog focus management, contrast, reduced-motion support, and screen-reader status announcements need explicit acceptance tests.
+6. **Responsive media and files:** image/video previews must avoid oversized payloads, preserve aspect ratio, provide accessible controls, and remain usable with slow connections and limited mobile data.
+7. **Progressive disclosure:** advanced model/provider choices, cost estimates, and enterprise controls should not overwhelm first-time members. Defaults should be safe, explainable, and cost-aware.
+8. **Language and localization:** support Taglish and clear Filipino/English interface copy first, with localization architecture that can expand without assuming all users prefer one language.
+9. **Admin/member separation:** member usage, wallet, and files must remain distinct from owner/admin finance, moderation, and system controls; admin surfaces must not be exposed by hiding buttons alone.
+10. **Trust and transparency:** identify whether an action uses a native GERSA capability, an external handoff, a configured provider, a catalog-only model, or a paid service requiring confirmation.
+
+### C. Target UX principles
+
+- One primary One Brain conversation entry point across AI Assistant and AI Studio; preserve the existing working modules as capabilities behind that entry point until migration is tested.
+- Route requests by verified capability and user intent. Ask before irreversible actions, external handoffs, or paid/parallel generation.
+- Keep current app behavior stable during phased consolidation; do not remove existing entry points until feature parity and migration acceptance are demonstrated.
+- Mobile-first responsive layout with compact navigation, touch targets, sticky composer where appropriate, safe-area handling, and no horizontal overflow.
+- Use progressive disclosure for advanced settings; explain model, estimated cost, limits, and whether output is generated natively or handed off externally.
+- Consistent loading, progress, empty, error, retry, and success states across chat, image, files, drama, and future jobs.
+- Preserve user control: clear history, file deletion/recovery, export, privacy, and cost/usage controls as those workflows are implemented.
+- Build accessibility into shared components rather than patching each screen independently.
+
+### D. UX and accessibility acceptance gates
+
+- Test critical member journeys at 320, 360, 390, 430 px widths, tablet, and desktop; include portrait/landscape and browser zoom/text enlargement.
+- Verify no horizontal overflow, clipped dialogs, inaccessible menus, hidden primary actions, or composer overlap with the mobile keyboard.
+- Complete keyboard-only navigation: every action reachable, visible focus, logical order, Escape behavior, and focus return after dialogs/menus.
+- Run automated accessibility checks and manual screen-reader checks on login, workspace navigation, chat, file upload/preview, and project editor.
+- Verify WCAG 2.2 AA target for contrast, labels, focus, target size, error identification, and status messages; document any justified exceptions.
+- Test slow network, offline/reconnect, session expiry, provider failure, upload failure, and long-running generation states.
+- Verify duplicate-submit prevention and recovery after refresh or account switch.
+- Validate Filipino/English/Taglish interface content, long translated labels, Unicode input, and screen-reader pronunciation where applicable.
+- Confirm member/admin separation through server authorization and RLS tests, not visual hiding alone.
+- Require real-device acceptance before claiming mobile-ready; CSS inspection alone is not a pass.
+
+### E. Readiness verdict
+
+The source has a responsive navigation foundation, several dedicated workspace components, and separate AI conversation surfaces. It does not yet prove a unified One Brain UX, complete mobile acceptance, accessible keyboard/screen-reader operation, or a full lifecycle for long-running media jobs. These are target requirements, not existing feature claims.
+
+**Verification boundary:** repository source inspection only. No device/browser QA, accessibility scan, user study, production change, or application code modification was performed.
