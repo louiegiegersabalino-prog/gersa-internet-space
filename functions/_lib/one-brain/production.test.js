@@ -99,6 +99,27 @@ describe("GERSA production One Brain composition", () => {
     expect(result.output.image).toBe("aGVsbG8=");
     expect(aiRun).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ["drawing", "Draw me a dragon."],
+    ["sketching", "Make a sketch of a small house."],
+    ["lettering", "Create lettering for the word GERSA."]
+  ])("executes the %s capability through the connected image engine", async (capability, message) => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json([{ allowed: true, retry_after_seconds: 0 }])));
+    const aiRun = vi.fn(async () => ({ image: "aGVsbG8=" }));
+    const brain = await createProductionOneBrain({
+      provider: "gemini", env: { AI: { run: aiRun } },
+      token: "session-token", supabaseUrl: "https://example.supabase.co",
+      anonKey: "public-anon-key", runEngineFn: vi.fn(),
+      understand: async () => understood("creation", message)
+    });
+    const result = await brain.process({ message });
+    expect(result.status).toBe("completed");
+    expect(result.capability).toBe(capability);
+    expect(result.output.image).toBe("aGVsbG8=");
+    expect(aiRun).toHaveBeenCalledTimes(1);
+  });
+
   it("connects research to the existing evidence-aware pipeline when Brave is configured", async () => {
     const runResearchPipelineFn = vi.fn(async () => ({
       query: "renewable energy",
