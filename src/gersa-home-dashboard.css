@@ -204,3 +204,69 @@
 .member-app.light-theme .settings-detail{border-color:rgba(18,119,175,.15)}
 .member-app.light-theme .settings-select{background:#eff9ff;color:#123b5b}
 @media(max-width:720px){.workspace-settings-page{margin:22px auto}.settings-card-grid{grid-template-columns:1fr}.settings-card-wide{grid-column:auto}.settings-page-heading{align-items:flex-start}.settings-card{padding:17px}}
+
+
+/* Mobile hero containment: keep the One Brain heading inside the phone viewport. */
+@media (max-width: 760px) {
+  .member-app,
+  .member-main,
+  .member-content {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .member-app {
+    width: 100%;
+    overflow-x: clip;
+  }
+
+  .gersa-home-hero {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  .gersa-hero-copy {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .gersa-hero-copy h1,
+  .gersa-hero-copy h2,
+  .gersa-hero-copy p {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .gersa-hero-orbit {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 400px) {
+  .gersa-home-hero {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .gersa-hero-copy h1 {
+    font-size: clamp(38px, 12vw, 48px);
+    letter-spacing: -2px;
+  }
+
+  .gersa-hero-copy h2 {
+    font-size: clamp(19px, 6vw, 22px);
+  }
+
+  .gersa-hero-copy p {
+    font-size: 13px;
+  }
+}
