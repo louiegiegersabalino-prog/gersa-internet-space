@@ -116,3 +116,37 @@ describe("GERSA Self-Audit AI consistency scope", () => {
     expect(fetchMock).toHaveBeenCalledTimes(9);
   });
 });
+
+
+describe("GERSA Self-Audit database policy scope", () => {
+  it("flags tables without tracked RLS and excludes proposal-only migrations", async () => {
+    const tree = {
+      truncated: false,
+      tree: [
+        { type: "blob", path: "supabase/schema.sql", size: 300 },
+        { type: "blob", path: "supabase/migrations/20261213000000_unprotected.sql", size: 300 },
+        { type: "blob", path: "supabase/migrations/20261214000000_proposal.sql", size: 300 }
+      ]
+    };
+    const schema = `create table public.profiles (id uuid primary key);\nalter table public.profiles enable row level security;\ncreate policy "read own profile" on public.profiles for select using (auth.uid() = id);`;
+    const unprotected = `create table public.unprotected_records (id uuid primary key);`;
+    const proposal = `-- PROPOSAL ONLY: do not apply\ncreate table public.proposed_records (id uuid primary key);`;
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({ id: "member-1" }))
+      .mockResolvedValueOnce(Response.json(tree))
+      .mockResolvedValueOnce(new Response(schema, { status: 200 }))
+      .mockResolvedValueOnce(new Response(unprotected, { status: 200 }))
+      .mockResolvedValueOnce(new Response(proposal, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await onRequestGet({ request: authRequest("database"), env });
+    const result = await response.json();
+    expect(response.status).toBe(200);
+    expect(result.mode).toBe("read-only-database-schema");
+    expect(result.inspected_table_count).toBe(2);
+    expect(result.findings.some(item => item.id === "table-rls-not-enabled" && item.detail.includes("unprotected_records"))).toBe(true);
+    expect(result.findings.some(item => item.detail.includes("profiles"))).toBe(false);
+    expect(result.proposal_files_excluded).toContain("supabase/migrations/20261214000000_proposal.sql");
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
+});
