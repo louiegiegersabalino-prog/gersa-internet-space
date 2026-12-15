@@ -4704,6 +4704,13 @@ Objective: define a governed layer for approved sensors, devices, facilities, an
 5. Protect voiceprints and biometric inferences as sensitive data; avoid using speaker identity as proof of a person's legal identity.
 6. Provide captions, transcripts, playback controls, pronunciation correction, and non-audio alternatives.
 7. Evaluate word error rate, semantic preservation, speaker attribution, language coverage, latency, accessibility, and robustness under noise.
+8. Provide natural conversational voice interaction where supported: streaming speech input/output, low-latency turn-taking, interruption/barge-in, end-of-turn detection, and graceful recovery from recognition errors or network loss.
+9. Offer user-controlled voice choices and speaking styles (for example, calm, friendly, concise, or expressive) without claiming the AI has human feelings, consciousness, or personal identity. Keep synthetic voice disclosure clear.
+10. Support Filipino, Taglish, English, and additional languages/dialects only to the extent verified by the selected speech models; preserve code-switching, names, local pronunciation, and the user's chosen language.
+11. Provide push-to-talk as a reliable baseline and optional wake-word or hands-free activation only with clear permission, visible listening state, mute/stop controls, and no covert always-on recording.
+12. Keep voice and text in the same One Brain conversation, context, permissions, history, and job system. Users must be able to switch between speaking and typing without losing the thread.
+13. Make voice processing cost- and privacy-aware: disclose cloud processing and estimated charges where applicable, prefer local processing when genuinely supported, and never silently upload private audio or switch to a paid provider.
+14. Make recording, transcript retention, voice cloning, and custom voice use separately consented and controllable. Do not clone or imitate a real person's voice without authorization; protect voiceprints and biometric data.
 **Status:** target audio capability architecture; availability, quality, and provider rights must be verified per model and language.
 
 ## 7.96 Video, Live Media, and Temporal Understanding
