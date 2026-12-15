@@ -222,3 +222,17 @@ See master blueprint Part 7.18 for the full source findings, target architecture
 - Target design defines single/auto, sequential, parallel, consensus/adjudication, specialist routing, normalized adapters, cost ceilings, idempotent settlement, and separate member/admin dashboards.
 - Catalogue entries must be labeled catalog-only, integration-in-progress, configured-unverified, verified-tested, temporarily unavailable, or retired. Only verified-tested entries can be offered as ready for paid use.
 - No live provider, price, credential, marketplace, or billing verification was performed; no application code changed.
+
+
+## 2026-12-16 follow-up: Agent Tools, Automation, Integrations, and Permissions
+
+See master blueprint Part 7.19 for the detailed findings, risk tiers, target architecture, and acceptance gates.
+
+- Reviewed Pages routes establish authenticated chat, image, and Drama endpoints, not a general-purpose agent tool execution framework.
+- My Files uses private Storage operations; deletion is immediate and the UI warns it cannot be recovered. A trash/restore system was not found in the inspected component.
+- Meta Video Generator is a manual external-service handoff, not autonomous browser automation or a native rendering job system.
+- No general OAuth integration manager, scoped token vault, durable approval inbox, scheduler, or external-action audit ledger was established in reviewed source.
+- Future tools must use server-side least-privilege authorization, action-bound single-use approvals, risk tiers, idempotency, audit traces, and verified outcomes.
+- Tier 2 actions (send/publish/share/submit) require preview and per-action approval. Tier 3 actions (payments, permanent deletion, production deploy, migrations, secret/security changes) require strong verification and owner/admin authorization.
+- Recurring automations need explicit schedules/timezones, scope, spend ceilings, expiry, pause/stop controls, deduplication, and re-approval for material changes.
+- No live integration or external action was tested; no code, DB, credentials, or production settings were changed.
