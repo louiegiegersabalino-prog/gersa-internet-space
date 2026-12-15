@@ -1144,3 +1144,40 @@ The next source-review stage must inspect and record evidence for:
 - [ ] Clear separation between repository evidence, live-service verification, and production acceptance testing.
 
 **Governance:** This audit adds documentation only. It does not create wallet tables, connect payment services, change secrets, alter live Supabase, enable deployment workflows, or deploy the application.
+
+## 7.8 Security, Admin, and Enterprise Readiness — source audit findings (2026-12-16)
+
+**Scope:** Read-only inspection of the current main source tree, including profile schema, conversation/drama/knowledge/storage migrations, Supabase browser client, chat/session code, Pages Functions configuration, CI workflow, and repository/public directory listings. This does not inspect live Supabase Auth settings, live RLS catalog state, Cloudflare secrets/headers, GitHub secret values, or production traffic.
+
+### Findings and risk classification
+
+| Area | Finding | Assessment |
+|---|---|---|
+| Admin/owner RBAC | No executable admin/owner role provisioning or authorization path was found in the inspected source. The blueprint describes app_metadata roles, but this is a target design, not proof of an active admin system. | **High-priority gap before admin/finance features.** |
+| Profile authorization | Starter profiles schema contains id, display_name, timestamps and owner-scoped policies; no admin role column/policy is present in that schema. Other live metadata sources were not inspected. | **Verified limited schema only.** |
+| Conversation ownership | Conversation/message RLS uses auth.uid() and verifies the parent conversation owner. | **Positive control in migration source.** |
+| Assistant-message integrity | The ai_messages insert policy permits the authenticated owner to insert either allowed role ('user' or 'assistant'). The browser app saves both roles directly. | **Integrity gap:** a client can fabricate assistant-history entries. Future design should have the trusted server append assistant responses; client writes should be restricted to user messages. |
+| Conversation update policy | Members may update their own conversation row; no message update policy was found in this migration. | Review allowed columns and ownership invariants before expanding editing features. |
+| Drama ownership | Drama tables use user_id, RLS, parent-owner checks, and composite foreign keys tying child rows to the same owner/project/episode. | **Strong source-level ownership foundation.** Still requires live RLS and cross-account acceptance tests. |
+| Storage ownership | Private bucket and storage object policies scope operations to the authenticated user's first folder segment. | **Positive control in migration source.** Signed URL expiry and real cross-user denial were not live-tested. |
+| Service-role and provider secrets | Browser Supabase client reads only VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY. Example runtime vars contain anon and provider keys, not a service-role key. README explicitly prohibits service-role/provider secrets in browser code. | **Good source-level separation.** Cannot prove actual Cloudflare/GitHub secret values or history are clean from source review alone. |
+| Session lifecycle | App restores getSession(), subscribes to onAuthStateChange(), and calls signOut(). Initial getSession() promise has no visible explicit error handling in the inspected block. | Add explicit error handling and account-switch/cache-isolation acceptance tests. |
+| Security headers | No repository-root or public/_headers file was found in the inspected directory listings, despite blueprint target requirements for CSP and related headers. | **Source configuration gap only.** Cloudflare dashboard-level headers may exist; live configuration was not inspected. |
+| CI security gates | CI runs npm ci, npm audit at high severity, npm test, and npm run build. No explicit lint, TypeScript type-check, Pages/Workers runtime compatibility, RLS integration, or migration validation step was found in this workflow. | Strengthen CI before enterprise launch; current workflow does not prove these omitted checks are performed elsewhere. |
+| Knowledge migration lifecycle | 20261212000100_gersa_knowledge_record_versions.sql is located in the migrations directory and labels itself “PROPOSAL ONLY”, while the knowledge-store adapter calls that table. | **Migration governance ambiguity:** clearly separate draft migrations from auto-applied migrations, or document explicit manual apply state. Do not assume it is applied in live Supabase. |
+
+### Required remediation order (design guidance)
+
+1. Define owner/admin roles in trusted Supabase Auth app_metadata or another server-controlled role source; provision and revoke roles only through an owner-controlled process. Never trust role fields supplied by the browser or profiles table.
+2. Create server-side authorization helpers and deny-by-default route guards for every admin/finance/curation operation. Add tests for member, admin, owner, unauthenticated, revoked-role, and forged-role cases.
+3. Restrict direct client insertion of assistant messages. Preserve member-owned conversation reads and user-message creation while moving assistant response persistence to a trusted server endpoint or narrowly scoped database function.
+4. Add RLS isolation tests using at least two distinct users for every private table and Storage bucket. Test read, insert, update, delete, parent-child mismatch, and role escalation.
+5. Add repository-managed Pages security headers only after reviewing compatibility with Supabase Auth, required provider calls, and current asset hosting. Verify CSP in Preview before Production.
+6. Add CI type-check, lint where configured, Worker/Pages compatibility tests, SQL migration checks, and security/RLS integration tests. Do not claim coverage until the checks execute.
+7. Handle getSession() failures, stale async session restoration, logout/account switching, and clear per-user in-memory caches to prevent cross-account display.
+8. Resolve migration governance: distinguish draft/proposal SQL from executable ordered migrations, record which migrations are applied in each environment, and require backup/rollback review.
+9. Perform live Supabase and Cloudflare configuration verification separately, with the owner present. Never request that the user paste secrets into chat.
+
+**No confirmed secret leak was found in the inspected source files.** This is not a secret scan of Git history, deployed bundles, Cloudflare settings, GitHub Actions secrets, or external logs.
+
+**Governance:** Documentation-only findings. No code, SQL migration, secrets, live RLS, Cloudflare configuration, or deployment was changed.
