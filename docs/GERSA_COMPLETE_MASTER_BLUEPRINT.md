@@ -2463,3 +2463,101 @@ The reviewed source supports authenticated personal accounts and per-user owners
 GERSA currently has a small set of authenticated Pages generation endpoints and internal provider adapters. It does not yet establish a public developer API product with machine credentials, versioned contracts, API-key management, per-key/organization quotas, webhooks, OAuth integration management, SDKs, or developer portal. The safest path is to stabilize and version the existing server endpoints, build shared identity/scope/tenant authorization and idempotent metering first, then add API credentials and webhooks, and only afterward expose a developer marketplace or enterprise API plans.
 
 **Verification boundary:** reviewed repository routes, helpers, package/config files, and source tree only. No live gateway, API credential, external client, webhook endpoint, OAuth app, provider account, rate-limit dashboard, or production integration was tested. No application code, database migration, credential, or production setting was changed.
+
+
+## Part 7.24 — Monitoring, Observability, Analytics, Incident Response, and System Health
+
+### A. Current source findings
+
+- The inspected API routes and provider adapters emit selected `console.error` / `console.log` messages for failures and provider fallback. Some paths return generic client errors while keeping provider diagnostics in server logs.
+- The Drama route has useful stage-oriented diagnostics for generation, normalization, persistence, and cleanup failures. This is a local diagnostic pattern, not a unified telemetry or incident-management system.
+- Chat, Image, and Drama do not expose a shared request/correlation ID contract in their reviewed responses. No common structured logger, trace propagation, metrics exporter, or standardized event schema was found in the inspected routes.
+- Provider routing logs fallback activity, and some adapters preserve HTTP status/provider error codes. The reviewed source does not establish a consolidated provider health registry, success-rate/latency dashboard, circuit-breaker state dashboard, or automated provider incident alerts.
+- The existing hourly usage-limit function controls request admission but is not an observability system, financial cost meter, or live spend monitor.
+- The CI workflow runs dependency audit, tests, and Vite build. Deployment workflows gate Cloudflare deployment and the deploy script checks that a deployment URL returns a successful HTTP response.
+- A successful HTTP response from the Pages URL does not prove Supabase authentication, database RLS, API generation, Storage, Workers AI, external provider fallback, or member journeys work end-to-end.
+- The reviewed repository tree did not reveal a dedicated monitoring/observability/incident-response module, application error reporting integration, uptime probe suite, alert policy, status page, or incident runbook.
+- No live Cloudflare Analytics/Logs/Tail configuration, Supabase monitoring/backup state, provider dashboards, external alert destination, or production telemetry data was inspected. Repository absence does not prove that a manually configured external dashboard does not exist.
+
+### B. Target observability architecture
+
+1. **Correlation and request identity:** generate a server-side request ID for every inbound request; propagate it through API handlers, provider calls, database operations, job events, artifacts, and logs. Return the safe request ID to the client for support.
+2. **Structured logs:** emit JSON records with timestamp, environment, route, request ID, user/tenant pseudonymous identifier, action, provider/model, stage, outcome, duration, error code, and retry/fallback metadata.
+3. **Metrics:** collect request count, success/failure rate, latency percentiles, provider availability, fallback frequency, rate-limit denials, queue depth, job duration, storage errors, auth failures, and resource saturation.
+4. **Distributed traces:** trace API → Supabase Auth → usage reservation → provider → persistence/artifact → settlement. Propagate trace context only through trusted services and avoid personal content in spans.
+5. **Error reporting:** group exceptions by stable code and stack fingerprint, capture deployment/version context, deduplicate noisy events, and provide actionable owner-only diagnostics.
+6. **Health checks:** distinguish liveness (process/runtime alive), readiness (required configuration/dependencies usable), and dependency health. Do not expose secrets, internal hostnames, or detailed configuration in public health responses.
+7. **Provider health:** track each provider/model's recent availability, latency, quota errors, cost, and fallback success. Use conservative circuit breakers and recovery probes; do not infer provider health from a single request.
+8. **Cost observability:** connect provider usage and actual model pricing to the wallet/credit ledger, reservations, settlements, refunds, and platform margin. Distinguish estimated from confirmed costs and never equate gross deposits with revenue.
+
+### C. Separate member and admin dashboards
+
+**Member Usage & Activity Dashboard**
+- Show only the signed-in member's own requests, generation jobs, files, model/provider use, latency, status, quota, and usage charges.
+- Show clear queued/running/completed/failed/cancelled states and safe retry guidance.
+- Show wallet/credit balances, reserved/settled/refunded amounts, receipts, and period filters only when the billing ledger is implemented and reconciled.
+- Offer privacy-aware request IDs for support, but do not expose stack traces, internal provider credentials, other users' activity, or raw internal logs.
+- Let members configure permitted notifications and usage/spend alerts.
+
+**Admin Operations & Reliability Dashboard**
+- Show aggregate service health, provider/model availability, request volume, latency percentiles, error rates, fallback rate, queue backlog, storage/database failures, rate-limit abuse, and deployment version.
+- Separate platform-wide operational metrics from finance metrics; finance permissions must be separately authorized and audited.
+- Support filters by environment, route, provider, model, release, and time window. Apply tenant privacy and minimum aggregation thresholds where appropriate.
+- Show alert acknowledgement, incident owner, timeline, mitigation, status, and post-incident actions.
+- Restrict raw diagnostics to authorized operations personnel, with redaction and access audit. Never make admin visibility a client-side-only UI condition.
+
+### D. Alerting and incident response
+
+- Define severity levels: SEV-1 critical data/security/payment or broad outage; SEV-2 major feature/provider degradation; SEV-3 limited user impact; SEV-4 low-risk defect or advisory.
+- Set actionable alert thresholds based on baseline and error budgets, not arbitrary volume alone. Alert on sustained elevated 5xx, auth failures, latency, provider failure/fallback, queue age, failed settlements, storage failures, suspicious key use, spend anomalies, and backup failures.
+- Route alerts to an explicitly configured on-call destination with escalation, acknowledgement, quiet-hours rules for noncritical events, and deduplication.
+- Maintain runbooks for provider outage/fallback, Supabase outage, Cloudflare deployment failure, leaked credential, suspicious API use, payment/webhook incident, data exposure, backup/restore, and runaway cost.
+- Incident workflow: detect → classify → assign → contain → communicate → recover → verify → preserve evidence → postmortem → track corrective actions.
+- For security incidents, revoke affected credentials, contain access, preserve audit evidence, assess impacted users/data, and follow applicable privacy/legal notification obligations. Do not delete evidence or silently conceal incidents.
+- Publish a user-facing status page only when it can be kept accurate; distinguish confirmed outage, degraded service, maintenance, and resolved status.
+
+### E. SLOs, reliability, and capacity
+
+- Define service-level indicators per user journey: sign-in, chat completion, image generation, Drama save, file upload/download, and wallet settlement.
+- Establish service-level objectives only after baseline measurements and operational capacity are known. Do not promise uptime percentages or response times without evidence and support capability.
+- Track availability separately from latency and correctness. A fast error response is not a successful generation.
+- Monitor queue age, concurrency, provider quotas, database connections, storage growth, and cost budgets before scaling.
+- Add graceful degradation: disclose provider outage, use configured fallback only within entitlement/budget, preserve job state, and avoid duplicate charges or lost artifacts.
+- Use maintenance windows and deployment markers to correlate regressions with releases.
+- Keep Free-first infrastructure; alert before any paid-plan threshold or budget is crossed. No automatic paid upgrade without owner approval.
+
+### F. Privacy, security, and retention of telemetry
+
+- Do not log prompts, generated content, uploaded file contents, access tokens, API keys, payment credentials, or full personal data by default.
+- Prefer pseudonymous IDs, stable error codes, redacted metadata, and short-lived diagnostic context. Any content capture for debugging requires explicit policy, purpose, access control, retention, and legal review.
+- Restrict logs and traces by environment and role; encrypt in transit/at rest; audit privileged access; define retention and deletion schedules.
+- Prevent log injection and treat provider/webhook error bodies as untrusted data. Sanitize line breaks, control characters, URLs, and user-supplied fields.
+- Separate operational telemetry from user-facing analytics and financial ledger records. Logs are not a substitute for immutable accounting records.
+- Provide incident evidence export with access control and chain-of-custody metadata where required.
+
+### G. Backup, recovery, and operational readiness
+
+- Define RPO/RTO per critical data class (identity, conversations, projects, files, wallet ledger, webhook events, API credentials) after business and cost review.
+- Establish automated backup schedule, encrypted storage, retention, independent access, and periodic restore drills. A backup is not verified until restoration and integrity checks succeed.
+- Protect wallet/payment ledgers and webhook event records with immutable audit history and reconciliation.
+- Maintain rollback procedure for application releases and additive database migrations; include forward-fix/compensation strategy where destructive rollback is unsafe.
+- Test dependency outage, provider outage, deployment rollback, credential rotation, queue recovery, and partial-write cleanup.
+- Maintain a service inventory with owner, criticality, dependencies, data classification, provider contact/escalation, and recovery instructions.
+
+### H. Acceptance and release gates
+
+- Verify request IDs propagate consistently across API, provider, persistence, job, and settlement stages.
+- Test structured logs for redaction of bearer tokens, API keys, provider secrets, prompts, uploaded content, and payment data.
+- Test metrics accuracy, latency histograms, provider fallback counters, error grouping, alert deduplication, and environment separation.
+- Simulate provider 429/5xx/network failures, Supabase outage, Storage errors, malformed provider responses, queue backlog, failed settlement, and deployment regression.
+- Verify public health endpoints disclose only safe status and do not leak configuration or dependency secrets.
+- Verify member dashboard tenant isolation and admin dashboard role enforcement with cross-user/cross-tenant tests.
+- Run incident tabletop exercises and prove alert delivery, acknowledgement, escalation, credential revocation, status communication, and postmortem workflow.
+- Perform backup restore drills and verify RPO/RTO against agreed objectives.
+- Confirm telemetry retention, access audit, privacy notice, and cost controls before production activation.
+
+### I. Readiness verdict
+
+GERSA has useful starting points: selected provider/API error logs, Drama stage diagnostics, CI dependency/test/build checks, and a deployment script that verifies a Pages URL responds successfully. It does not yet establish a unified observability platform, request tracing, operational metrics, provider health dashboard, alert routing, status page, incident runbooks, service-level objectives, or verified backup/restore operations in the reviewed repository. The recommended order is to standardize request IDs and structured redacted logs first, then metrics and provider health, then actionable alerts/runbooks, and finally separate member usage and admin operations dashboards.
+
+**Verification boundary:** source/workflow review only. No production logs, Cloudflare analytics, Supabase metrics, provider dashboards, alert destinations, backup state, restore drill, or live health checks were accessed. No code, database migration, secrets, paid service, or production setting was changed.
