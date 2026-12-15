@@ -165,3 +165,17 @@ See master blueprint Part 7.14 for source findings, scale-ready target architect
 - Keep Cloudflare/Supabase free-first; no paid service activation or upgrade without owner approval.
 
 Documentation-only source audit; no code, DB, migration, secrets, benchmark or deployment changed.
+
+
+## 2026-12-16 follow-up: User Experience, Mobile-First Design, and Accessibility
+
+See master blueprint Part 7.15 for current frontend observations, UX risks, target principles, and release acceptance gates.
+
+- The authenticated React workspace has navigation for Overview, AI Studio, My Files, Story & Scene Creator, Meta Video Generator, Security Center, and Settings. A responsive sidebar state exists, but source inspection is not mobile acceptance.
+- AI chat and image generation still have separate interaction paths; the One Brain single-entry intent router is not yet present in the inspected app flow.
+- Conversation history is capped at 50 conversations, while the selected conversation loads its messages as a full list in the inspected path.
+- Dedicated CSS and components exist for files, Drama, video, and conversation history; real-device layout, keyboard, screen-reader, and accessibility acceptance were not verified.
+- No automated mobile viewport, keyboard-only, screen-reader, or accessibility test step was found in the inspected workflow.
+- The blueprint now requires mobile viewport/device testing, WCAG 2.2 AA-target checks, keyboard and screen-reader journeys, responsive media behavior, clear job states, cost transparency, and server-enforced member/admin separation.
+
+Source inspection only; no device QA, code change, production change, or accessibility certification was performed.
