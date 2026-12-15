@@ -1346,3 +1346,77 @@ See Master Blueprint Part 7.36. This follow-up captures the desired experience: 
 - [ ] Provide incident correlation IDs and exportable audit records for authorized administrators and enterprise customers.
 - [ ] Monitor tool error rates, retries, cancellations, unauthorized-action attempts, latency, cost variance, and user correction rates.
 - [ ] **Boundary:** target observability framework; logging must be privacy-minimized and does not justify exposing hidden reasoning or secrets.
+
+### 7.115 Natural Social Conversation and Context-Aware Expression
+- [ ] Adapt formality, warmth, humor, seriousness, and directness to conversational context without manipulation or false intimacy.
+- [ ] Coordinate spoken intonation, pitch, pace, pauses, emphasis, and pronunciation with intended meaning.
+- [ ] Keep factual content, safety boundaries, and uncertainty consistent across voice and text.
+- [ ] Make tone preferences user-controlled and correctable; disclose AI identity and do not claim human feelings or consciousness.
+- [ ] **Boundary:** target conversational design; no human-like subjective experience or verified universal voice quality is claimed.
+
+### 7.116 Conversation State, Topic Changes, and Reference Resolution
+- [ ] Track active task, topic, approved decisions, unresolved questions, and artifact references with scope and timestamps.
+- [ ] Resolve ambiguous references only when context supports a reliable match.
+- [ ] Prevent unrelated private context from leaking across tasks; distinguish temporary task state from durable memory.
+- [ ] Support correction, reset, and continuation; ask one focused question when ambiguity materially affects the result.
+- [ ] **Boundary:** continuity must be tested across long sessions, reloads, and devices.
+
+### 7.117 User-Controlled Personalization and Interaction Preferences
+- [ ] Provide explicit controls for response length, formality, language, code-switching, voice, pace, accessibility, and explanation depth.
+- [ ] Separate per-request, conversation, and durable account preferences.
+- [ ] Explain settings and provide reset; do not infer or store sensitive traits from voice or behavior.
+- [ ] Enforce truth, safety, privacy, and authorization over personalization preferences.
+- [ ] **Boundary:** no universal preference synchronization is claimed until implemented and tested.
+
+### 7.118 Inclusive Multimodal Interaction and Assistive Access
+- [ ] Test keyboard access, screen readers, captions, transcripts, scalable text, contrast, and focus states.
+- [ ] Provide text alternatives and accessible controls for speech recording, playback, interruption, and transcription.
+- [ ] Allow modality switching, replay, pause, review, and editing without losing task context.
+- [ ] Announce listening, processing, approval, and completion states accessibly.
+- [ ] **Boundary:** conformance requires applicable-standard review and real assistive-technology/user testing.
+
+### 7.119 Cross-Device Session and Work Continuity
+- [ ] Enforce secure session expiry, revocation, reauthentication, and account/tenant boundaries.
+- [ ] Preserve version history and detect conflicting edits instead of silently overwriting.
+- [ ] Distinguish local-only from synchronized data and safely resume authorized jobs.
+- [ ] Prevent duplicate external actions and charges after reconnect or retry.
+- [ ] Test concurrent edits, expired sessions, interrupted networks, device loss, and recovery.
+- [ ] **Boundary:** no universal sync or native-app support is claimed.
+
+### 7.120 Time-Aware Knowledge and Freshness Management
+- [ ] Track source identity, publication/retrieval/effective dates, jurisdiction, and time zone when available.
+- [ ] Recheck volatile information before consequential current claims.
+- [ ] Flag stale, undated, superseded, cached, or conflicting evidence.
+- [ ] Never invent freshness or claim live confirmation from cached information.
+- [ ] **Boundary:** current-data claims require an appropriately dated source or actual live verification.
+
+### 7.121 Decision Support, Options, and Trade-Off Explanation
+- [ ] Capture the user's objective and explicitly supplied constraints before comparing options.
+- [ ] Separate facts, calculations, assumptions, estimates, uncertainty, and recommendations.
+- [ ] Explain material benefits, drawbacks, costs, dependencies, and scenario sensitivity.
+- [ ] Avoid false precision and unsupported rankings; retain human authority for consequential decisions.
+- [ ] **Boundary:** does not replace qualified professional judgment or user authorization.
+
+### 7.122 Graceful Degradation and Recovery Across Capabilities
+- [ ] Classify provider, tool, network, and modality failures with actionable error states.
+- [ ] Preserve completed work and safe checkpoints; prevent silent restarts and duplicate charges.
+- [ ] Disclose material provider changes, quality limits, data handling, and cost before fallback.
+- [ ] Never route private data to another provider or paid service without authorization.
+- [ ] Test outages, rate limits, partial uploads, malformed outputs, interruption, and recovery.
+- [ ] **Boundary:** resilience and billing correctness require implementation and failure-injection tests.
+
+### 7.123 User Data and Artifact Portability
+- [ ] Export eligible conversations, preferences, artifacts, and provenance in documented usable formats.
+- [ ] Preserve ownership, timestamps, version lineage, and relationships where appropriate.
+- [ ] Exclude secrets and other users' data; enforce authorization and tenant isolation.
+- [ ] Validate imports, duplicate handling, malware scanning, and conflict resolution.
+- [ ] Test completeness, integrity, re-import, and deletion behavior.
+- [ ] **Boundary:** no complete export/import implementation is claimed.
+
+### 7.124 Capability Transparency and User Trust
+- [ ] Distinguish planned, catalogued, configured, tested, available, unavailable, and production-verified capabilities.
+- [ ] Disclose material limitations, dependencies, privacy implications, and known costs before work.
+- [ ] Report completed, skipped, failed, approved, and verified steps after work.
+- [ ] Never claim an integration, save, payment, deployment, or test succeeded without confirmation.
+- [ ] Keep public capability descriptions synchronized with verified production status.
+- [ ] **Boundary:** capability claims require current implementation and verification evidence.
