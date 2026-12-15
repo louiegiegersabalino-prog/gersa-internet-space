@@ -134,3 +134,36 @@
     max-width: 54px;
   }
 }
+
+
+/* Keep the signed-in workspace centered in the available phone viewport.
+   The desktop sidebar becomes fixed/off-canvas on mobile, so the main flex
+   column must claim the full viewport width instead of inheriting a narrow
+   flex basis. */
+@media (max-width: 760px) {
+  .member-app {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .member-main {
+    flex: 1 1 0%;
+    width: 0;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .member-content {
+    box-sizing: border-box;
+    width: calc(100% - 24px);
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    align-self: center;
+  }
+
+  .member-topbar {
+    width: 100%;
+    min-width: 0;
+  }
+}
