@@ -222,6 +222,24 @@ describe("GERSA production One Brain composition", () => {
     expect(query).toContain("Paano naman sa Pilipinas?");
     expect(query.length).toBeLessThanOrEqual(400);
   });
+  it("does not attach stale history to a new research topic using the broad word naman", async () => {
+    const runResearchPipelineFn = vi.fn(async ({ query }) => ({
+      query, retrievedAt: "2026-12-15T00:00:00.000Z", sources: [], claimCandidates: []
+    }));
+    const message = "Research naman tungkol sa bagong paksa: coral reef restoration.";
+    const brain = await createProductionOneBrain({
+      provider: "groq", env: { BRAVE_SEARCH_API_KEY: "test-brave-key" },
+      runEngineFn: vi.fn(), runResearchPipelineFn,
+      understand: async () => understood("research", message)
+    });
+    await brain.process({
+      message,
+      context: { conversationHistory: [{ role: "user", content: "Research the history of ancient Rome." }] }
+    });
+    expect(runResearchPipelineFn.mock.calls[0][0].query).toBe(message);
+    expect(runResearchPipelineFn.mock.calls[0][0].query).not.toContain("ancient Rome");
+  });
+
   it("bounds a long standalone research request to the search pipeline limit", async () => {
     const runResearchPipelineFn = vi.fn(async ({ query }) => ({
       query, retrievedAt: "2026-12-15T00:00:00.000Z", sources: [], claimCandidates: []
