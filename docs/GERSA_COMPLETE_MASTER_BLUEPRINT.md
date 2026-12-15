@@ -1936,3 +1936,81 @@ GERSA has useful foundations: V3 language detection/typo components and a govern
 GERSA has meaningful research-preparation, evidence-candidate, quality-indicator, knowledge-record, and authenticated storage foundations. The current modules are intentionally conservative: lexical matching is not semantic reasoning, research leads are not verified facts, qualitative confidence is not probability, and persistent knowledge storage depends on a migration marked PROPOSAL ONLY. A complete One Brain truth-verification, user-memory, and reasoning system is not yet established in the production chat flow.
 
 **Verification boundary:** repository source and migration inspection only. No live Supabase table verification, migration execution, production chat integration, external source audit, or code change was performed.
+
+
+## Part 7.18 — AI Orchestration, Provider Fusion, Model Registry, and Marketplace Audit
+
+### A. Current runtime findings
+
+- `functions/_lib/engines/index.js` is a provider router with adapters for Gemini, Groq, OpenAI, and Anthropic (including the `claude` alias). It chooses one provider for a request; it is not a multi-model orchestration engine.
+- `runEngine()` returns the actual provider used, which is a useful transparency primitive. Gemini can fall back to Groq for configured fallback or selected location, capacity/server, model-unavailable, and network failures.
+- Important behavior to preserve and clarify: a configured `FALLBACK_AI_PROVIDER` can apply after a selected provider fails, including an explicitly selected provider. The UI and usage accounting must disclose the actual provider/model and any fallback before charging.
+- `functions/api/chat.js` validates one provider from a fixed allowlist, enforces the existing chat request limit, invokes exactly one `runEngine()`, and returns one reply plus the actual provider. No task classifier, capability registry, cost estimator, multi-provider fan-out, consensus evaluator, or unified tool/job orchestration is invoked in this route.
+- The provider adapters do not yet share a fully normalized capability, pricing, token-usage, latency, cancellation, timeout, structured-error, and billing contract. Gemini and Groq contain product-specific system instructions; the OpenAI and Anthropic adapters are comparatively minimal.
+- OpenAI and Anthropic adapter presence in source does not prove valid production credentials, supported account access, current model availability, successful tests against live provider APIs, or that the UI marks them as configured. Credentials must remain server-side.
+- The inspected image endpoint uses a separate Workers AI path rather than the shared text provider router. Drama uses the shared router in JSON mode. This means provider selection and capabilities differ by task.
+- No evidence from the inspected runtime establishes a verified catalogue of 309 integrated models. A vendor catalogue, model identifier list, or adapter is not equivalent to a working, enabled, priced, tested GERSA integration.
+- No complete user-paid model marketplace, per-model entitlement system, live price-version registry, provider health registry, model-level cost dashboard, or wallet settlement path was found in the inspected runtime. These remain roadmap requirements.
+
+### B. Target One Brain orchestration architecture
+
+1. **Intent and task classifier:** classify request into text, coding, research, image, video, audio, document, data, or multi-step workflow; return confidence and ask one clarification only when routing materially depends on it.
+2. **Capability registry:** each model/tool record declares provider, model ID, task modalities, input/output formats, context limits, structured-output support, region/account eligibility, status, rate limits, latency profile, and verified test date.
+3. **Policy and entitlement gate:** filter candidates by member tier, user choice, consent, safety policy, region, provider availability, and budget before any billable call.
+4. **Cost and budget estimator:** estimate worst-case input/output and provider charges using a versioned price sheet; show estimate and maximum spend where practical. Never promise exact cost when provider pricing is variable.
+5. **Planner and scheduler:** choose a single best-fit model by default; use multi-model workflows only when the task benefits enough to justify added cost, latency, and failure surface.
+6. **Normalized adapter contract:** standardize request IDs, model/provider IDs, capabilities, input/output schema, token or media usage, cost metadata, timeout/cancellation, retries, errors, and trace IDs.
+7. **Execution and artifact pipeline:** run text, image, audio, video, and document jobs through modality-appropriate adapters; long-running jobs need status, cancellation, retries, idempotency, and saved artifacts.
+8. **Quality/evaluation layer:** validate output schema, citations, safety, task completion, and quality. A second model's agreement is not proof of truth.
+9. **Metering and settlement:** record actual provider/model, usage, price version, estimated and actual cost, platform fee, request ID, and final outcome. Reserve funds before paid execution and settle/refund idempotently only after verified completion.
+10. **User-facing transparency:** show selected mode, actual model/provider, fallback events, usage, estimated/actual charge, job status, and any partial failure.
+
+### C. Multi-AI Fusion modes — future capability, not current implementation
+
+- **Single / Auto:** default path; One Brain selects one eligible model based on task fit, quality, price, latency, and user settings.
+- **Sequential:** model A produces a draft; model B reviews or transforms it. Pass only the minimum required context and disclose both providers. Use for review/refinement where value justifies cost.
+- **Parallel:** send the same bounded task to multiple eligible models concurrently, then compare outputs. Require explicit budget ceiling, concurrency cap, timeout, cancellation, and clear partial-result behavior.
+- **Consensus / Adjudication:** compare claims and evidence, identify disagreement, and optionally ask an adjudicator to resolve. Agreement among models is not independent source evidence and must never be displayed as verified truth by itself.
+- **Specialist routing:** use a model only for capabilities actually tested (e.g. code, vision, audio, long context, structured output). Do not infer modality support from model name alone.
+- Multi-AI modes must be opt-in or clearly selected, with cost preview and maximum-spend guard. No silent fan-out or hidden multi-provider billing.
+
+### D. Free/basic One Brain vs paid AI Marketplace
+
+- **One Brain core:** provide a useful default assistant experience using only configured, authorized, cost-controlled providers and tools. Do not advertise a feature as free if it incurs an unbudgeted provider or infrastructure charge.
+- **Marketplace:** optional, separately labeled paid access to specific models/providers with verified availability, price, supported tasks, limits, region, terms, and last-checked timestamp.
+- **Model states:** `catalog_only`, `integration_in_progress`, `configured_unverified`, `verified_tested`, `temporarily_unavailable`, `retired`. Only `verified_tested` models may be offered as ready for paid use.
+- Each model requires versioned input/output pricing, currency, unit (tokens, images, seconds, characters, requests), minimum charge, provider fees, taxes/payment fees where applicable, and effective dates.
+- Keep provider API keys in server-side secrets; never expose them to browser code or member dashboards.
+- Member usage dashboard and admin financial dashboard must remain separate. Members see only their own usage, provider/model, charges, and receipts; admins see authorized aggregate cost, margin, provider failures, and reconciliation.
+- Marketplace access must not imply unlimited usage. Apply per-user spend limits, concurrency limits, rate limits, fraud checks, and clear insufficient-balance behavior.
+- Do not activate a paid provider, purchase a plan, or add a paid service without explicit owner approval.
+
+### E. Failure, safety, and governance controls
+
+- Define retry policy by error class; do not retry non-retryable validation, safety, permission, or billing failures.
+- Avoid duplicate charges through a stable request ID and idempotent reservation/settlement.
+- Enforce per-request deadlines, cancellation propagation, bounded fan-out, and provider circuit breakers.
+- If one parallel branch fails, label partial completion and charge only for successfully billable work under disclosed terms.
+- Prevent fallback to a provider outside the user's allowed tier, region, consent, or budget.
+- If the user explicitly selects a provider, make fallback behavior visible and configurable; do not silently substitute a different model.
+- Keep prompts, uploaded content, retrieved documents, and tool outputs untrusted; provider responses cannot alter billing policy, permissions, or system instructions.
+- Log minimal operational metadata; protect prompts and outputs as private user data, with retention and access controls.
+- Maintain a human approval boundary for external actions, purchases, publishing, account changes, destructive operations, and production deployments.
+
+### F. Acceptance gates
+
+- Contract tests for every adapter: auth errors, invalid payloads, rate limits, provider outages, malformed/empty responses, timeouts, cancellation, structured output, and usage metadata.
+- Routing tests for every modality, member tier, user-selected provider, unavailable model, region restriction, fallback, and budget ceiling.
+- Prove the UI always reports the actual provider/model after fallback.
+- Multi-AI tests for bounded fan-out, cancellation, partial failure, duplicate suppression, deterministic aggregation, disagreement display, and cost ceilings.
+- Test that consensus never upgrades an unsupported claim to verified.
+- Price registry tests for effective dates, currency/unit conversion, rounding, stale pricing, minimum charges, provider price changes, and model retirement.
+- Billing integration tests for reservation, settlement, refund, retries, idempotency, negative-balance prevention, and reconciliation before enabling paid models.
+- Security tests for server-only secrets, cross-user usage isolation, entitlement bypass, prompt injection, tool permission boundaries, and audit logging.
+- Maintain a model verification report with tested date, account/region, model identifier, modality, sample request result, limits, price source, and known failures.
+
+### G. Readiness verdict
+
+GERSA has a useful single-provider router and several provider adapters, plus a Gemini-to-Groq fallback path. It does not yet demonstrate a complete One Brain task orchestrator, normalized multi-modal model registry, Sequential/Parallel/Consensus fusion, verified 309-model catalogue, or paid marketplace with metering and settlement. The correct next step is a staged, cost-aware orchestration layer built around verified capabilities and explicit user budgets—not simultaneous activation of every listed model.
+
+**Verification boundary:** source-code inspection only. No live provider API calls, credential checks, price verification, model catalogue validation, billing test, production deployment, or application code change was performed.
