@@ -321,3 +321,20 @@ See master blueprint Part 7.25 for the source findings, evaluation architecture,
 - Do not claim a universal “AI IQ” score, worldwide language mastery, guaranteed accuracy, or model superiority without reproducible evidence.
 
 Repository source/test inspection only; no benchmark execution, live provider comparison, human-rating campaign, dataset licensing review, code/DB change, or production change was performed.
+
+
+## 2026-12-16 follow-up: AI Safety, Security, Red-Team Testing, Abuse Prevention, and Responsible AI
+
+See master blueprint Part 7.26 for the detailed findings, security boundaries, red-team plan, operational controls, and release gates.
+
+- Chat, Image, and Drama routes verify Supabase bearer sessions and validate request fields; Chat also uses a fixed provider allowlist. These controls authenticate requests but do not automatically authorize future tools, tenants, or financial actions.
+- Existing hourly usage limits are useful but do not establish full bot mitigation, per-IP/device risk scoring, concurrency ceilings, monetary spend caps, or anomaly detection.
+- Gemini/Groq system instructions promote honesty and safe behavior but are not a security boundary against prompt injection or jailbreaks.
+- No general prompt-injection defense pipeline, output safety classifier, automated red-team corpus, or human safety escalation system was established in the inspected chat route/workflow.
+- Image generation route does not establish a dedicated GERSA moderation/output review pipeline; provider-side safeguards were not tested.
+- Private Storage, per-user path policies, size limits, and MIME allowlists are useful controls, but content-signature inspection, malware scanning, archive-bomb defenses, and safe document parsing were not established in reviewed source.
+- CI runs dependency audit, tests, and build; no dedicated SAST/DAST, prompt-injection regression, secret-leak suite, or production abuse simulation was established in the inspected workflow.
+- Server logs include provider error/diagnostic messages; future telemetry must redact prompts, tokens, secrets, personal data, and raw provider payloads.
+- Target red-team coverage: prompt injection across prompts/files/web/OCR, jailbreaks, cross-user/tenant exfiltration, tool/approval abuse, API exhaustion, malicious uploads, unsafe outputs, fallback/billing replay, and multilingual safety.
+- Target operations: kill switches, key/session revocation, incident severity/runbooks, abuse reporting, evidence preservation, quarantine, and privacy/legal escalation.
+- Source/workflow inspection only. No penetration test, production WAF/header/secret review, red-team execution, provider moderation test, or incident drill was performed. No code, DB, credentials, paid service, or production settings changed.
