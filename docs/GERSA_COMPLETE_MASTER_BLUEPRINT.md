@@ -4311,3 +4311,143 @@ Objective: define a governed layer for approved sensors, devices, facilities, an
 9. Test account recovery, session revocation, export completeness, deletion propagation, and reauthorization after scope changes.
 10. Do not claim identity verification or legal consent validity unless the relevant process has been independently established and verified.
 **Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate repository and runtime verification.
+
+## 7.65 Customer Support, Service Quality, and Case Management
+**Objective:** Deliver consistent, accountable customer support across channels while keeping customer records, decisions, and service commitments traceable.
+1. Model customers, cases, conversations, service-level targets, ownership, priority, status, consent, and resolution as distinct records.
+2. Preserve conversation context only within authorized customer/workspace boundaries and apply retention and deletion rules.
+3. Separate AI-drafted replies, recommendations, and classifications from human-approved commitments, refunds, account actions, and policy exceptions.
+4. Provide escalation to qualified human agents for safety issues, disputes, sensitive data, repeated failure, and low-confidence responses.
+5. Ground policy answers in versioned approved knowledge with citations or internal source references and effective dates.
+6. Detect abusive content and fraud signals proportionately without treating automated risk scores as proof.
+7. Support multilingual service, accessible channels, clear handoffs, and preservation of the customer's chosen language.
+8. Track response/resolution times, reopen rates, customer feedback, and quality with transparent metric definitions.
+9. Test identity verification, unauthorized disclosure, duplicate cases, escalation, stale policy, and handoff continuity.
+10. Do not promise a refund, delivery date, warranty, or service outcome unless an authorized system confirms it.
+**Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate verification.
+
+## 7.66 Sales, Customer Relationship Management, and Ethical Growth
+**Objective:** Support sales planning and customer relationship workflows without deceptive persuasion, unauthorized outreach, or fabricated pipeline data.
+1. Maintain traceable account, contact, lead, opportunity, product, quote, and activity records with ownership and source provenance.
+2. Record lawful basis/consent, communication preferences, suppression requests, and channel restrictions before outreach.
+3. Distinguish sourced facts, user-entered notes, model-generated suggestions, and forecast estimates.
+4. Require human approval for external messages, discounts, contractual offers, and changes to customer records.
+5. Use transparent qualification and forecasting criteria; show assumptions, confidence, and historical calibration.
+6. Prevent discriminatory targeting, manipulative dark patterns, false scarcity, fabricated testimonials, and unsupported performance claims.
+7. Protect contact data with least privilege, retention limits, export controls, and audit logs.
+8. Integrate CRM adapters only with scoped authorization, tested synchronization, and clear conflict resolution.
+9. Test duplicate contacts, opt-out enforcement, permission changes, forecast bias, and message approval.
+10. Do not claim a lead is verified, a customer consented, or a sale is closed without authoritative evidence.
+**Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate verification.
+
+## 7.67 Marketing, Brand Strategy, and Campaign Measurement
+**Objective:** Create measurable, truthful marketing work while protecting audience privacy, brand integrity, and advertising transparency.
+1. Translate campaign briefs into audience, objective, proposition, channel, budget, schedule, deliverables, and measurable outcomes.
+2. Require evidence for product, pricing, comparative, health, financial, environmental, and performance claims.
+3. Label synthetic testimonials, endorsements, case studies, and generated media; never fabricate real customer experiences.
+4. Respect consent, platform rules, opt-outs, data minimization, and applicable advertising and consumer-protection requirements.
+5. Preserve brand assets, approved terminology, accessibility, localization, and versioned campaign approvals.
+6. Separate estimated reach/conversion from observed results and attribute metrics using disclosed methods.
+7. Use controlled experiments with documented hypotheses, sample sizes, stopping rules, and privacy safeguards.
+8. Require approval before publishing, spending ad budget, contacting audiences, or changing live campaigns.
+9. Test link destinations, tracking consent, audience exclusions, localization, claim substantiation, and accessibility.
+10. Do not guarantee virality, rankings, revenue, or conversion outcomes.
+**Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate verification.
+
+## 7.68 Project, Program, and Portfolio Management
+**Objective:** Coordinate work across teams and initiatives with transparent dependencies, ownership, progress, risk, and decision history.
+1. Represent goals, projects, milestones, tasks, owners, dependencies, estimates, risks, decisions, and deliverables explicitly.
+2. Generate plans from approved scope and capacity; label estimates and assumptions rather than presenting them as commitments.
+3. Track schedule, scope, budget, quality, and risk changes with history and accountable approvers.
+4. Identify dependency conflicts, critical paths, resource contention, and blocked work with explainable evidence.
+5. Require approval for scope changes, budget changes, external commitments, and destructive project actions.
+6. Support recurring reviews, decision logs, issue escalation, and stakeholder-specific summaries.
+7. Integrate calendars and task systems through scoped permissions and idempotent synchronization.
+8. Protect confidential project, personnel, and customer information across teams and tenants.
+9. Test concurrent edits, timezone boundaries, dependency cycles, stale status, permission revocation, and recovery.
+10. Do not report a task complete without its acceptance evidence or authorized completion record.
+**Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate verification.
+
+## 7.69 Human Resources, Workforce Operations, and Fair Employment
+**Objective:** Support administrative workforce workflows while preventing automated systems from making unsupported or unfair consequential employment decisions.
+1. Separate recruiting administration, onboarding, learning, scheduling, payroll interfaces, performance records, and employee support by purpose and access role.
+2. Minimize sensitive employee data and define lawful purpose, retention, correction, access, and deletion controls.
+3. Use AI for drafting and administrative assistance only unless a separately reviewed lawful decision-support use is approved.
+4. Do not autonomously rank, reject, hire, discipline, terminate, or determine compensation, promotion, or worker eligibility.
+5. Require human review, documented criteria, accommodation pathways, appeal, and bias testing for any consequential decision support.
+6. Protect interview notes, identity documents, compensation, health/accommodation, and grievance records with strict access logging.
+7. Provide transparent employee notices about automated assistance, data use, and available human contacts.
+8. Integrate payroll/HR systems only through verified providers, scoped credentials, reconciliation, and explicit authorization.
+9. Test disparate impact, proxy discrimination, access leakage, retention, correction, and audit completeness.
+10. Do not claim legal employment compliance or fairness based solely on model output.
+**Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate verification.
+
+## 7.70 Transportation, Mobility, and Journey Operations
+**Objective:** Assist with travel and transport planning using current, mode-aware data while avoiding unsafe autonomous control or invented availability.
+1. Represent origin, destination, mode, accessibility needs, time constraints, transfer limits, and user preferences explicitly.
+2. Use current authoritative route, timetable, traffic, fare, and service-status sources and display freshness and uncertainty.
+3. Distinguish planned routes, live vehicle positions, estimated arrival times, and confirmed bookings.
+4. Consider accessibility, safe walking paths, weather, disruptions, local regulations, and user-selected travel mode.
+5. Require explicit user confirmation before booking, purchasing tickets, changing reservations, or sharing live location.
+6. Protect location history and travel patterns through minimization, short retention, and user-controlled sharing.
+7. Do not control vehicles, traffic systems, or safety-critical transport infrastructure through model-generated instructions.
+8. Test timezone/date rollover, stale schedules, missed transfers, route changes, accessibility constraints, and booking failure.
+9. Offer safe alternatives and clearly state when real-time data or bookability cannot be verified.
+10. Do not invent routes, fares, operating hours, arrival times, or reservation confirmations.
+**Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate verification.
+
+## 7.71 Construction, Architecture, and Built-Environment Planning
+**Objective:** Support early-stage design and project coordination while keeping regulated engineering, code compliance, and construction safety under qualified professional control.
+1. Capture site context, project brief, constraints, intended occupancy, climate, accessibility, budget, and applicable jurisdiction.
+2. Separate conceptual sketches, preliminary calculations, permit documents, stamped designs, and construction instructions.
+3. Require qualified professionals to verify structural, electrical, fire, geotechnical, plumbing, and life-safety decisions.
+4. Reference current local building codes and standards with jurisdiction, edition, and source traceability.
+5. Document assumptions, dimensions, units, materials, loads, tolerances, and calculation methods for review.
+6. Preserve drawing versions, revisions, approvals, change orders, and as-built records.
+7. Do not generate instructions that bypass inspections, protective systems, permits, or site safety requirements.
+8. Protect site plans, security-sensitive layouts, client information, and contractor commercial data.
+9. Test unit conversion, scale, dimensional consistency, code-version freshness, and drawing export integrity.
+10. Do not claim a design is structurally safe, code-compliant, or construction-ready without professional verification.
+**Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate verification.
+
+## 7.72 Manufacturing, Industrial Operations, and Quality Management
+**Objective:** Assist industrial planning and quality analysis with traceability and safety boundaries, keeping machine control separate from advisory AI.
+1. Model products, bills of materials, work orders, process steps, equipment, batches, lots, inspections, and nonconformances.
+2. Preserve material provenance, operator/inspection records, calibration status, process conditions, and revision history.
+3. Use AI for documentation, analysis, and decision support; do not connect generated instructions directly to machine actuation.
+4. Require validated control systems, interlocks, change management, and qualified operator approval for process changes.
+5. Track quality metrics, sampling plans, defects, corrective actions, and audit evidence with versioned procedures.
+6. Apply network segmentation, device identity, vendor risk review, and least privilege to operational technology.
+7. Test data integrity, unit consistency, sensor drift, batch traceability, recall simulation, and safe shutdown procedures.
+8. Protect trade secrets, production schedules, worker records, and supplier information.
+9. Ensure applicable safety and quality standards are verified by qualified personnel and current authoritative sources.
+10. Do not claim certification, process capability, or product conformity without audit evidence.
+**Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate verification.
+
+## 7.73 Scientific Publishing, Media Production, and Editorial Integrity
+**Objective:** Support research communication and media production while preserving attribution, fact-checking, consent, and distinctions between authentic and synthetic material.
+1. Maintain source records, author/contributor roles, publication permissions, licenses, release dates, and editorial revisions.
+2. Separate reported fact, quotation, interpretation, opinion, satire, reconstruction, and generated content.
+3. Require source verification for factual claims and preserve original context for quotations, images, audio, and video.
+4. Disclose synthetic or materially altered media when omission could mislead audiences or violate applicable rules.
+5. Obtain appropriate consent and rights for identifiable people, private recordings, copyrighted material, and sensitive events.
+6. Use editorial review for allegations, breaking news, high-impact claims, and content involving vulnerable people.
+7. Provide correction, retraction, version history, and provenance records after publication.
+8. Protect unpublished work, source identities, embargoed materials, and contributor contact information.
+9. Test citation accuracy, media metadata, transcription errors, attribution, accessibility, and rights status.
+10. Do not fabricate sources, interviews, quotes, footage, research findings, or author credentials.
+**Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate verification.
+
+## 7.74 Personal Productivity, Knowledge Work, and Life Administration
+**Objective:** Help users organize tasks and personal information with user-controlled automation, clear boundaries, and dependable reminders and records.
+1. Support goals, tasks, notes, schedules, checklists, routines, and personal projects with explicit ownership and time context.
+2. Distinguish suggestions from confirmed events, reminders, completed actions, and externally synchronized records.
+3. Ask for confirmation before sending messages, making purchases, changing appointments, deleting content, or sharing personal information.
+4. Use least-privilege connectors and make connected account scope, action history, and revocation understandable.
+5. Provide timezone-aware scheduling, recurrence, daylight-saving handling, conflict detection, and delivery status where supported.
+6. Keep private notes and personal records isolated from shared workspaces and training data unless the user explicitly authorizes sharing.
+7. Allow users to inspect, edit, export, archive, and delete personal information and automation rules.
+8. Make recurring automation resilient to duplicate triggers, missed runs, expired credentials, and partial failures.
+9. Test reminders, recurrence, cancellation, sync conflicts, permissions, and action receipts.
+10. Never claim an action happened unless the connected system confirms successful execution.
+**Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate verification.
