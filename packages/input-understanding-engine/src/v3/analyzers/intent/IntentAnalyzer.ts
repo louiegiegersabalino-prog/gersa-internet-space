@@ -71,7 +71,17 @@ export class IntentAnalyzer implements PipelineAnalyzer {
 
     const first = ranked[0];
     const second = ranked[1];
-    const decisive = Boolean(first && (!second || first.specificity > second.specificity ||
+    // A close second intent with meaningful phrase evidence can indicate
+    // multiple requested tasks. This baseline cannot execute task chains,
+    // so ask rather than silently dropping one of the requested actions.
+    const competingTasks = Boolean(
+      first && second &&
+      first.intent !== second.intent &&
+      second.specificity >= 2 &&
+      first.specificity - second.specificity <= 1
+    );
+    const decisive = Boolean(first && !competingTasks &&
+      (!second || first.specificity > second.specificity ||
       (first.specificity === second.specificity && first.matches > second.matches)));
 
     if (!first || !decisive) {
