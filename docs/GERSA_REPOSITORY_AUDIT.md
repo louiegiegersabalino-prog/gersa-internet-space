@@ -541,3 +541,36 @@ See Master Blueprint Part 7.36. This follow-up captures the desired experience: 
 - [ ] Ensure one conversation history and consistent progress, cancellation, retries, failure states, and cost/approval prompts across modalities.
 
 **Current-state boundary:** this is a documentation and audit-plan addition. The cellphone usability statement is user-reported, not independently device-tested. No application code, database, provider configuration, credentials, paid services, or production settings changed. No tests/build or mobile device tests were run for this Markdown-only update.
+
+
+## 2026-12-16 follow-up: Self-Improvement and Controlled Adaptation (Blueprint Part 7.37)
+
+### Audit checklist
+- [ ] Inventory feedback, quality signals, telemetry, memory writes, knowledge writes, retrieval/index updates, prompts/configuration, and any training pipeline; record exact code paths and data flows.
+- [ ] Verify user content is not silently reused for training; inspect consent, purpose limitation, revocation, retention, export, and deletion behavior.
+- [ ] Confirm session context, durable memory, knowledge-base updates, index updates, fine-tuning, and foundation-model pretraining are separately named and implemented.
+- [ ] Check that feedback and retrieved material are treated as potentially incorrect or malicious; test poisoning, prompt injection, coordinated manipulation, and source impersonation.
+- [ ] Verify every proposed improvement has a reproducible privacy-minimized case, baseline, expected benefit, risk, cost, owner, reviewer, and rollback plan.
+- [ ] Confirm versioned evaluation covers task quality, factual grounding, safety, red-team cases, Taglish/multilingual behavior, modality, accessibility, latency, and cost.
+- [ ] Verify high-risk changes require independent human approval and that agents cannot self-approve or bypass branch/release controls.
+- [ ] Test staged rollout, monitoring thresholds, automatic stop/rollback, audit records, and user-visible correction behavior.
+- [ ] Confirm no online model-weight modification or autonomous production deployment is claimed without direct implementation and test evidence.
+
+**Current-state boundary:** this is a blueprint and audit requirement. It does not establish that a self-improvement pipeline, fine-tuning service, training data consent system, or autonomous learning runtime exists. No code, data, database, secrets, provider settings, or production configuration changed.
+
+## 2026-12-16 follow-up: Universal Knowledge Acquisition and Provenance (Blueprint Part 7.38)
+
+### Audit checklist
+- [ ] Inventory all knowledge sources, ingestion connectors, parsers, OCR/transcription paths, storage namespaces, indexes, and retrieval call sites.
+- [ ] Verify source provenance includes publisher, canonical identifier/URL, publication/access dates, version, jurisdiction, license, and passage/page references where available.
+- [ ] Test source ranking and cross-checking with primary sources, independent corroboration, copied-source detection, conflicts, stale facts, and withdrawn sources.
+- [ ] Confirm knowledge records distinguish verified evidence, tentative claims, disputed statements, inference, opinion, prediction, and unknowns.
+- [ ] Verify source-linked retrieval and answer citations; test fabricated citations and unsupported summaries.
+- [ ] Test multilingual, regional, dialect, transliteration, code-switching, and Taglish retrieval while preserving original text and translation lineage.
+- [ ] Audit rights, copyright, privacy, retention, takedown, correction, export, and deletion before ingestion, indexing, or training use.
+- [ ] Red-team prompt injection, poisoned documents, fake sources, SEO spam, malicious code/tool instructions, and cross-tenant retrieval leakage.
+- [ ] Verify HNSW/vector, lexical, metadata, and reranking retrieval preserve user/tenant authorization and source provenance.
+- [ ] Test OCR/transcription confidence, uncertain extraction, domain-specific freshness rules, and human review for consequential material.
+- [ ] Confirm public, licensed, organization-confidential, and user-private knowledge remain separately permissioned and are never silently mixed.
+
+**Current-state boundary:** this is a target knowledge architecture and audit plan, not evidence of a complete universal knowledge base or autonomous ingestion service. No runtime code, database, index, source data, secrets, paid service, or production setting changed.
