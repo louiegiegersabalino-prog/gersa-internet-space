@@ -107,3 +107,12 @@ The historical gap above was addressed in the PR branch after the original audit
 The latest verified GERSA tests and build run for commit 5bf2a83e5d0600f178c91ac423ef489d9c6b38b1 completed successfully, including dependency inspection, tests, and website build. The Cloudflare Pages check was still in progress at the time of this note, and the dedicated Pages Preview build remained skipped. This is code/CI verification only: signed-in Preview acceptance is still outstanding.
 
 No Production merge/deployment, Production secret change, or Production database migration was performed or authorized.
+
+
+### Current PR #87 checkpoint — cross-capability follow-up continuity
+
+At commit `b1e58c8a63073eff4c8fe0dce476bfc54a1f0cc0`, One Brain passes bounded prior conversation context to the video-prompt, image-generation, and Brave research handlers when the current request contains explicit English/Filipino follow-up markers. Research query expansion is capped at 400 characters. Image requests remain new text-to-image generation and do not edit prior image pixels or use an uploaded image as a visual reference. Video remains prompt-only. This is reference carry-forward, not full semantic multimodal memory; ambiguous requests can still require clarification.
+
+Regression coverage includes video context, image prompt context, and bounded research follow-up queries. CI run `49547831000` passed dependency inspection, all 453 tests, and the website build. Cloudflare Pages deployed a Preview for that commit at `https://dc0a99f8.gersa-internet-space.pages.dev`. A later documentation-only checkpoint `89560f5` updated release-readiness notes; its validation was still running at the time of this audit update. Unauthenticated Preview inspection returned `login_required`; signed-in runtime and mobile/desktop visual acceptance remain outstanding.
+
+PR #87 remains draft and unmerged. No Production deployment, Production secret changes, or Production database migrations were performed.
