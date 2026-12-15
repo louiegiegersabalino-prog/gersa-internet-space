@@ -90,15 +90,15 @@ async function loadConversationHistory({ supabaseUrl, anonKey, token, userId, co
 
   // The UI saves the current user turn before calling this endpoint.
   // Prefer its exact database ID so an older identical prompt is never removed.
-  let currentTurnIndex = currentMessageId
-    ? recent.findIndex(row => row.id === currentMessageId && row.role === "user")
-    : -1;
-  if (currentTurnIndex === -1) {
-    // Backward compatibility for older clients that do not send messageId.
-    currentTurnIndex = recent.findIndex(row =>
-      row.role === "user" && row.content === currentMessage
-    );
-  }
+  const currentTurnIndex = currentMessageId
+    ? recent.findIndex(row =>
+        row.id === currentMessageId &&
+        row.role === "user" &&
+        row.content === currentMessage
+      )
+    : recent.findIndex(row =>
+        row.role === "user" && row.content === currentMessage
+      );
   if (currentTurnIndex !== -1) recent.splice(currentTurnIndex, 1);
 
   const normalized = recent.reverse().map(row => ({
