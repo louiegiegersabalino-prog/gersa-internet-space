@@ -2994,3 +2994,98 @@ These are target architecture components; their listing does not assert that the
 ### I. Current-state boundary
 
 This section records the target architecture and requirements only. It does not establish that multi-LLM orchestration, Python ML services, PyTorch training, a GPU training environment, universal knowledge coverage, or an independently trained GERSA foundation model currently exists. Repository implementation and live provider/service status must be audited separately before any capability is described as available. No application code, database, secrets, paid infrastructure, or production deployment is changed by this blueprint entry.
+
+
+## Part 7.30 — Complete Functionality Audit, Corrective Priorities, and Safe Operating Guide
+
+### A. Audit method and status vocabulary
+
+Every capability must be classified as: **implemented and source-confirmed**, **partially implemented**, **implemented but not integrated**, **planned only**, or **not verified**. A source file, export, test, migration, UI label, provider catalogue, or blueprint entry alone does not prove that a feature is connected, deployed, configured, or working in production.
+
+This review is a first-pass source inspection of the current `main` tree and existing documentation. It is not a full line-by-line audit of all 142 repository files, a live Cloudflare/Supabase inspection, a production test, or a test/build execution.
+
+### B. Confirmed source-level findings
+
+1. **Application and runtime:** React/Vite application, Cloudflare Pages Functions, Supabase client, and Wrangler Pages configuration are present. The package scripts provide Vite build and Vitest tests. CI runs npm ci, npm audit, npm test, and npm run build.
+2. **Chat request path:** `functions/api/chat.js` authenticates a Supabase bearer token, validates the message and provider, applies the chat request quota, calls the provider engine router, and returns reply plus actual selected/fallback provider. In the inspected handler, it does not call the Input Understanding V3 pipeline or the research/knowledge intelligence pipeline.
+3. **Provider routing:** `functions/_lib/engines/index.js` routes among Gemini, OpenAI, Anthropic/Claude, and Groq, with configured/conditional Gemini-to-Groq fallback. This is a provider router, not yet a general model catalogue, task planner, multi-LLM consensus engine, or verified 300+ model marketplace.
+4. **Image generation:** `functions/api/image.js` uses the Cloudflare Workers AI binding and a fixed image model, authenticates the user, and applies an image request quota. It is a separate generation path from the chat provider router.
+5. **Drama generation:** `functions/api/drama/generate.js` uses the shared LLM provider router, validates request settings, applies a drama quota, normalizes generated drama data, and persists through Supabase. This is not evidence of native video rendering.
+6. **Research/verification modules:** source contains search, source analysis, claim extraction, lexical evidence matching, explicit review, quality assessment, synthesis, and knowledge-record creation/version storage modules with tests. The research orchestrator deliberately leaves evidence matches as candidates, requires human review, and does not authenticate reviewer identity itself.
+7. **Knowledge persistence:** `createKnowledgeRecords` is an in-memory transformation. A separate authenticated Supabase knowledge-version store exists, but its migration is marked PROPOSAL ONLY and must not be assumed applied to live Supabase. The current source does not prove an automatically running, global, shared GERSA knowledge base.
+8. **Input Understanding V3:** the TypeScript package exports a structured pipeline with resource limits, analyzer registration, metadata, uncertainty, risk, evidence, and clarification contracts. The inspected chat handler does not invoke it. Package exports and tests do not prove runtime integration.
+9. **Language dictionary:** the dictionary package supports candidate collection and exact normalized lookup over approved entries. It is not yet a full semantic, morphology, translation, or universal language understanding engine. `CandidateWorkflow.approve` validates a reviewer ID string but does not authenticate or authorize that reviewer by itself; server-side role enforcement is required before real approval workflows.
+10. **Python/model training:** the inspected package manifest and repository tree do not show an integrated Python/PyTorch training service or deployed GPU training system. These remain future architecture options, not current capabilities.
+11. **Conversation history:** the migration defines user-scoped conversations/messages with RLS. Source review alone cannot prove that the migration is applied in production or that all policies have been tested live.
+12. **Truth and ethics:** there are research evidence and review modules, but no integrated universal moral/ethical decision gate or end-to-end truth enforcement was established in the inspected chat request path.
+
+### C. Main integration and correctness gaps
+
+- The user-facing chat path currently reaches a selected LLM provider directly; it needs a deliberate, tested orchestration boundary before it can use input understanding, memory, knowledge retrieval, research, truth/safety policy, and artifact routing.
+- Intelligence modules are separate capabilities. They must not be advertised as active in every conversation until wired into the actual request lifecycle and tested.
+- Human review metadata is not reviewer authentication. Any approval action must be authorized server-side against a verified user, role, scope, and audit trail.
+- Research search results and lexical matches are leads only. A source URL, publisher name, multiple agreeing models, or similarity score is not proof of truth.
+- Knowledge record creation, persistence, retrieval, and model-weight training are distinct. Saving reviewed knowledge does not train an LLM.
+- Existing quotas measure allowed request attempts/windows, not confirmed provider cost or financial settlement. Failed requests and retries need explicit usage/refund policy before wallet billing is built.
+- Provider fallback, separate image generation, and drama generation need consistent provenance, error, timeout, retry, cancellation, and cost metering contracts.
+- No current evidence proves that every migration is applied, every Cloudflare variable is correct, all providers are configured, or the production app passes end-to-end user workflows.
+
+### D. Corrective implementation order
+
+**Gate 0 — Preserve and baseline**
+- Freeze scope, identify production branch and deployment SHA, capture current build/test/CI state, inventory migrations and environment-variable names (never values), and prepare rollback instructions.
+- Reconcile source tree, Master Blueprint, Audit Guide, open PRs, and production deployment before changing code.
+
+**Gate 1 — Critical reliability and security**
+- Verify database migrations and RLS in a safe non-production environment; close message-role integrity and reviewer authorization gaps.
+- Add request IDs, explicit timeouts, bounded retries, cancellation behavior, consistent error contracts, and safe structured server logs.
+- Validate session ownership for every conversation, file, project, and knowledge record.
+
+**Gate 2 — One Brain orchestration integration**
+- Define one canonical request lifecycle: authenticate → validate → understand input → classify task/risk → load authorized context/memory → retrieve evidence if needed → plan → select permitted model/tool → estimate cost → execute → verify/evaluate → create artifact → persist conversation/provenance → meter usage → respond.
+- Make each stage optional only by explicit policy and return truthful stage/provenance metadata.
+- Keep the current direct path as a controlled fallback during migration; use feature flags and regression tests before switching users.
+
+**Gate 3 — Truth, knowledge, and memory**
+- Separate source discovery, evidence review, verified knowledge, provisional knowledge, stale knowledge, user memory, and model-training datasets.
+- Require server-authenticated reviewer roles; preserve immutable review decisions and evidence provenance.
+- Add contradiction, source independence, freshness, and confidence-calibration checks; allow abstention when evidence is insufficient.
+- Do not let model consensus alone promote a claim to verified status.
+
+**Gate 4 — Provider/model capability and cost control**
+- Build a versioned provider/model registry with capabilities, language/modality support, region, data terms, license, availability, limits, pricing source/version, and verification state.
+- Route to one suitable model by default. Require explicit policy/consent/budget for sequential or parallel multi-model calls.
+- Track actual provider/model after fallback; estimate before paid work and settle only against defensible usage data.
+
+**Gate 5 — Universal artifacts and specialist workspaces**
+- Standardize job and artifact contracts for text, code, images, audio, video, documents, and drama outputs.
+- Keep Meta AI/manual handoff clearly distinct from native rendering; never claim a media job completed until the artifact exists and is stored.
+- Apply file ownership, MIME/size limits, scanning, versioning, trash/restore, and export controls.
+
+**Gate 6 — Learning and model development**
+- Begin with curated knowledge retrieval and evaluation, not expensive foundation-model pretraining.
+- Add Python services only where a measurable need justifies a separate runtime; test service authentication, queueing, timeouts, data minimization, and cost.
+- Experiment with PyTorch/Transformers and GPU fine-tuning only after lawful datasets, benchmark baselines, budget approval, and reproducibility controls exist.
+
+**Gate 7 — Release and production verification**
+- Run unit, integration, RLS, API contract, provider-mock, fallback, security, E2E, mobile, accessibility, and post-deploy smoke tests.
+- Verify migration state, environment configuration, provider health, quota behavior, file persistence, conversation history, and recovery/rollback.
+- Release behind feature flags with monitoring and staged rollout; pause on data isolation, billing, truthfulness, or safety failures.
+
+### E. Practical operating guide for members and administrators
+
+- Members should use the single GERSA assistant entry point for ordinary tasks. The system should disclose when it needs web research, external model use, file access, or a paid generation.
+- Users should see which capability/model actually handled a task, whether fallback occurred, whether an answer is sourced or uncertain, and whether an output was saved successfully.
+- Do not upload confidential or sensitive material unless the feature's privacy and retention terms are clear.
+- For important current facts, ask GERSA to research and cite sources; treat unsupported output as unverified.
+- Before expensive image/video/audio or multi-model work, show an estimate and require confirmation according to account settings.
+- Admins should use separate, role-protected dashboards for operations, security, usage, and finance; admin access must never be inferred from a profile label or client-side UI.
+- If a task fails, preserve the user's input and explain whether any quota/credit was consumed; do not claim a refund or successful save without a confirmed result.
+
+### F. Completion definition
+
+A feature is considered ready only when its UI, API, authorization, database/storage, provider integration, observability, documentation, automated tests, and production smoke checks agree. A blueprint entry, source module, passing unit test, or green build alone is not sufficient.
+
+### G. Verification boundary
+
+This first-pass audit is based on source files fetched from the GitHub `main` branch and documentation branch. No tests/build were executed in this review; no live Supabase or Cloudflare settings, provider accounts, secrets, production user flows, payment systems, or GPU infrastructure were inspected. No application code, database, credentials, paid services, or production settings were changed.
