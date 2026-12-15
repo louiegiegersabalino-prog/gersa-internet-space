@@ -3089,3 +3089,68 @@ A feature is considered ready only when its UI, API, authorization, database/sto
 ### G. Verification boundary
 
 This first-pass audit is based on source files fetched from the GitHub `main` branch and documentation branch. No tests/build were executed in this review; no live Supabase or Cloudflare settings, provider accounts, secrets, production user flows, payment systems, or GPU infrastructure were inspected. No application code, database, credentials, paid services, or production settings were changed.
+
+
+## Part 7.31 — GERSA 309-AI Intelligence Library and Model-Catalogue Integration
+
+### A. Product requirement
+
+The 309 AI entries previously collected by the owner are to be incorporated into the GERSA One Brain design as a unified, searchable Multi-AI Intelligence Library and model catalogue. They are not 309 separate brains and must not be treated as 309 already-integrated or immediately usable providers. GERSA One Brain remains the central coordinator; each model is a selectable, replaceable specialist capability.
+
+### B. Catalogue ingestion and identity
+
+- Preserve the owner's original 309-entry list/screenshots as the source inventory when available; do not silently omit, rename, merge, or fabricate entries.
+- Normalize each entry into a canonical model record: provider/owner, exact model name and version, modality, task capabilities, language coverage, context/input/output limits, supported regions, access method, license/usage terms, data handling, price and price source/date, rate limits, availability, and verification status.
+- Deduplicate only with an auditable mapping that preserves original names and source references.
+- Treat the count 309 as the owner's collected catalogue baseline, not a live count of verified integrations. Reconcile the exact list and current count against the original source material before implementation.
+
+### C. Model lifecycle and availability states
+
+Each model must have a clear state, at minimum:
+- `catalog_only`: recorded but not technically connected or verified.
+- `integration_in_progress`: adapter/configuration work underway.
+- `configured_unverified`: credentials/configuration exist but successful controlled tests are incomplete.
+- `verified_tested`: capability, access, license/terms, region, safety, and cost have passed documented checks.
+- `temporarily_unavailable`: previously verified but currently unhealthy or inaccessible.
+- `retired`: no longer supported or permitted.
+
+Only `verified_tested` models may be offered as ready-to-use paid or production options. Display all other states honestly and never imply a model is available merely because it appears in the catalogue.
+
+### D. One Brain model-selection and coordination
+
+- The task classifier and capability registry should select a model based on task fit, quality, language/modality, privacy, jurisdiction, availability, latency, entitlement, and estimated cost.
+- Default to one suitable model. Use a second model for review or collaboration only when the task policy and user/account budget permit it.
+- Provide optional user choice for eligible models, while retaining an automatic selection mode.
+- Support sequential, parallel, and consensus workflows only with explicit routing policy, traceable model provenance, and spend ceilings; model voting is not truth verification.
+- Keep provider adapters replaceable so a provider outage or model retirement does not erase GERSA-owned knowledge, memory, conversations, or artifacts.
+- Record which model actually processed the task, including fallback, so usage reporting and any future billing remain accurate.
+
+### E. User and administrator experience
+
+- Member-facing AI Library: searchable catalogue, filters by task/modality/language/provider, honest availability labels, verified capabilities, price/credit estimate where applicable, and a user usage dashboard.
+- Automatic One Brain mode: GERSA selects the appropriate verified model and explains material routing/fallback decisions.
+- Manual model selection: users may choose only models enabled for their account and region, with clear capability and cost information.
+- Separate administrator controls: model onboarding, credential/configuration status, health checks, license and policy review, pricing/version management, enable/disable, incident history, and audit logs.
+- Never expose provider secrets, internal credentials, or privileged admin controls in the member interface.
+
+### F. Cost, safety, and governance
+
+- Do not claim all 309 models are free, included, or accessible through one subscription. Access may require separate provider accounts, licenses, API keys, regional eligibility, or paid usage.
+- Maintain a versioned price record with source and last-checked date; show estimates as estimates and disclose when provider pricing or usage is unknown.
+- Enforce user entitlements, per-model budgets, rate limits, privacy restrictions, data retention requirements, and server-side authorization before a request is sent.
+- Do not send private or sensitive content to a model unless the applicable provider terms, user consent, and data policy permit it.
+- Review model licenses and output restrictions before enabling paid/commercial use.
+- Keep the 309 catalogue distinct from the smaller subset that is integrated, configured, verified, and production-enabled.
+
+### G. Acceptance gates
+
+- Reconcile every original catalogue entry against a canonical model record and preserve provenance.
+- Demonstrate accurate filtering, capability descriptions, status labels, and member/admin separation.
+- Verify every enabled model with controlled tests for authentication, task capability, region, latency, errors, privacy/data terms, license, and price.
+- Test automatic routing, manual selection, fallback, model retirement, unavailable-provider behavior, and no-provider-safe abstention.
+- Prove that multi-model calls respect consent, budget ceilings, and actual provider/model usage records.
+- Do not release a model as paid/production-ready until all required gates pass.
+
+### H. Current-state boundary
+
+This is a target requirement for the 309-entry catalogue. The exact 309 source entries have not been re-ingested or reconciled in this documentation update, and no claim is made that all 309 are connected, configured, licensed, priced, tested, or available. Existing source audit findings still indicate that the current provider router is limited to its implemented adapters and is not a 309-model marketplace. No application code, database, credentials, paid services, or production settings are changed by this documentation entry.
