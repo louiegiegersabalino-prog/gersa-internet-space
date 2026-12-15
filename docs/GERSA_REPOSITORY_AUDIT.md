@@ -671,3 +671,55 @@ See Master Blueprint Part 7.36. This follow-up captures the desired experience: 
 - [ ] Test tenant isolation, source tampering defenses, sensitive telemetry minimization, compute budgets, cancellation, and paid-resource approval.
 
 **Current-state boundary:** Part 7.44 is a target architecture only. No live digital twin, validated simulator, physical-system control, or predictive guarantee is claimed.
+
+
+## 2026-12-16 follow-up: Mathematics and Formal Verification (Blueprint Part 7.45)
+- [ ] Inventory actual calculators, symbolic/numeric libraries, statistics packages, and proof-assistant integrations.
+- [ ] Test domains, units, dimensional consistency, boundary conditions, edge cases, and substitution.
+- [ ] Verify solver tolerance, convergence, conditioning, precision, and failure disclosure.
+- [ ] Distinguish explanatory derivations, computer-assisted checks, and formal proofs; require reproducible artifacts for formal claims.
+- [ ] Test statistical uncertainty, sample limitations, causation distinctions, and false-precision prevention.
+- [ ] Ensure high-impact calculations are advisory and receive qualified review.
+**Current-state boundary:** target architecture; no integrated theorem prover or verified solver suite is claimed.
+
+## 2026-12-16 follow-up: Engineering Design and Standards (Blueprint Part 7.46)
+- [ ] Inventory engineering calculators, CAD/simulation tools, standards sources, and certification claims.
+- [ ] Verify discipline, jurisdiction, standard edition, scope, source, and effective date.
+- [ ] Test units, material properties, loads, boundary conditions, assumptions, safety factors, solver versions, and reproducibility.
+- [ ] Distinguish concepts, preliminary/detailed designs, simulations, prototypes, inspections, and certifications.
+- [ ] Test hazard analysis and residual-risk disclosure.
+- [ ] Require qualified licensed review for safety-critical work; prohibit unsupported AI certification/safe-to-build claims.
+- [ ] Trace design decisions to requirements, calculations, revisions, tests, and approvals.
+**Current-state boundary:** target architecture; no engineering license, compliance, or certification is claimed.
+
+## 2026-12-16 follow-up: Robotics and Physical AI Safety (Blueprint Part 7.47)
+- [ ] Inventory robot integrations, simulators, device credentials, control paths, and safety interlocks.
+- [ ] Separate information, simulation, perception, planning, teleoperation, and actuation capabilities.
+- [ ] Verify platform/firmware, sensors, actuators, payload, workspace, and manufacturer limits.
+- [ ] Test sim-to-real validation, bounded commands, stale/replay rejection, and operator override.
+- [ ] Ensure emergency stop, safe state, watchdog, collision/workspace limits, and hardware controls cannot be bypassed by AI.
+- [ ] Audit device identity, network segmentation, encryption, signed updates, and credential lifecycle.
+- [ ] Test sensor faults, communication loss, unexpected restart, and incident recovery before physical deployment.
+**Current-state boundary:** target architecture; no robot control or safety certification is claimed.
+
+## 2026-12-16 follow-up: Workflow Automation and Reliable Execution (Blueprint Part 7.48)
+- [ ] Inventory triggers, schedules, workflow definitions, connector scopes, credentials, and external side effects.
+- [ ] Verify versioned workflows capture dependencies, conditions, outputs, deadlines, and completion criteria.
+- [ ] Test risk-tier approvals for external, financial, destructive, sensitive, and physical actions.
+- [ ] Confirm durable state, idempotency, deduplication, bounded retries, cancellation, checkpoints, and recovery.
+- [ ] Verify secrets remain server-side and absent from bundles, prompts, logs, and artifacts.
+- [ ] Test loops, trigger storms, races, outages, expired credentials, timezone/DST, and prompt injection.
+- [ ] Confirm users can inspect progress, approve/deny, cancel, and review action receipts.
+- [ ] Enforce budget, entitlement, and balance checks before paid actions.
+**Current-state boundary:** target architecture; individual APIs do not prove a universal automation engine.
+
+## 2026-12-16 follow-up: IoT and Infrastructure Integration (Blueprint Part 7.49)
+- [ ] Inventory device registries, protocols, gateways, telemetry, credentials, and live integrations.
+- [ ] Verify device identity, least privilege, certificate/key rotation, firmware provenance, and network segmentation.
+- [ ] Test schema/unit/timestamp validation, replay protection, stale/out-of-order data, clock drift, and quality flags.
+- [ ] Confirm initial deployments are read-only monitoring unless actuation has separate safety review.
+- [ ] Ensure actuation is isolated behind independent safety controls and cannot rely solely on model output.
+- [ ] Test network partition, buffering, reconnect/resync, spoofing, compromised credentials, and fail-safe behavior.
+- [ ] Audit privacy, retention, patching, vendor risk, incident runbooks, and rollback.
+- [ ] Require owner approval, sandbox tests, threat model, and staged acceptance before production connection.
+**Current-state boundary:** target architecture; no live IoT or infrastructure integration is claimed.
