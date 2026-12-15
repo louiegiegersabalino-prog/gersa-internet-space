@@ -369,3 +369,12 @@ See master blueprint Part 7.28 for source findings, monetization structure, cost
 - Top-ups are not automatically earned revenue/profit. Assess unspent balances as liabilities/deferred balances with accounting and legal advice. Infrastructure growth fund should use verified net operating surplus, not gross deposits.
 - Separate member usage/transaction dashboard from server-authorized admin financial dashboard. Apply tenant isolation, finance audit logs, spend limits, reconciliation, and dual approval for sensitive operations.
 - No live provider pricing, gateway, bank settlement, taxes, demand, or margin was measured. No code, DB, credentials, paid service, or production settings changed.
+
+
+## Yugto 28 — Multi-LLM, Independent One Brain, and Universal Learning Design
+
+Added a target architecture requirement defining GERSA One Brain as the central intelligence coordinator and external LLMs as replaceable specialist components. The design covers provider/model registry and verification, task routing and cost controls, GERSA-owned intelligence engines, Python/PyTorch/Transformers/GPU roles, lawful training-data governance, universal knowledge provenance, truth-first and ethical decision standards, provider independence, and implementation acceptance gates.
+
+**Important distinction:** external LLM collaboration, knowledge retrieval, memory updates, fine-tuning, and foundation-model pretraining are different mechanisms. Agreement among models is not proof of truth; knowledge storage does not update model weights. No own foundation-model training, GPU deployment, or universal learning capability is claimed as implemented.
+
+**Scope and verification:** documentation-only architecture addition. This is not a fresh implementation audit or a live provider/license/pricing check. No application code, database, secrets, paid infrastructure, or production deployment changed; tests/build were not run for this Markdown-only update.
