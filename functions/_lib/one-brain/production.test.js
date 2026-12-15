@@ -62,6 +62,50 @@ describe("GERSA production One Brain composition", () => {
     expect(result.output.image).toBe("aGVsbG8=");
     expect(aiRun).toHaveBeenCalledTimes(1);
   });
+  it("connects research to the existing evidence-aware pipeline when Brave is configured", async () => {
+    const runResearchPipelineFn = vi.fn(async () => ({
+      query: "renewable energy",
+      retrievedAt: "2026-12-15T00:00:00.000Z",
+      sources: [{
+        title: "Renewable energy report",
+        url: "https://example.org/report",
+        description: "A search-result excerpt."
+      }],
+      claimCandidates: [{ id: "claim-1" }]
+    }));
+    const brain = await createProductionOneBrain({
+      provider: "groq",
+      env: { BRAVE_SEARCH_API_KEY: "test-brave-key" },
+      runEngineFn: vi.fn(),
+      runResearchPipelineFn,
+      understand: async () => understood("research", "Research renewable energy.")
+    });
+
+    const result = await brain.process({ message: "Research renewable energy." });
+    expect(result.status).toBe("completed");
+    expect(result.capability).toBe("research");
+    expect(result.output.reply.reply).toContain("Paunang web research");
+    expect(result.output.reply.reply).toContain("https://example.org/report");
+    expect(result.output.reply.reply).toContain("hindi pa independently verified");
+    expect(runResearchPipelineFn).toHaveBeenCalledWith({
+      query: "Research renewable energy.",
+      env: { BRAVE_SEARCH_API_KEY: "test-brave-key" },
+      count: 5
+    });
+  });
+
+  it("keeps research unavailable when Brave credentials are not configured", async () => {
+    const brain = await createProductionOneBrain({
+      provider: "groq",
+      env: {},
+      runEngineFn: vi.fn(),
+      understand: async () => understood("research", "Research renewable energy.")
+    });
+    const result = await brain.process({ message: "Research renewable energy." });
+    expect(result.status).toBe("capability_unavailable");
+    expect(result.capability).toBe("research");
+  });
+
   it("requires runtime environment", async () => {
     await expect(createProductionOneBrain()).rejects.toThrow(/environment/);
   });
