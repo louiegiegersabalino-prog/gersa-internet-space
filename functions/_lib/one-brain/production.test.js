@@ -147,15 +147,15 @@ describe("GERSA production One Brain composition", () => {
     const runEngineFn = vi.fn(async () => ({ reply: "VIDEO PROMPT", provider: "groq" }));
     const brain = await createProductionOneBrain({
       provider: "groq", env: {}, runEngineFn,
-      understand: async () => understood("creation", "Gawin mo namang video iyon.")
+      understand: async () => understood("creation", "Create a video based on that.")
     });
     await brain.process({
-      message: "Gawin mo namang video iyon.",
+      message: "Create a video based on that.",
       context: { conversationHistory: [{ role: "user", content: "Gumawa ng kuwento tungkol sa isang batang astronaut sa Mars." }] }
     });
     expect(runEngineFn).toHaveBeenCalledTimes(1);
     expect(runEngineFn.mock.calls[0][0].message).toContain("batang astronaut sa Mars");
-    expect(runEngineFn.mock.calls[0][0].message).toContain("Gawin mo namang video iyon.");
+    expect(runEngineFn.mock.calls[0][0].message).toContain("Create a video based on that.");
   });
 
   it("uses prior turns to resolve an image follow-up while remaining a new image generation", async () => {
@@ -171,16 +171,16 @@ describe("GERSA production One Brain composition", () => {
     const brain = await createProductionOneBrain({
       provider: "gemini", env: { AI: { run: aiRun } }, token: "session-token",
       supabaseUrl: "https://example.supabase.co", anonKey: "public-anon-key",
-      understand: async () => understood("creation", "Gawin mo itong mas makulay.")
+      understand: async () => understood("creation", "Gumawa ka ng larawan nito.")
     });
     const result = await brain.process({
-      message: "Gawin mo itong mas makulay.",
+      message: "Gumawa ka ng larawan nito.",
       context: { conversationHistory: [{ role: "user", content: "Gumawa ng larawan ng isang maliit na bahay sa tabi ng lawa." }] }
     });
     expect(result.status).toBe("completed");
     expect(generatedPrompt).toContain("maliit na bahay sa tabi ng lawa");
     expect(generatedPrompt).toContain("new text-to-image generation");
-    expect(generatedPrompt).toContain("Gawin mo itong mas makulay.");
+    expect(generatedPrompt).toContain("Gumawa ka ng larawan nito.");
   });
 
   it("adds prior user context to a research follow-up query within the search limit", async () => {
