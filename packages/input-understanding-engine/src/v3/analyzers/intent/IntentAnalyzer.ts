@@ -37,6 +37,18 @@ function countPhraseMatches(text: string, phrases: readonly string[]): number {
   return count;
 }
 
+// Prefer specific multi-word instructions over generic verbs they contain.
+function phraseSpecificity(text: string, phrases: readonly string[]): number {
+  let score = 0;
+  for (const phrase of phrases) {
+    const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (new RegExp("(^|[^\\p{L}\\p{N}])" + escaped + "($|[^\\p{L}\\p{N}])", "iu").test(text)) {
+      score += phrase.trim().split(/\\s+/u).length;
+    }
+  }
+  return score;
+}
+
 export class IntentAnalyzer implements PipelineAnalyzer {
   readonly name = "intent-analyzer";
   readonly version = "3.0.0-baseline";
@@ -49,13 +61,18 @@ export class IntentAnalyzer implements PipelineAnalyzer {
 
     const normalized = input.normalize("NFC").toLocaleLowerCase();
     const ranked = RULES
-      .map((rule) => ({ intent: rule.intent, matches: countPhraseMatches(normalized, rule.phrases) }))
+      .map((rule) => ({
+        intent: rule.intent,
+        matches: countPhraseMatches(normalized, rule.phrases),
+        specificity: phraseSpecificity(normalized, rule.phrases)
+      }))
       .filter((item) => item.matches > 0)
-      .sort((a, b) => b.matches - a.matches);
+      .sort((a, b) => b.specificity - a.specificity || b.matches - a.matches);
 
     const first = ranked[0];
     const second = ranked[1];
-    const decisive = Boolean(first && (!second || first.matches > second.matches));
+    const decisive = Boolean(first && (!second || first.specificity > second.specificity ||
+      (first.specificity === second.specificity && first.matches > second.matches)));
 
     if (!first || !decisive) {
       return {
