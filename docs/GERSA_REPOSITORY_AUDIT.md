@@ -1501,3 +1501,133 @@ See Master Blueprint Part 7.36. This follow-up captures the desired experience: 
 - [ ] Monitor subgroup performance, hallucination indicators, false positives, tool failures, latency, and cost.
 - [ ] Require human review for material/high-impact regressions and record release evidence.
 - [ ] **Boundary:** no stability or quality guarantee without repeatable benchmark evidence.
+
+### 7.135 Goal and Intent Continuity
+- [ ] Preserve the active task goal, scope, constraints, decisions, permissions, and completion state across turns.
+- [ ] Resolve short follow-ups such as “lahat” using the current task; do not jump to unrelated features.
+- [ ] Reuse authorized, current project information before asking the user to repeat it; ask only essential clarifications.
+- [ ] Inventory audit scope and mark every requested area inspected, partial, blocked, excluded, or not tested.
+- [ ] Support evidence-based review of UX, accessibility, SEO, performance, security, privacy, frontend, backend, APIs, data, AI, testing, and deployment.
+- [ ] Separate verified findings, inferences, hypotheses, and recommendations; never claim a test or scan that did not run.
+- [ ] Rate severity and confidence separately, with impact, rationale, reproduction evidence, and redaction.
+- [ ] Require explicit approval for code changes, destructive tests, production settings, merges, and deployments.
+- [ ] Verify fixes with repeatable tests and regression checks; distinguish fixed from verified closed.
+- [ ] Communicate scope, progress, limitations, findings, and next steps in clear user-friendly language.
+- [ ] **Boundary:** these are required capabilities and audit criteria, not proof that the current GERSA deployment already performs them.
+
+### 7.136 Elliptical Follow-ups and Reference Resolution
+- [ ] Preserve the active task goal, scope, constraints, decisions, permissions, and completion state across turns.
+- [ ] Resolve short follow-ups such as “lahat” using the current task; do not jump to unrelated features.
+- [ ] Reuse authorized, current project information before asking the user to repeat it; ask only essential clarifications.
+- [ ] Inventory audit scope and mark every requested area inspected, partial, blocked, excluded, or not tested.
+- [ ] Support evidence-based review of UX, accessibility, SEO, performance, security, privacy, frontend, backend, APIs, data, AI, testing, and deployment.
+- [ ] Separate verified findings, inferences, hypotheses, and recommendations; never claim a test or scan that did not run.
+- [ ] Rate severity and confidence separately, with impact, rationale, reproduction evidence, and redaction.
+- [ ] Require explicit approval for code changes, destructive tests, production settings, merges, and deployments.
+- [ ] Verify fixes with repeatable tests and regression checks; distinguish fixed from verified closed.
+- [ ] Communicate scope, progress, limitations, findings, and next steps in clear user-friendly language.
+- [ ] **Boundary:** these are required capabilities and audit criteria, not proof that the current GERSA deployment already performs them.
+
+### 7.137 Context-aware Clarification and Question Budget
+- [ ] Preserve the active task goal, scope, constraints, decisions, permissions, and completion state across turns.
+- [ ] Resolve short follow-ups such as “lahat” using the current task; do not jump to unrelated features.
+- [ ] Reuse authorized, current project information before asking the user to repeat it; ask only essential clarifications.
+- [ ] Inventory audit scope and mark every requested area inspected, partial, blocked, excluded, or not tested.
+- [ ] Support evidence-based review of UX, accessibility, SEO, performance, security, privacy, frontend, backend, APIs, data, AI, testing, and deployment.
+- [ ] Separate verified findings, inferences, hypotheses, and recommendations; never claim a test or scan that did not run.
+- [ ] Rate severity and confidence separately, with impact, rationale, reproduction evidence, and redaction.
+- [ ] Require explicit approval for code changes, destructive tests, production settings, merges, and deployments.
+- [ ] Verify fixes with repeatable tests and regression checks; distinguish fixed from verified closed.
+- [ ] Communicate scope, progress, limitations, findings, and next steps in clear user-friendly language.
+- [ ] **Boundary:** these are required capabilities and audit criteria, not proof that the current GERSA deployment already performs them.
+
+### 7.138 Website and Application Audit Orchestration
+- [ ] Preserve the active task goal, scope, constraints, decisions, permissions, and completion state across turns.
+- [ ] Resolve short follow-ups such as “lahat” using the current task; do not jump to unrelated features.
+- [ ] Reuse authorized, current project information before asking the user to repeat it; ask only essential clarifications.
+- [ ] Inventory audit scope and mark every requested area inspected, partial, blocked, excluded, or not tested.
+- [ ] Support evidence-based review of UX, accessibility, SEO, performance, security, privacy, frontend, backend, APIs, data, AI, testing, and deployment.
+- [ ] Separate verified findings, inferences, hypotheses, and recommendations; never claim a test or scan that did not run.
+- [ ] Rate severity and confidence separately, with impact, rationale, reproduction evidence, and redaction.
+- [ ] Require explicit approval for code changes, destructive tests, production settings, merges, and deployments.
+- [ ] Verify fixes with repeatable tests and regression checks; distinguish fixed from verified closed.
+- [ ] Communicate scope, progress, limitations, findings, and next steps in clear user-friendly language.
+- [ ] **Boundary:** these are required capabilities and audit criteria, not proof that the current GERSA deployment already performs them.
+
+### 7.139 Audit Scope Discovery and Asset Inventory
+- [ ] Preserve the active task goal, scope, constraints, decisions, permissions, and completion state across turns.
+- [ ] Resolve short follow-ups such as “lahat” using the current task; do not jump to unrelated features.
+- [ ] Reuse authorized, current project information before asking the user to repeat it; ask only essential clarifications.
+- [ ] Inventory audit scope and mark every requested area inspected, partial, blocked, excluded, or not tested.
+- [ ] Support evidence-based review of UX, accessibility, SEO, performance, security, privacy, frontend, backend, APIs, data, AI, testing, and deployment.
+- [ ] Separate verified findings, inferences, hypotheses, and recommendations; never claim a test or scan that did not run.
+- [ ] Rate severity and confidence separately, with impact, rationale, reproduction evidence, and redaction.
+- [ ] Require explicit approval for code changes, destructive tests, production settings, merges, and deployments.
+- [ ] Verify fixes with repeatable tests and regression checks; distinguish fixed from verified closed.
+- [ ] Communicate scope, progress, limitations, findings, and next steps in clear user-friendly language.
+- [ ] **Boundary:** these are required capabilities and audit criteria, not proof that the current GERSA deployment already performs them.
+
+### 7.140 Evidence-based Execution and Capability Boundaries
+- [ ] Preserve the active task goal, scope, constraints, decisions, permissions, and completion state across turns.
+- [ ] Resolve short follow-ups such as “lahat” using the current task; do not jump to unrelated features.
+- [ ] Reuse authorized, current project information before asking the user to repeat it; ask only essential clarifications.
+- [ ] Inventory audit scope and mark every requested area inspected, partial, blocked, excluded, or not tested.
+- [ ] Support evidence-based review of UX, accessibility, SEO, performance, security, privacy, frontend, backend, APIs, data, AI, testing, and deployment.
+- [ ] Separate verified findings, inferences, hypotheses, and recommendations; never claim a test or scan that did not run.
+- [ ] Rate severity and confidence separately, with impact, rationale, reproduction evidence, and redaction.
+- [ ] Require explicit approval for code changes, destructive tests, production settings, merges, and deployments.
+- [ ] Verify fixes with repeatable tests and regression checks; distinguish fixed from verified closed.
+- [ ] Communicate scope, progress, limitations, findings, and next steps in clear user-friendly language.
+- [ ] **Boundary:** these are required capabilities and audit criteria, not proof that the current GERSA deployment already performs them.
+
+### 7.141 Findings Severity, Confidence, and Evidence
+- [ ] Preserve the active task goal, scope, constraints, decisions, permissions, and completion state across turns.
+- [ ] Resolve short follow-ups such as “lahat” using the current task; do not jump to unrelated features.
+- [ ] Reuse authorized, current project information before asking the user to repeat it; ask only essential clarifications.
+- [ ] Inventory audit scope and mark every requested area inspected, partial, blocked, excluded, or not tested.
+- [ ] Support evidence-based review of UX, accessibility, SEO, performance, security, privacy, frontend, backend, APIs, data, AI, testing, and deployment.
+- [ ] Separate verified findings, inferences, hypotheses, and recommendations; never claim a test or scan that did not run.
+- [ ] Rate severity and confidence separately, with impact, rationale, reproduction evidence, and redaction.
+- [ ] Require explicit approval for code changes, destructive tests, production settings, merges, and deployments.
+- [ ] Verify fixes with repeatable tests and regression checks; distinguish fixed from verified closed.
+- [ ] Communicate scope, progress, limitations, findings, and next steps in clear user-friendly language.
+- [ ] **Boundary:** these are required capabilities and audit criteria, not proof that the current GERSA deployment already performs them.
+
+### 7.142 Remediation Planning and Safe Change Control
+- [ ] Preserve the active task goal, scope, constraints, decisions, permissions, and completion state across turns.
+- [ ] Resolve short follow-ups such as “lahat” using the current task; do not jump to unrelated features.
+- [ ] Reuse authorized, current project information before asking the user to repeat it; ask only essential clarifications.
+- [ ] Inventory audit scope and mark every requested area inspected, partial, blocked, excluded, or not tested.
+- [ ] Support evidence-based review of UX, accessibility, SEO, performance, security, privacy, frontend, backend, APIs, data, AI, testing, and deployment.
+- [ ] Separate verified findings, inferences, hypotheses, and recommendations; never claim a test or scan that did not run.
+- [ ] Rate severity and confidence separately, with impact, rationale, reproduction evidence, and redaction.
+- [ ] Require explicit approval for code changes, destructive tests, production settings, merges, and deployments.
+- [ ] Verify fixes with repeatable tests and regression checks; distinguish fixed from verified closed.
+- [ ] Communicate scope, progress, limitations, findings, and next steps in clear user-friendly language.
+- [ ] **Boundary:** these are required capabilities and audit criteria, not proof that the current GERSA deployment already performs them.
+
+### 7.143 Verification, Regression, and Audit Closure
+- [ ] Preserve the active task goal, scope, constraints, decisions, permissions, and completion state across turns.
+- [ ] Resolve short follow-ups such as “lahat” using the current task; do not jump to unrelated features.
+- [ ] Reuse authorized, current project information before asking the user to repeat it; ask only essential clarifications.
+- [ ] Inventory audit scope and mark every requested area inspected, partial, blocked, excluded, or not tested.
+- [ ] Support evidence-based review of UX, accessibility, SEO, performance, security, privacy, frontend, backend, APIs, data, AI, testing, and deployment.
+- [ ] Separate verified findings, inferences, hypotheses, and recommendations; never claim a test or scan that did not run.
+- [ ] Rate severity and confidence separately, with impact, rationale, reproduction evidence, and redaction.
+- [ ] Require explicit approval for code changes, destructive tests, production settings, merges, and deployments.
+- [ ] Verify fixes with repeatable tests and regression checks; distinguish fixed from verified closed.
+- [ ] Communicate scope, progress, limitations, findings, and next steps in clear user-friendly language.
+- [ ] **Boundary:** these are required capabilities and audit criteria, not proof that the current GERSA deployment already performs them.
+
+### 7.144 User-facing Audit Communication and Progress
+- [ ] Preserve the active task goal, scope, constraints, decisions, permissions, and completion state across turns.
+- [ ] Resolve short follow-ups such as “lahat” using the current task; do not jump to unrelated features.
+- [ ] Reuse authorized, current project information before asking the user to repeat it; ask only essential clarifications.
+- [ ] Inventory audit scope and mark every requested area inspected, partial, blocked, excluded, or not tested.
+- [ ] Support evidence-based review of UX, accessibility, SEO, performance, security, privacy, frontend, backend, APIs, data, AI, testing, and deployment.
+- [ ] Separate verified findings, inferences, hypotheses, and recommendations; never claim a test or scan that did not run.
+- [ ] Rate severity and confidence separately, with impact, rationale, reproduction evidence, and redaction.
+- [ ] Require explicit approval for code changes, destructive tests, production settings, merges, and deployments.
+- [ ] Verify fixes with repeatable tests and regression checks; distinguish fixed from verified closed.
+- [ ] Communicate scope, progress, limitations, findings, and next steps in clear user-friendly language.
+- [ ] **Boundary:** these are required capabilities and audit criteria, not proof that the current GERSA deployment already performs them.
