@@ -1790,3 +1790,72 @@ Current source has useful small-scale safeguards (50 conversation cap, database 
 The source has a responsive navigation foundation, several dedicated workspace components, and separate AI conversation surfaces. It does not yet prove a unified One Brain UX, complete mobile acceptance, accessible keyboard/screen-reader operation, or a full lifecycle for long-running media jobs. These are target requirements, not existing feature claims.
 
 **Verification boundary:** repository source inspection only. No device/browser QA, accessibility scan, user study, production change, or application code modification was performed.
+
+
+## Part 7.16 — Global Language, Localization, and Cultural Intelligence Audit
+
+### A. Current source evidence
+
+- Input Understanding Engine V3 has a language analyzer and typo-correction components under `packages/input-understanding-engine/src/v3/analyzers/language`.
+- The reviewed V3 language analyzer is a deterministic baseline with language signals/word lists and confidence heuristics, including Filipino/English/Taglish-oriented detection. It is not evidence of worldwide language coverage or robust semantic understanding.
+- The V3 pipeline accepts a registered analyzer set. Merely having the package in the repository does not mean the production `/api/chat` route invokes it; the previously reviewed chat flow does not yet integrate the V3 pipeline.
+- The language dictionary package has validated language identifiers, Unicode NFC normalization, exact approved-entry lookup, and a human-reviewed pending-candidate workflow.
+- Dictionary documentation explicitly states that fuzzy spelling correction, morphology/affix analysis, translation, semantic inference, Taglish code-switch resolution, and automatic meaning generation are not implemented in that package.
+- The dictionary's IndexedDB adapter is browser-local, not a shared Cloudflare Worker dictionary. The package is not yet connected to Input Understanding detectors or a member-facing dictionary dashboard.
+- The research/evidence engine can organize sources and claims, but candidate evidence is not equivalent to verified truth. Human review/authentication remains a required boundary.
+- No source evidence establishes a complete global language catalog, dialect inventory, script coverage matrix, cultural knowledge system, or benchmarked multilingual quality.
+
+### B. Required language capabilities
+
+1. **Language and locale identification:** identify likely language, locale, script, and mixed-language spans; return confidence and ambiguity rather than forcing a single label.
+2. **Code-switching:** handle Taglish and mixed-language sentences at phrase/span level; preserve each span's language and meaning rather than translating everything into one language.
+3. **Philippine language depth:** design test coverage for Filipino/Tagalog, Cebuano/Bisaya, Ilocano, Hiligaynon, Waray, Kapampangan, Bikol varieties, Pangasinan, Maranao, Maguindanaon, Tausug and other languages only as reliable datasets and qualified review become available. Do not imply equal support without evidence.
+4. **Dialect and regional variation:** record locale, variety, region, register, and community-preferred terminology where known. Avoid treating a language as culturally or linguistically uniform.
+5. **Scripts and Unicode:** preserve original writing, normalize safely, handle combining marks, diacritics, right-to-left scripts, mixed scripts, emoji, punctuation, and transliteration without destructive rewriting.
+6. **Transliteration:** keep original text and transliteration as separate representations; identify the scheme and uncertainty. Never silently replace a person's original spelling.
+7. **Grammar and morphology:** support affixes, reduplication, inflection, clitics, particles, word order, and context-sensitive forms only where language-specific resources and tests support them.
+8. **Idioms and cultural meaning:** distinguish literal meaning, idiomatic meaning, slang, humor, honorifics, politeness, and culturally situated references; ask when context is insufficient.
+9. **Localization:** separate interface locale, response language, date/time/number/currency formats, and user preference. Do not infer location, nationality, or identity from language alone.
+10. **Language learning and dictionary governance:** dictionary candidates remain pending until qualified review; record provenance, license, reviewer authorization, version, and correction history.
+11. **Accessibility:** support screen readers and text input across scripts; do not assume Latin-only input or font availability.
+12. **Honest capability disclosure:** label languages/varieties as tested, limited, experimental, or unsupported. Never claim universal fluency.
+
+### C. One Brain language-processing contract
+
+- Preserve the original user input exactly for the request lifecycle, subject to privacy and retention policy.
+- Produce a structured language assessment: detected languages/spans, locale/script where known, confidence, ambiguity, and evidence basis.
+- Keep detection separate from translation, rewriting, transliteration, and interpretation. These are different operations and must not happen implicitly.
+- Keep user-selected response language authoritative unless the user asks to switch or the request clearly requires quoted/source-language output.
+- Preserve names, technical terms, code, URLs, and quoted material unless the user asks to transform them.
+- When confidence is low or interpretations materially differ, ask one focused clarification rather than silently guessing.
+- For factual/cultural claims, distinguish sourced information from inference and uncertainty; cite reliable sources when research is used.
+- Never treat dictionary lookup, language detection, or frequency evidence as proof of a word's full cultural meaning.
+- Do not use user conversations as dictionary training/candidate material without explicit consent, privacy screening, minimization, and a documented governance policy.
+
+### D. Data, licensing, and governance requirements
+
+- Maintain a versioned language/locale/variety registry with source, owner, license, coverage status, last review, and known limitations.
+- Record dataset and model licenses before use; verify commercial use, redistribution, attribution, and derivative-data restrictions.
+- Separate public lexicons, licensed corpora, user-provided content, and private conversation data.
+- Use qualified native-speaker/community reviewers for low-resource and culturally sensitive language material; provide correction and appeal workflows.
+- Store provenance and reviewer identity securely; authenticate reviewer roles server-side rather than trusting a client-supplied reviewer label.
+- Minimize personal data, avoid collecting raw conversations for dictionary growth, and follow retention/deletion policy.
+- Treat dialect labels and language predictions as uncertain contextual signals, never as sensitive identity inference.
+
+### E. Multilingual acceptance and benchmark gates
+
+- Build a versioned evaluation set with native-speaker-reviewed examples, balanced by language, variety, script, domain, length, and code-switch pattern.
+- Include short ambiguous messages, spelling variation, colloquial forms, idioms, sarcasm, honorifics, names, technical vocabulary, and noisy mobile typing.
+- Measure language/span detection precision and recall, calibration, false certainty, task completion, meaning preservation, and user correction rate.
+- Test Unicode normalization for non-destructive behavior, including combining marks, diacritics, right-to-left text, mixed scripts, and transliteration round trips.
+- Test Filipino-English Taglish at word/phrase level, not only whole-message classification.
+- Test fallback behavior when a language is unknown, underrepresented, or unsupported; the system must state limits and ask for clarification.
+- Require native-speaker review before marking a language/variety as production-supported. Automated test pass alone is insufficient.
+- Verify that language processing does not override explicit user language preference or silently translate quoted content.
+- Run privacy, prompt-injection, data-provenance, and licensing checks on every dataset/model addition.
+
+### F. Readiness verdict
+
+GERSA has useful foundations: V3 language detection/typo components and a governed exact-match dictionary workflow. The reviewed implementation is still a limited baseline, not a complete multilingual/cultural intelligence engine. The production chat route has not yet been shown to invoke the V3 pipeline, and dictionary semantic/morphology/code-switch features are explicitly outside its current scope. Worldwide coverage, native-speaker quality, dataset licensing, and cultural accuracy remain unverified.
+
+**Verification boundary:** repository source and package documentation inspection only. No multilingual benchmark, native-speaker evaluation, external dataset/license review, production integration test, or application code change was performed.
