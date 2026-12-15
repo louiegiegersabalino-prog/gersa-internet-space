@@ -195,7 +195,7 @@ export default function App() {
   }
 
   async function saveChatMessage(conversationId, role, content, provider = null, attachment = null) {
-    const { error } = await supabase.from("ai_messages").insert({
+    const { data: insertedMessage, error } = await supabase.from("ai_messages").insert({
       conversation_id: conversationId,
       user_id: session.user.id,
       role,
@@ -206,7 +206,7 @@ export default function App() {
         attachment_mime_type: attachment.mimeType || "image/png",
         model: attachment.model || null
       } : {})
-    });
+    }).select("id").single();
     if (error) throw error;
     const updatedAt = new Date().toISOString();
     const { error: conversationError } = await supabase.from("ai_conversations")
@@ -222,7 +222,7 @@ export default function App() {
           ? conversationError.code.slice(0, 40)
           : "CONVERSATION_TIMESTAMP_UPDATE_FAILED"
       });
-      return;
+      return insertedMessage?.id || null;
     }
 
     setConversations(current => {
@@ -231,6 +231,7 @@ export default function App() {
       );
       return updated.sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
     });
+    return insertedMessage?.id || null;
   }
 
   async function openConversation(conversationId) {
@@ -348,7 +349,7 @@ export default function App() {
     try {
       let conversationId = activeConversationId;
       if (!conversationId) conversationId = await createConversation(message);
-      await saveChatMessage(conversationId, "user", message);
+      const currentMessageId = await saveChatMessage(conversationId, "user", message);
       const { data, error } = await supabase.auth.getSession();
 
       if (error) throw error;
@@ -368,6 +369,7 @@ export default function App() {
         body: JSON.stringify({
           message,
           conversationId,
+          ...(currentMessageId ? { messageId: currentMessageId } : {}),
           ...(selectedAiProvider !== "auto" ? { provider: selectedAiProvider } : {})
         })
       });
