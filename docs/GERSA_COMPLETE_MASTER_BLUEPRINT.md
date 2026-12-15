@@ -1223,3 +1223,68 @@ The next source-review stage must inspect and record evidence for:
 **Readiness verdict:** deployment automation has useful safety gates and unit coverage, but production recovery is not proven until backups, restore tests, live migration status, smoke tests, and incident procedures are verified. This repository inspection cannot confirm Cloudflare or Supabase dashboard settings.
 
 **Governance:** documentation-only audit. No application code, workflow, SQL migration, backup, secret, dashboard setting, or production deployment was changed.
+
+## 7.10 Consolidated implementation roadmap and acceptance gates (2026-12-16)
+
+This roadmap orders the work by dependency and risk. It is a planning artifact; it does not authorize implementation or live-service changes.
+
+### Phase A — Resolve safety and operational blockers first
+
+1. Reconcile the migration directory: clearly separate proposal SQL from executable migrations; verify the actual live Supabase migration history; never auto-apply proposal files.
+2. Establish backup retention, restore objectives, and a tested restore to a non-production project before risky schema or data work.
+3. Verify production and preview Cloudflare/Supabase configuration, GitHub environment protections, deployment toggles, and known-good deployment references without exposing secrets.
+4. Close the conversation-history integrity gap by designing server-controlled assistant-message persistence; preserve user-owned reads and writes.
+5. Define trusted owner/admin role provisioning and server-side authorization before any admin dashboard, financial action, or reviewer approval feature.
+
+**Exit gate:** documented migration inventory, verified backup/restore procedure, environment inventory, role threat model, and accepted rollback/recovery plan.
+
+### Phase B — Harden the existing working product
+
+1. Add API timeouts/cancellation, consistent error handling, request correlation IDs, and safe operational logging.
+2. Add explicit session restoration error handling and account-switch cache isolation.
+3. Add automated RLS and Storage isolation tests with at least two accounts.
+4. Add Pages/Workers runtime compatibility checks, TypeScript type-checking for the input/intelligence packages, migration validation, and API contract tests.
+5. Add low-cost post-deploy smoke checks and a small Android/mobile browser acceptance suite.
+6. Add privacy-conscious monitoring, alerts, incident response, and owner notification.
+
+**Exit gate:** CI proves the declared checks, smoke tests cover core flows, and incident/recovery procedures have been rehearsed.
+
+### Phase C — Integrate One Brain safely
+
+1. Connect Input Understanding V3 to the chat pipeline using an explicit analyzer registry and deterministic, tested routing.
+2. Add server-compatible language/dictionary storage and authenticated reviewer authorization.
+3. Treat research leads as candidates until evidence is reviewed; never label search-result lexical matches as verified facts.
+4. Introduce a normalized provider adapter contract with explicit capability, availability, cost, timeout, retry, and fallback metadata.
+5. Add model registry states (integrated/tested, configured/unverified, catalog-only) and verify price/licensing before showing purchase options.
+6. Preserve one main chat interface while routing modalities to supported text, code, image, video, audio, document, and design workflows; do not advertise unsupported capabilities.
+
+**Exit gate:** end-to-end tests prove routing, uncertainty behavior, provider fallback, language handling, and capability truthfulness without breaking existing chat.
+
+### Phase D — Monetization only after cost and compliance readiness
+
+1. Confirm provider unit economics, cost ceilings, taxes/fees, payment-provider contract, and Philippine legal/regulatory requirements.
+2. Build separate cash and AI-credit ledgers with immutable transactions, signed webhooks, idempotency, reservations, settlement, refunds, and reconciliation.
+3. Add member-only usage/transaction dashboard and separate owner/admin financial dashboard with least privilege and audit trail.
+4. Launch the verified AI marketplace incrementally; never imply that a vendor catalog count equals integrated GERSA models.
+5. Allocate infrastructure growth from reconciled net profit after costs, taxes, fees, refunds, and liabilities.
+
+**Exit gate:** security review, accounting reconciliation, payment webhook replay tests, concurrent double-spend tests, refund/chargeback tests, privacy review, and owner approval.
+
+### Phase E — Enterprise scale and governance
+
+1. Formalize tenant/company workspaces, organization roles, invitations, seat management, and tenant-isolation tests.
+2. Add configurable retention/export/deletion, audit exports, support workflows, and incident communications.
+3. Add service-level monitoring, capacity/cost budgets, provider failover drills, disaster recovery exercises, and release/change management.
+4. Review licensing, data processing, privacy notices, accessibility, and localization for target markets.
+5. Introduce paid tiers only with transparent quotas, per-model prices, receipts, and user-visible usage controls.
+
+**Exit gate:** independently reviewed security and privacy controls, tested disaster recovery, operational ownership, and sustainable unit economics.
+
+### Cross-cutting acceptance rules
+
+- Preserve the current working production app; changes must be incremental, feature-flagged where appropriate, and reversible.
+- No migration, secret change, payment activation, Cloudflare plan upgrade, or production deployment without explicit owner approval.
+- Tests must be run and reported; never infer success from a code change or a successful frontend build alone.
+- Report repository evidence, staging evidence, and live production verification separately.
+- No fabricated integrations, prices, free-tier entitlements, model availability, security certifications, or compliance claims.
+- Make cost impact explicit before adding paid providers, storage, monitoring, or infrastructure.
