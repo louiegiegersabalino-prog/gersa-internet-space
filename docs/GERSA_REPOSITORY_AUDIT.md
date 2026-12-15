@@ -123,3 +123,19 @@ See master blueprint Part 7.11 for evidence and the required governance design.
 - Future work requires privacy notice, data inventory, export/deletion, retention, memory controls, enterprise tenant isolation, IP terms, and Philippine Data Privacy Act/NPC legal review.
 
 This is a source audit and documentation update only; no user data or production service was touched.
+
+## 2026-12-16 follow-up: Complete System Architecture
+
+See master blueprint Part 7.12 for the source-to-target architecture, canonical request lifecycle, service boundaries, dependency order, and mismatch list.
+
+- Current runtime: React/Vite frontend → Supabase Auth/RLS/Storage and three Pages Function routes (/api/chat, /api/image, /api/drama/generate).
+- Chat and Drama use the shared Gemini/Groq/OpenAI/Anthropic provider router; Image calls the Cloudflare Workers AI binding directly.
+- Input Understanding V3, dictionary and research/intelligence packages are separate foundations; the chat endpoint does not yet invoke a central One Brain orchestrator.
+- Existing hourly quota RPC is not wallet billing or successful-usage settlement.
+- No common persistent job queue, normalized capability registry, universal artifact lifecycle, or enterprise tenant service was found in inspected runtime source.
+- Root CI runs npm ci, npm audit, Vitest and Vite build; dedicated TS typecheck, Pages Functions compatibility, and full E2E proof were not found.
+- Important documentation mismatches: package.json does not list @google/genai despite an older blueprint paragraph; README migration instruction conflicts with the PROPOSAL ONLY knowledge-record SQL; target architecture paths are not current runtime paths.
+
+**Recommended:** retain the modular monolith + Cloudflare edge API + Supabase architecture; build central One Brain, normalized provider/capability contracts, context permissions, job/artifact lifecycle, metering, wallet, and tenant isolation in dependency order. Do not rewrite or split into microservices prematurely.
+
+Documentation-only source audit; no runtime, database, secrets, paid services, or production deployment changed.
