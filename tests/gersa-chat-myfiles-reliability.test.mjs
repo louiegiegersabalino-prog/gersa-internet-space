@@ -19,6 +19,15 @@ describe("GERSA chat history reliability", () => {
     expect(saveBlock).not.toContain("if (conversationError) throw conversationError");
   });
 
+  it("falls back to text-only history when attachment columns are not migrated yet", () => {
+    expect(appSource).toContain("function isMissingChatAttachmentColumns(error)");
+    expect(appSource).toContain('error?.code === "42703"');
+    expect(appSource).toContain('error?.code === "PGRST204"');
+    expect(appSource).toContain("result = await load(LEGACY_CHAT_MESSAGE_SELECT)");
+    expect(appSource).toContain("await loadChatMessages(latest.id, userId)");
+    expect(appSource).toContain("await loadChatMessages(conversationId, session.user.id)");
+  });
+
   it("ignores stale conversation loads after a newer selection or new chat", () => {
     const start = appSource.indexOf("async function openConversation(conversationId)");
     const end = appSource.indexOf("\n  function startNewConversation()", start);
