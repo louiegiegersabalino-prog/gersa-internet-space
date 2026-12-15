@@ -53,3 +53,18 @@ The uploaded Gemini files came from a separate starter workspace (`react-example
 ## Recommended documentation source of truth
 
 See [GERSA Complete Master Blueprint](./GERSA_COMPLETE_MASTER_BLUEPRINT.md), especially Part 7 for the upstream-grounded status matrix and Parts 2–6 for target architecture, roadmap, security, and development governance.
+
+## 2026-12-16 follow-up: Wallet, Credits, and Marketplace
+
+The master blueprint Part 7.6 records the source-grounded findings and future design requirements. Summary:
+
+- Existing hourly quotas are abuse controls, not a wallet, AI-credit balance, or peso ledger.
+- The shared quota helper consumes a request allowance before provider execution; failed provider attempts can therefore consume quota.
+- No wallet balance, credit ledger, payment gateway/webhook, provider-cost settlement, refund system, member financial dashboard, or admin finance dashboard was found in the inspected source paths.
+- Marketplace entries must distinguish integrated/tested models from configured-but-unverified and catalog-only models. Vendor catalog size is not proof of GERSA integration.
+- Future billing must separate cash from credits, reserve before paid generation, settle idempotently after verified success, handle refunds/reversals, protect against double-spend, and use server-verified admin authorization.
+- Philippine payment/stored-value, consumer, and tax requirements require specialist review before GERSA holds or issues stored value.
+
+**Next stage:** Security, Admin, and Enterprise Readiness source audit, using the checklist in master blueprint Part 7.7.
+
+This is repository documentation only; no application code, database migration, payment connection, secret, or deployment was changed.
