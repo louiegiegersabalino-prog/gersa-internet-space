@@ -2,6 +2,10 @@ import { ONE_BRAIN_CAPABILITIES } from "./contracts.js";
 
 const INTENT_ROUTES = Object.freeze({
   question: "conversation",
+  continuation: "conversation",
+  confirmation: "conversation",
+  rejection: "conversation",
+  suggestion: "conversation",
   explanation: "conversation",
   assistance: "conversation",
   request: "conversation",
