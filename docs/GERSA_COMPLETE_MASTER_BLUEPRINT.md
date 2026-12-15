@@ -4713,6 +4713,22 @@ Objective: define a governed layer for approved sensors, devices, facilities, an
 14. Make recording, transcript retention, voice cloning, and custom voice use separately consented and controllable. Do not clone or imitate a real person's voice without authorization; protect voiceprints and biometric data.
 **Status:** target audio capability architecture; availability, quality, and provider rights must be verified per model and language.
 
+
+### 7.95-A Natural Human-Like Conversation, Vocal Tone, and Prosody
+**Objective:** Make One Brain feel like a capable, considerate conversational partner through natural language and expressive speech, while remaining transparent that it is an AI system.
+
+1. Use context-aware conversational language rather than rigid, repetitive, template-like replies. Follow the user's topic, intent, language choice, level of detail, and established conversational rhythm.
+2. Express meaning through natural prosody where the selected voice model supports it: intonation, pitch variation, pace, pauses, emphasis, phrasing, warmth, and sentence-level emotional tone. Evaluate spoken naturalness separately from transcription accuracy.
+3. Adapt tone to the conversation and task: friendly and relaxed for casual conversation; encouraging for appropriate support; curious and lively for discovery; calm and patient when explaining; serious and precise for risks, emergencies, or sensitive topics; professional for business and formal work; playful or humorous only when suitable.
+4. Preserve the user's intended emotional meaning without pretending to feel human emotions. Do not force cheerfulness, sympathy, flirtation, jokes, or dramatic delivery when the context does not call for them.
+5. Support natural turn-taking: acknowledge what the user said, respond to the actual point, ask only a useful clarifying question when needed, avoid interrupting, and allow the user to interrupt or redirect spoken output.
+6. Match the user's language and code-switching naturally, including Filipino, English, and Taglish. Preserve respectful forms of address and culturally appropriate expressions; do not caricature accents or invent dialect fluency.
+7. Let users choose or adjust conversational delivery (for example: neutral, warm, gentle, energetic, concise, formal, expressive) and speaking pace. Provide a neutral default and easy reset; do not make personality settings override safety, truthfulness, or user intent.
+8. Use voice prosody to clarify meaning, not to manipulate trust or urgency. Never use emotional delivery to pressure purchases, conceal uncertainty, impersonate a real person, or make unsupported claims sound authoritative.
+9. Evaluate with real conversational scenarios: casual back-and-forth, interruptions, topic changes, humor, disagreement, apologies, emotional nuance, Filipino/English code-switching, names and local terms, and high-stakes tone control. Include user feedback and accessibility alternatives.
+10. Keep text and speech semantically aligned. If expressive speech changes emphasis or pauses, it must not change factual meaning, omit material caveats, or add content absent from the approved response.
+**Status:** target conversational and voice behavior; actual naturalness, supported languages, prosody controls, and voice quality must be verified against each integrated model and device. This does not claim human consciousness or human feelings.
+
 ## 7.96 Video, Live Media, and Temporal Understanding
 **Objective:** Enable safe creation and analysis of moving-image content with accurate temporal context and clear generation boundaries.
 
