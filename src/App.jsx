@@ -1,7 +1,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowRight, ShieldCheck, Cloud, Cpu, Layers3, Menu, X, LogIn,
+  ArrowRight, ShieldCheck, Cloud, Cpu, Layers3, Menu, X, LogIn, ClipboardCheck,
   UserPlus, LogOut, LayoutDashboard, Sparkles, FolderOpen, Settings,
   Bell, Send, Paperclip, ImagePlus, Atom, Minimize2, Maximize2, Video, Sun, Moon, ChevronDown
 } from "lucide-react";
@@ -11,6 +11,7 @@ import MyFiles from "./components/MyFiles";
 import DramaCreator from "./components/DramaCreator";
 import MetaVideoGenerator from "./components/MetaVideoGenerator";
 import ConversationSidebar from "./components/ConversationSidebar";
+import SelfAudit from "./components/SelfAudit";
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -501,6 +502,7 @@ export default function App() {
     { id: "projects", label: "Story & Scene Creator", icon: Layers3 },
     { id: "meta-video", label: "Meta Video Generator", icon: Video },
     { id: "security", label: "Security Center", icon: ShieldCheck },
+    { id: "self-audit", label: "Self-Audit", icon: ClipboardCheck },
     { id: "settings", label: "Settings", icon: Settings }
   ];
 
@@ -738,6 +740,8 @@ export default function App() {
             {activeSection === "projects" && <DramaCreator />}
 
             {activeSection === "meta-video" && <MetaVideoGenerator />}
+
+            {activeSection === "self-audit" && <SelfAudit />}
 
             {activeSection === "security" && (
               <section className="workspace-settings-page">
