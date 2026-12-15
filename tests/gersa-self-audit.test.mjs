@@ -150,3 +150,43 @@ describe("GERSA Self-Audit database policy scope", () => {
     expect(fetchMock).toHaveBeenCalledTimes(5);
   });
 });
+
+
+describe("GERSA Self-Audit workspace integration scope", () => {
+  it("checks navigation, shared chat wiring, and specialist workspace mounts without running user workflows", async () => {
+    const app = `
+      const navItems = [
+        { id: "overview" }, { id: "ai" }, { id: "files" }, { id: "projects" },
+        { id: "meta-video" }, { id: "security" }, { id: "self-audit" }, { id: "settings" }
+      ];
+      {activeSection === "overview" && <form onSubmit={sendChat}></form>}
+      {activeSection === "ai" && <form onSubmit={sendChat}></form>}
+      {activeSection === "files" && <MyFiles />}
+      {activeSection === "projects" && <DramaCreator />}
+      {activeSection === "meta-video" && <MetaVideoGenerator />}
+      {activeSection === "security" && <SecurityCenter />}
+      {activeSection === "settings" && <Settings />}
+      {activeSection !== "ai" && <section className="ai-chat-dock"></section>}
+    `;
+    const files = [
+      ["src/App.jsx", app],
+      ["src/components/MyFiles.jsx", "export default function MyFiles() {}"],
+      ["src/components/DramaCreator.jsx", "export default function DramaCreator() {}"],
+      ["src/components/MetaVideoGenerator.jsx", "export default function MetaVideoGenerator() {}"]
+    ];
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ id: "member-1" }));
+    for (const [, source] of files) fetchMock.mockResolvedValueOnce(new Response(source, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await onRequestGet({ request: authRequest("workspace"), env });
+    const result = await response.json();
+    expect(response.status).toBe(200);
+    expect(result.mode).toBe("read-only-workspace-integration");
+    expect(result.overall_status).toBe("healthy");
+    expect(result.checks.find(item => item.id === "shared-one-brain-entry").status).toBe("pass");
+    expect(result.checks.find(item => item.id === "personal-files").status).toBe("pass");
+    expect(result.checks.find(item => item.id === "story-scene").status).toBe("pass");
+    expect(result.checks.find(item => item.id === "meta-video").status).toBe("pass");
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
+});
