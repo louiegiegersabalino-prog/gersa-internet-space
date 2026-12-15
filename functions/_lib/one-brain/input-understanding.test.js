@@ -96,6 +96,15 @@ describe("One Brain V3 baseline composition", () => {
     expect(result.needs_user_clarification).toBe(true);
   });
 
+  it("recognizes the spaced Filipino greeting variant without asking for clarification", async () => {
+    const createBaseline = (await import("./input-understanding.js")).createBaselineInputUnderstanding;
+    const understand = await createBaseline();
+    const result = await understand("Ka musta ka?");
+
+    expect(result.primary_intent).toBe("question");
+    expect(result.needs_user_clarification).toBe(false);
+  });
+
   it("uses the repository's implemented language and intent analyzers", async () => {
     const createBaseline = (await import("./input-understanding.js")).createBaselineInputUnderstanding;
     const understand = await createBaseline();
