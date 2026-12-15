@@ -287,12 +287,104 @@ async function runAIConsistencyAudit() {
   }
 }
 
+
+async function runDatabasePolicyAudit() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SOURCE_SCAN_TIMEOUT_MS);
+  try {
+    const treeResponse = await fetch(`https://api.github.com/repos/${REPOSITORY}/git/trees/main?recursive=1`, {
+      headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+      signal: controller.signal
+    });
+    if (!treeResponse.ok) throw new Error("GitHub migration index is temporarily unavailable.");
+    const tree = await treeResponse.json();
+    const files = (tree.tree || [])
+      .filter(entry => entry.type === "blob" && entry.size > 0 && entry.size <= SOURCE_FILE_BYTES_LIMIT)
+      .map(entry => entry.path)
+      .filter(path => path === "supabase/schema.sql" || /^supabase\/migrations\/.*\.sql$/.test(path))
+      .sort();
+    const selected = files.slice(0, 30);
+    const contents = [];
+    const failedFiles = [];
+    for (let index = 0; index < selected.length; index += 5) {
+      const batch = await Promise.all(selected.slice(index, index + 5).map(async path => {
+        const response = await fetch(`https://raw.githubusercontent.com/${REPOSITORY}/main/${path}`, { signal: controller.signal });
+        if (!response.ok) return { path, text: null };
+        return { path, text: await response.text() };
+      }));
+      for (const item of batch) {
+        if (item.text === null) failedFiles.push(item.path);
+        else contents.push(item);
+      }
+    }
+
+    const sql = contents.filter(item => !/PROPOSAL ONLY/i.test(item.text));
+    const tables = new Map();
+    for (const file of sql) {
+      const createPattern = /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)\s*\(/gi;
+      let match;
+      while ((match = createPattern.exec(file.text))) {
+        const name = match[1].toLowerCase();
+        if (!tables.has(name)) tables.set(name, { name, createdIn: file.path, rls: false, policies: [] });
+      }
+      for (const table of tables.values()) {
+        const escaped = table.name.replace(/[.*+?^${}()|[\]\\]/g, "\\export async function onRequestGet({ request, env }) {");
+        if (new RegExp(`alter\\s+table\\s+(?:if\\s+exists\\s+)?(?:public\\.)?${escaped}\\s+enable\\s+row\\s+level\\s+security`, "i").test(file.text)) table.rls = true;
+        const policyPattern = new RegExp(`create\\s+policy\\s+["']?[^"']*["']?\\s+on\\s+(?:public\\.)?${escaped}\\b`, "gi");
+        let policy;
+        while ((policy = policyPattern.exec(file.text))) table.policies.push(file.path);
+      }
+    }
+
+    const findings = [];
+    for (const table of tables.values()) {
+      if (!table.rls) findings.push({
+        id: "table-rls-not-enabled", severity: "high", title: "RLS not found in tracked SQL",
+        file: table.createdIn, line: 1,
+        detail: `Table public.${table.name} is created in the inspected SQL, but no ALTER TABLE ... ENABLE ROW LEVEL SECURITY statement was found in the scanned non-proposal SQL. Verify the live database before taking action.`
+      });
+      else if (!table.policies.length) findings.push({
+        id: "table-rls-no-policy-found", severity: "medium", title: "No table policy found in tracked SQL",
+        file: table.createdIn, line: 1,
+        detail: `RLS is enabled for public.${table.name}, but no CREATE POLICY statement was found in the inspected SQL files. Verify intended service-role access and live policies.`
+      });
+    }
+    const proposalFiles = contents.filter(item => /PROPOSAL ONLY/i.test(item.text)).map(item => item.path);
+    return {
+      mode: "read-only-database-schema",
+      generated_at: new Date().toISOString(),
+      repository: REPOSITORY,
+      branch: "main",
+      scanned_file_count: contents.length,
+      eligible_file_count: files.length,
+      scan_limit: 30,
+      truncated: files.length > selected.length || tree.truncated === true,
+      failed_files: failedFiles,
+      inspected_table_count: tables.size,
+      proposal_files_excluded: proposalFiles,
+      findings,
+      overall_status: failedFiles.length || files.length > selected.length ? "partial" : findings.some(item => item.severity === "high") ? "attention" : findings.length ? "review" : "healthy",
+      disclaimer: "Static SQL migration inspection only. It does not connect to Supabase, inspect deployed policies, prove effective grants, or verify production database state. Proposal-only migrations are excluded. Human review is required; no database records or policies were read or changed."
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function onRequestGet({ request, env }) {
   try {
     const verified = await verifyMember(request, env);
     if (verified.error) return verified.error;
 
     const scope = new URL(request.url).searchParams.get("scope") || "runtime";
+    if (scope === "database") {
+      try {
+        return json(await runDatabasePolicyAudit());
+      } catch (error) {
+        console.error("[GERSA DATABASE POLICY AUDIT ERROR]", { name: error?.name || "Error" });
+        return json({ error: "The read-only database policy scan could not complete. Please try again later." }, 503);
+      }
+    }
     if (scope === "ai-consistency") {
       try {
         return json(await runAIConsistencyAudit());
