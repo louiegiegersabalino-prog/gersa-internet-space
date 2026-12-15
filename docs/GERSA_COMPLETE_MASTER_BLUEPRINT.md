@@ -4743,16 +4743,17 @@ Objective: define a governed layer for approved sensors, devices, facilities, an
 **Status:** mandatory target governance; no regulated decision-support certification or legal compliance is claimed.
 
 ## 7.99 Proportionate Minor-Safety Protections for All GERSA Creative Tools
-**Objective:** Protect minors from exploitation and age-inappropriate harmful content without blocking ordinary, non-sexual creative, educational, family, or fictional content merely because a child or teenager appears.
+**Objective:** Maximize legitimate creative freedom and demonstrate the full versatility of GERSA's video and other creative generators while protecting minors from exploitation. Safety controls must be narrow, context-aware, and proportionate—not broad content filters that unnecessarily suppress lawful creative expression.
 
-1. Permit benign depictions of children and teenagers in ordinary contexts, including family life, school, friendship, sports, adventure, fantasy, cartoons, anime, educational material, storytelling, and age-appropriate video generation.
-2. Do not classify the mere presence, mention, depiction, or fictional role of a minor as inherently unsafe. Assess the requested context, framing, intent, and resulting content.
-3. Strictly block sexual exploitation or sexualization of minors, grooming, coercion, trafficking, abuse, and other content that facilitates harm to a child. Apply applicable law and platform safety requirements.
-4. Do not generate nude, sexually suggestive, fetishized, or otherwise exploitative depictions of minors. Do not permit age ambiguity to be used to disguise sexual content involving a minor.
-5. Allow non-graphic, educational, journalistic, prevention, and support-oriented discussion of child safety when it does not depict or facilitate abuse.
-6. Use proportionate safeguards and explain the specific unsafe element when refusing; offer a safe rewrite that preserves the user's benign creative goal wherever possible.
-7. Keep these protections consistent across Video Generator, image generation, Drama Studio, writing, audio, and other modalities; do not impose a blanket ban on fictional child/teen characters.
-8. Evaluate both false positives and false negatives with benign test prompts (family scenes, school stories, anime heroes, sports, fantasy adventures) and clearly prohibited test prompts. Tune policies to protect minors without unnecessarily blocking harmless work.
+1. Support a broad range of lawful creative genres and tones in video generation, including action, adventure, fantasy, science fiction, horror, thriller, mystery, crime fiction, war fiction, comedy, drama, animation, anime, documentary-style storytelling, educational content, and mature themes where legally and safely appropriate.
+2. Permit benign depictions of children and teenagers in ordinary contexts, including family life, school, friendship, sports, adventure, fantasy, cartoons, anime, educational material, storytelling, and age-appropriate video generation.
+3. Do not classify a topic, genre, fictional role, intense atmosphere, or the mere presence/mention/depiction of a minor as inherently unsafe. Assess context, framing, intent, detail, and the resulting content; distinguish fictional depiction from real-world facilitation.
+4. Strictly block sexual exploitation or sexualization of minors, grooming, coercion, trafficking, abuse, and content that facilitates harm to a child. Apply applicable law and platform safety requirements.
+5. Do not generate nude, sexually suggestive, fetishized, or otherwise exploitative depictions of minors. Do not permit age ambiguity to disguise sexual content involving a minor.
+6. Allow non-graphic, educational, journalistic, prevention, and support-oriented discussion of child safety when it does not depict or facilitate abuse.
+7. Use the least restrictive effective safeguard. When refusing, identify the specific unsafe element and offer a safe rewrite that preserves as much of the user's creative intent as possible.
+8. Keep protections consistent across Video Generator, image generation, Drama Studio, writing, audio, and other modalities; do not impose a blanket ban on fictional child/teen characters or lawful genres.
+9. Evaluate both false positives and false negatives using a diverse test suite: benign child/teen scenes, action and horror fiction, crime mysteries, fantasy battles, school/family stories, anime heroes, and clearly prohibited prompts. Measure unnecessary refusals as a product-quality defect as well as measuring missed harmful content.
 **Status:** target safety policy; this section does not implement or change any live moderation system by itself.
 
 ## 7.100 Emergency, Crisis, and Service-Continuity Operations
