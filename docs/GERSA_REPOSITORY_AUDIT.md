@@ -1191,15 +1191,16 @@ See Master Blueprint Part 7.36. This follow-up captures the desired experience: 
 - [ ] Log policy/evidence/reviewer outcomes with data minimization.
 - [ ] **Boundary:** no autonomous high-impact decision authority or compliance certification by default.
 
-### 7.99 Proportionate minor-safety protections for creative tools
-- [ ] Verify broad lawful genre coverage in video generation: action, adventure, fantasy, science fiction, horror, thriller, mystery, crime fiction, war fiction, comedy, drama, animation/anime, documentary-style, educational, and legally appropriate mature themes.
-- [ ] Confirm benign child/teen depictions remain allowed in family, school, sports, educational, fantasy, cartoon, anime, and ordinary fictional video/image/story contexts.
-- [ ] Block sexual exploitation or sexualization of minors, grooming, coercion, trafficking, abuse, and content facilitating harm; do not allow age ambiguity to bypass safeguards.
-- [ ] Permit non-graphic educational, journalistic, prevention, and support discussion where it does not depict or facilitate abuse.
-- [ ] Use the least restrictive effective safeguard; explain the specific unsafe element and preserve safe creative intent through alternatives.
-- [ ] Test false positives and false negatives across benign minor depictions, intense but lawful fictional genres, and prohibited prompts; track unnecessary refusals as a quality defect.
-- [ ] **Boundary:** no blanket ban based solely on a minor's presence or a lawful genre; no live moderation change or certification is claimed by this documentation update.
-
+### 7.99 Unified moral, ethical, truth, and safety intelligence
+- [ ] Verify one explainable moral/ethical/truth/safety reasoning contract is applied consistently across chat, video, image, audio, writing, code, research, and automation.
+- [ ] Check that decisions consider context, intent, framing, likely consequences, evidence, uncertainty, and applicable law—not keywords or a character's age alone.
+- [ ] Confirm broad lawful creative genre coverage and benign child/teen depictions are not blanket-blocked.
+- [ ] Verify firm safeguards against sexual exploitation/sexualization of minors, grooming, coercion, trafficking, abuse, and facilitation of harm; prevent age-ambiguity bypasses.
+- [ ] Distinguish safe educational, journalistic, prevention, and support discussion from content that depicts or facilitates abuse.
+- [ ] Require least-restrictive safe alternatives, explainable outcomes, false-positive appeal/correction, and privacy-minimized audit records.
+- [ ] Test false positives and false negatives across modalities; include harmless child/teen stories and intense lawful fiction as well as prohibited prompts.
+- [ ] Escalate uncertain high-impact decisions for qualified human review; do not claim autonomous moral authority.
+- [ ] **Boundary:** remove separate blanket Child & Teen filtering as an architecture concept; retain substantive anti-exploitation safeguards within the unified reasoning engine. No live moderation change or certification is claimed by this documentation update.
 ### 7.100 Emergency and service continuity
 - [ ] Define incident severity, incident command, escalation, user communications, and post-incident review.
 - [ ] Set and test recovery objectives for identity, files, projects, and billing ledger.
