@@ -367,6 +367,7 @@ export default function App() {
         },
         body: JSON.stringify({
           message,
+          conversationId,
           ...(selectedAiProvider !== "auto" ? { provider: selectedAiProvider } : {})
         })
       });
