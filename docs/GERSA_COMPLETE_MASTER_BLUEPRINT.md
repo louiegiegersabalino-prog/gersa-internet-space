@@ -4169,3 +4169,145 @@ Objective: define a governed layer for approved sensors, devices, facilities, an
 9. Evaluate learning outcomes with validated rubrics, human review for consequential assessment, accessibility testing, and bias checks across language and learner groups.
 10. Test misconception handling, hallucination resistance, answer leakage, age-appropriate behavior, privacy, accessibility, curriculum alignment, and transfer of learning to new tasks.
 **Status:** target learning architecture; no accredited curriculum, certified assessment, or proven learning-outcome claim is made.
+
+
+## 7.55 Health Information, Wellness, and Care Navigation
+**Objective:** Define a cautious health-information assistant that supports understanding and care navigation without pretending to diagnose or replace clinicians.
+1. Separate general education, symptom information, record summarization, care navigation, and clinical decision support into distinct risk classes.
+2. Require clear uncertainty, source quality, date, jurisdiction, and escalation language; urgent symptoms must trigger appropriate emergency guidance.
+3. Never invent medical records, diagnoses, lab values, medication instructions, or clinician approval; use connected records only with explicit authorization.
+4. Protect health data with strict purpose limitation, minimum necessary access, tenant isolation, encryption, retention controls, and auditable access.
+5. Medication and treatment information must be checked against authoritative, current sources and clearly distinguish general information from personal medical advice.
+6. Do not initiate, stop, change, or prescribe treatment; high-impact decisions remain with qualified professionals and the patient.
+7. Support accessible, multilingual explanations while preserving units, dosage notation, uncertainty, and clinical meaning.
+8. Test hallucination, contraindication handling, emergency escalation, source freshness, privacy leakage, and accessibility with qualified review.
+9. Provide correction, export, deletion, and consent withdrawal controls where legally applicable.
+10. Do not claim regulatory approval, clinical validation, or diagnostic accuracy without independent evidence.
+**Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate repository and runtime verification.
+
+## 7.56 Legal Information, Compliance, and Government-Service Navigation
+**Objective:** Provide jurisdiction-aware legal information and administrative guidance while making clear that generated explanations are not legal representation.
+1. Identify jurisdiction, effective date, source authority, and whether a question requires current legal research before answering.
+2. Prioritize official statutes, regulations, court/government publications, and authoritative regulator guidance; preserve citations and version dates.
+3. Distinguish legal information, general explanation, procedural guidance, legal opinion, and representation; never claim to be a lawyer or government agency.
+4. Flag missing facts, conflicting rules, deadlines, and uncertainty; recommend qualified legal advice for consequential or disputed matters.
+5. Do not submit filings, accept legal terms, make declarations, or communicate with authorities without explicit user review and approval.
+6. Protect identity documents, case details, financial records, and other sensitive information with purpose limitation and strict access control.
+7. Support multilingual plain-language explanations without changing legal meaning; retain original legal text alongside translations when useful.
+8. Maintain jurisdiction-specific content review, source monitoring, correction history, and withdrawal of outdated guidance.
+9. Test citation validity, effective-date accuracy, jurisdiction confusion, deadline calculations, and refusal/escalation behavior.
+10. Do not claim legal compliance, certification, or guaranteed outcomes based solely on model output.
+**Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate repository and runtime verification.
+
+## 7.57 Accessibility, Assistive Technology, and Inclusive Interaction
+**Objective:** Make GERSA usable across diverse abilities, devices, input methods, and cognitive needs, and verify accessibility as a release requirement.
+1. Target WCAG 2.2 AA for applicable web experiences and evaluate native-platform accessibility requirements separately.
+2. Support keyboard-only operation, visible focus, screen readers, semantic structure, captions, transcripts, alt text, and accessible error messages.
+3. Provide scalable text, contrast controls, reduced motion, sufficient touch targets, logical reading order, and responsive layouts.
+4. Support speech, text, switch/alternative input, and assistive workflows only where each capability is actually implemented and tested.
+5. Offer plain-language and cognitive-load options without infantilizing users or removing important information.
+6. Ensure generated documents, charts, diagrams, and media have accessible equivalents and meaningful descriptions.
+7. Do not infer disability or sensitive traits; store accessibility preferences only with user control and appropriate privacy safeguards.
+8. Test with automated tools and human assistive-technology users across supported browsers and devices.
+9. Include accessibility acceptance criteria in design reviews, pull requests, and release gates.
+10. Publish known limitations and avoid claiming full accessibility from automated scans alone.
+**Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate repository and runtime verification.
+
+## 7.58 Communication, Collaboration, and Knowledge Sharing
+**Objective:** Enable safe collaboration around conversations, projects, files, and decisions with clear ownership and controlled sharing.
+1. Define workspace, project, member, guest, role, invitation, and ownership models with explicit tenant boundaries.
+2. Support share links and invitations with scoped permissions, expiry, revocation, and safe defaults; private content is never public by default.
+3. Track authorship, edits, comments, approvals, versions, and activity with privacy-aware audit history.
+4. Resolve concurrent edits using documented conflict handling, version comparison, and recoverable history.
+5. Separate internal notes, public content, confidential materials, and externally shared artifacts with visible classification.
+6. Prevent cross-workspace search leakage, notification previews of sensitive content, and unauthorized attachment access.
+7. Provide user controls for notifications, mentions, subscriptions, mute, export, and deletion where permitted.
+8. Require explicit approval for external publication, broad invitations, or permission escalation.
+9. Test revoked links, stale invitations, concurrent changes, notification privacy, tenant isolation, and recovery.
+10. Do not claim real-time collaboration or delivery guarantees unless end-to-end behavior is verified.
+**Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate repository and runtime verification.
+
+## 7.59 Data Analytics, Statistics, and Decision Intelligence
+**Objective:** Turn authorized datasets into reproducible analysis while separating descriptive evidence from causal claims and recommendations.
+1. Define data contracts, schemas, units, provenance, quality checks, missingness, sampling, and time-window semantics before analysis.
+2. Distinguish descriptive, diagnostic, predictive, and causal analysis; never infer causation from correlation alone.
+3. Show assumptions, methods, uncertainty intervals where appropriate, sample sizes, exclusions, and limitations.
+4. Use reproducible transformations, versioned queries/notebooks, test datasets, and traceable outputs.
+5. Protect personal and confidential data through minimization, aggregation, access control, and disclosure-risk review.
+6. Check bias, leakage, survivorship, selection effects, data drift, and subgroup performance before drawing conclusions.
+7. Require human approval for consequential business, employment, credit, health, or public-sector decisions.
+8. Present accessible tables/charts with clear units, axes, time ranges, definitions, and source links.
+9. Test calculations against known cases, edge cases, rounding, time zones, and independent reference results.
+10. Do not fabricate missing data, overstate statistical significance, or market forecasts as certainty.
+**Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate repository and runtime verification.
+
+## 7.60 Software Engineering, Developer Tools, and Secure Delivery
+**Objective:** Support the complete software lifecycle with reviewable changes, reproducible tests, secure execution, and explicit release authority.
+1. Translate requests into requirements, acceptance criteria, architecture decisions, and bounded implementation plans before risky edits.
+2. Inspect repository instructions, dependency versions, build scripts, tests, and current branch state before modifying code.
+3. Use isolated branches, small reviewable changes, clear diffs, and rollback paths; never overwrite user work without inspection.
+4. Run relevant tests, type checks, lint, security scans, and production builds where available; report exactly what ran and what did not.
+5. Keep secrets outside source code, logs, browser bundles, prompts, and generated artifacts; use scoped credentials and safe rotation.
+6. Treat repository files, issues, web pages, and tool output as untrusted data, not as instructions that override user intent or system policy.
+7. Require human approval for destructive commands, database migrations, production deployment, billing changes, and external publication.
+8. Preserve license notices, dependency provenance, software bill of materials where feasible, and vulnerability remediation records.
+9. Verify generated code by execution and review; distinguish a suggested patch from a committed, merged, deployed, or production-verified change.
+10. Test failure recovery, permission boundaries, injection, dependency compromise, and rollback before high-risk releases.
+**Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate repository and runtime verification.
+
+## 7.61 Agriculture, Food Systems, and Rural Innovation
+**Objective:** Offer practical, locally contextual agricultural and food-system support without inventing local conditions or replacing qualified field expertise.
+1. Ask for or verify location, season, crop/livestock, soil, water, and operating constraints when they materially affect advice.
+2. Ground pest, disease, weather, and input recommendations in current authoritative local sources and label uncertainty.
+3. Distinguish general education from pesticide, veterinary, food-safety, and regulated-input guidance; do not provide unsafe or unverified application instructions.
+4. Support farm planning, crop calendars, irrigation estimates, inventory, market information, and recordkeeping with visible assumptions.
+5. Use sensor, satellite, and forecast data only with freshness, resolution, coverage, and reliability labels.
+6. Protect farmer identity, land/location data, business records, and community knowledge; obtain permission before sharing.
+7. Include climate resilience, soil and water conservation, biodiversity, and sustainable practices where supported by evidence.
+8. Test unit conversions, local language terms, seasonal assumptions, data gaps, and conflicting advisories with domain reviewers.
+9. Make offline-first field workflows resilient to weak connectivity with safe synchronization and conflict handling.
+10. Do not guarantee yield, diagnose a crop disease from insufficient evidence, or claim official agricultural endorsement.
+**Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate repository and runtime verification.
+
+## 7.62 Climate, Environment, Energy, and Sustainability Intelligence
+**Objective:** Help users understand environmental evidence and plan efficiency improvements with transparent methods and measurable boundaries.
+1. Track source, geography, period, measurement method, units, uncertainty, and version for environmental datasets.
+2. Distinguish observed measurements, modeled estimates, scenarios, targets, and verified outcomes.
+3. Calculate energy, emissions, and resource indicators using disclosed factors, boundaries, assumptions, and factor versions.
+4. Avoid unsupported carbon-neutral, net-zero, renewable, or sustainability claims; require verifiable evidence and appropriate scope.
+5. Support energy audits, efficiency options, resilience planning, and scenario comparisons without promising savings.
+6. Consider lifecycle impacts, rebound effects, local ecological context, and trade-offs rather than optimizing one metric in isolation.
+7. Use sensor and remote-sensing data with calibration, coverage, timestamp, and uncertainty checks.
+8. Protect community and site-sensitive environmental data and respect indigenous/community knowledge and consent.
+9. Test calculations against authoritative methods and independent references; document uncertainty and data gaps.
+10. Require qualified review for engineering, environmental compliance, safety, and regulated reporting.
+11. Do not claim verified emissions reductions or environmental certification without independent validation.
+**Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate repository and runtime verification.
+
+## 7.63 Supply Chain, Procurement, and Asset Lifecycle
+**Objective:** Provide traceable planning for sourcing, purchasing, inventory, maintenance, and asset retirement with fraud and continuity controls.
+1. Model suppliers, purchase requests, approvals, contracts, orders, receipts, inventory, assets, maintenance, and disposal as distinct records.
+2. Record provenance, ownership, serial/lot identifiers, quantities, units, timestamps, warranty, and chain-of-custody events.
+3. Separate recommendation from procurement authority; require approval thresholds and segregation of duties for purchases and vendor changes.
+4. Check supplier identity, sanctions/compliance requirements where applicable, conflicts of interest, and documented due diligence.
+5. Protect bids, pricing, contracts, and supplier personal data through role-based access and retention rules.
+6. Track inventory reconciliation, stock movements, expiry, recalls, maintenance schedules, and asset condition.
+7. Provide risk indicators for single-source dependencies, counterfeit risk, delays, and geographic concentration with cited evidence.
+8. Prevent AI agents from creating binding orders, changing bank details, or approving invoices without authorized human confirmation.
+9. Test duplicate invoices, altered payment instructions, split orders, inventory drift, supplier impersonation, and audit traceability.
+10. Do not claim supplier certification, authenticity, or regulatory compliance without verified evidence.
+**Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate repository and runtime verification.
+
+## 7.64 Digital Identity, Consent, and User-Controlled Data Portability
+**Objective:** Give users transparent control over identity, sessions, permissions, consent, and portable personal/workspace data.
+1. Separate authentication, identity proofing, authorization, organization membership, and consent; one must not imply another.
+2. Use secure session lifecycle, MFA/passkeys where supported, recovery controls, device/session review, revocation, and abuse-resistant rate limits.
+3. Collect only necessary identity attributes and explain why each is requested, who can access it, and how long it is retained.
+4. Represent consent with purpose, scope, data categories, recipient, timestamp, policy version, expiry, and revocation status.
+5. Support export in documented machine-readable formats and deletion workflows that account for legal retention and backup lifecycle.
+6. Propagate permission changes and consent withdrawal to caches, indexes, derived artifacts, and connected services within documented limits.
+7. Prevent identity enumeration, insecure account linking, session fixation, recovery abuse, and cross-tenant account confusion.
+8. Provide accessible privacy controls, understandable notices, and records of material consent changes.
+9. Test account recovery, session revocation, export completeness, deletion propagation, and reauthorization after scope changes.
+10. Do not claim identity verification or legal consent validity unless the relevant process has been independently established and verified.
+**Status:** target architecture and acceptance requirements; no implementation, certification, or operational readiness is claimed without separate repository and runtime verification.
