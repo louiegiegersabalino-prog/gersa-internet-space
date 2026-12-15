@@ -1077,3 +1077,70 @@ The original Part 1 inventory remains useful as a record of what Gemini inspecte
 7. Do not copy the uploaded Gemini starter `package.json`, `App.tsx`, `main.tsx`, `index.css`, or its environment examples over upstream files. They belong to a different workspace and would discard working GERSA code/configuration.
 8. Any production runtime, Supabase migration application, Cloudflare secret, deployment-gate, or billing change requires its own verification and owner approval.
 
+
+## 7.6 Wallet, Credits, Billing, and AI Marketplace audit (2026-12-16)
+
+**Inspection scope:** repository source search plus direct inspection of the current main implementations of the chat, image, and drama APIs; the shared usage-limit helper; the AI usage-limit migration; the starter profile schema; and the existing blueprint. This is source-level evidence only. No live Supabase database, Cloudflare dashboard, payment-provider account, or production transaction was inspected.
+
+### Verified current state
+
+| Capability | Current upstream finding |
+|---|---|
+| AI request quotas | **Implemented in code.** ai_usage_windows and consume_ai_usage_limit(text) enforce fixed hourly caps: chat 30, image 5, drama 3 per authenticated account. |
+| Wallet cash balance | **Not found in inspected tree.** |
+| AI credits / credit packages | **Not found in inspected tree.** |
+| Payment orders / GCash / Maya / gateway integration | **Not found in inspected tree.** |
+| Signed payment webhooks / duplicate-event protection | **Not found in inspected tree.** |
+| Provider cost ledger / per-model price history | **Not found in inspected tree.** |
+| AI usage settlement / refunds / reversals | **Not found in inspected tree.** |
+| Member financial dashboard | **Not found in inspected tree.** |
+| Admin financial dashboard / finance RBAC | **Not found in inspected tree.** |
+| AI marketplace catalog with verified availability and price | **Not verified as an implemented feature in this inspection.** Do not represent a provider/model catalog as fully integrated merely because a vendor lists those models. |
+
+### Important quota-versus-billing distinction
+
+The current shared enforceUsageLimit() calls the database quota RPC before provider execution. The counter therefore represents admitted request attempts, not confirmed successful generations, monetary cost, or a financial ledger. A provider failure after quota consumption can still use a request allowance. This must not be displayed as a peso deduction or successful billable usage.
+
+The chat API returns the reply and selected provider, but the inspected response does not return normalized billable units, provider cost, platform fee, credit debit, settlement ID, or an idempotency key. Image and drama routes likewise do not establish a wallet settlement contract in the inspected code. Provider fallback may involve more than one provider attempt; future accounting must capture actual attempts and costs without charging twice.
+
+### Required future architecture (design target, not implemented)
+
+1. Keep **cash balance** and **AI credits** as separate ledgers and concepts. Do not assume one credit equals one Philippine peso.
+2. Integrate only a supported, appropriately licensed payment gateway. Accept top-ups only after server-side verification of signed webhook events; never trust a browser success redirect or client-supplied payment status.
+3. Use immutable transaction records, unique payment/event identifiers, idempotency keys, reconciliation, receipts, refunds, chargeback/reversal handling, and auditable corrections.
+4. Before starting paid provider work, reserve sufficient credits or funds server-side. Settle only against verified successful billable output and recorded provider usage; release reservations or reverse charges on eligible failures. Prevent concurrent double-spend and negative balances.
+5. Record provider, model, model/version, usage units, provider attempt/fallback chain, price effective date, provider cost, payment fees, taxes where applicable, GERSA fee/markup, credits reserved/debited/released, status, timestamps, and request/settlement IDs.
+6. Build separate member and administrator views. Members see only their own balance, credits, usage, limits, deductions, receipts, refunds, and transaction history. Finance/admin views require server-verified owner/admin roles, least privilege, RLS, and immutable audit logs.
+7. Treat top-up funds and unused customer balances as potential customer liabilities; obtain Philippine legal, tax, consumer-protection, and BSP/payment-regulatory review before holding or issuing stored value. Prefer a properly licensed payment partner and do not assume GERSA itself is authorized to operate a stored-value facility.
+8. Fund infrastructure growth only from reconciled net operating profit after provider costs, payment fees, taxes, refunds, chargebacks, and liabilities—not from gross top-up deposits.
+9. Maintain a verified model registry with distinct states: **Integrated and tested**, **Configured but not yet verified**, and **Catalog/reference only**. Each entry needs provider, model ID/version, supported modality, availability, price/unit and effective date, limits, licensing/usage constraints, region/access requirements, fallback behavior, and last verification timestamp.
+10. Keep the existing request quotas as abuse protection, separate from wallet accounting. Define policy for whether failed attempts, retries, image generation, and multi-provider fallback consume quota; communicate it transparently.
+
+### Required financial and marketplace components (future design inventory)
+
+- wallet_accounts, wallet_transactions
+- payment_orders, payment_webhook_events
+- ai_credit_accounts, ai_credit_transactions
+- ai_usage_records, ai_usage_reservations, ai_settlements
+- ai_model_catalog, ai_model_price_versions
+- refunds_reversals, financial_reconciliation_runs
+- admin_financial_audit_logs
+
+These are proposed logical components, not existing migrations or tables. Design them around atomic database transactions, server-only privileged operations, RLS, signed webhooks, idempotency, concurrency safety, reconciliation, and retention policies. Do not create or apply migrations until the data model, payment partner, regulatory review, test strategy, and owner approval are complete.
+
+## 7.7 Security, Admin, and Enterprise Readiness — next audit checklist
+
+The next source-review stage must inspect and record evidence for:
+
+- [ ] Admin/owner role source, provisioning, revocation, and server-side authorization.
+- [ ] RLS policies for every sensitive table; verify no client-controlled role escalation.
+- [ ] Service-role and provider-secret usage; confirm no secret enters browser bundles, logs, or error responses.
+- [ ] JWT/session validation, token refresh, logout, account switching, and cross-account cache isolation.
+- [ ] API input validation, request size/rate limits, timeout/cancellation, replay protection, and error redaction.
+- [ ] Storage ownership, signed URL expiry, MIME/size enforcement, and cross-user access tests.
+- [ ] Audit logging for privileged actions, data export/deletion, and future financial operations.
+- [ ] Backup/restore, migration rollback, incident response, and production recovery procedures.
+- [ ] CI checks for tests, type-checking, dependency/security audit, Pages/Workers compatibility, and migration validation.
+- [ ] Clear separation between repository evidence, live-service verification, and production acceptance testing.
+
+**Governance:** This audit adds documentation only. It does not create wallet tables, connect payment services, change secrets, alter live Supabase, enable deployment workflows, or deploy the application.
