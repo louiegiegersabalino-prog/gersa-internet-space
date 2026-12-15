@@ -68,3 +68,18 @@ The master blueprint Part 7.6 records the source-grounded findings and future de
 **Next stage:** Security, Admin, and Enterprise Readiness source audit, using the checklist in master blueprint Part 7.7.
 
 This is repository documentation only; no application code, database migration, payment connection, secret, or deployment was changed.
+
+## 2026-12-16 follow-up: Security, Admin, and Enterprise Readiness
+
+See master blueprint Part 7.8 for detailed evidence, risk classification, and remediation order.
+
+Key source findings:
+- No executable owner/admin RBAC path was found in the inspected source; the blueprint's role model remains a target design.
+- Conversation RLS correctly scopes reads to the owner and parent conversation, but the insert policy permits members to create assistant-role rows. Treat this as a history-integrity issue; move assistant persistence to a trusted server path.
+- Drama ownership policies include parent checks and composite owner foreign keys. Storage object policies scope access to the member's own folder.
+- Browser Supabase configuration uses the public anon/publishable key; repository examples and README warn against exposing service-role/provider secrets. Actual Cloudflare/GitHub secret values and Git history were not inspected.
+- No repository _headers file was found in root/public listings; live Cloudflare header configuration remains unverified.
+- CI workflow includes dependency audit, tests, and Vite build, but no explicit type-check, lint, Worker compatibility, or RLS integration step was found in that workflow.
+- The knowledge-record migration is marked “PROPOSAL ONLY” while a runtime adapter references its table; migration execution state is not established.
+
+**Next stage:** complete remaining production-readiness checks and distinguish source evidence from live Supabase/Cloudflare verification. No code, SQL, secrets, or production settings were changed.
