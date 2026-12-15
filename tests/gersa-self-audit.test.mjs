@@ -134,9 +134,9 @@ describe("GERSA Self-Audit database policy scope", () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(Response.json({ id: "member-1" }))
       .mockResolvedValueOnce(Response.json(tree))
-      .mockResolvedValueOnce(new Response(schema, { status: 200 }))
       .mockResolvedValueOnce(new Response(unprotected, { status: 200 }))
-      .mockResolvedValueOnce(new Response(proposal, { status: 200 }));
+      .mockResolvedValueOnce(new Response(proposal, { status: 200 }))
+      .mockResolvedValueOnce(new Response(schema, { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
     const response = await onRequestGet({ request: authRequest("database"), env });
