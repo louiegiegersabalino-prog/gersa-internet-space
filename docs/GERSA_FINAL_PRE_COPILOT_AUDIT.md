@@ -69,3 +69,18 @@ This is not a reason to claim the current workflows are broken. It is a material
 ## Suggested independent Copilot review prompt
 
 Review the complete diff of PR #87 against `main` at the latest head. Do not modify files, push commits, merge, deploy, apply migrations, or change secrets. Inspect security, authorization/RLS assumptions, quota accounting, concurrency/race conditions, provider fallback behavior, API error handling, Supabase schema compatibility, storage path ownership, data persistence/rollback, React state lifecycle, accessibility, and test gaps. Run the full test suite and production build if available. Return findings ordered by severity with exact file/line references, reproduction conditions, and proposed minimal fixes. Explicitly separate confirmed defects from speculative risks and from manual Preview acceptance items. Verify that the stated capability boundaries are accurate and that no unavailable media capability is presented as completed.
+
+### Confirmed functional gap — persistent history is not sent as model context
+
+A follow-up inspection of the current PR head `ade07ae6714e2f3d5544653a6ca4b7192d816ae7` confirmed that saved chat history is restored in the React UI, but previous turns are not supplied to the response engine:
+
+- `src/App.jsx` inserts the current user message into `ai_messages`, but the `/api/chat` request body sends only `message` and the optional provider. It does not send the active conversation ID.
+- `functions/api/chat.js` accepts optional `sessionId` and `projectId` only for Input Understanding. It does not load prior conversation messages.
+- `functions/_lib/one-brain/production.js` defines `textHandler({ message })` and calls `runEngineFn({ provider, message, env })`; no prior-turn transcript reaches Gemini/Groq.
+- `functions/_lib/one-brain/core.js` forwards a generic context to the capability handler, but that context currently contains no conversation transcript.
+
+Therefore persistent storage/history works as a UI feature, but conversational continuity across turns is not implemented. This is a confirmed functional gap, not a data-isolation defect. Do not describe the current feature as conversational memory.
+
+**Safe implementation plan for a separate tested change:** pass the active conversation UUID from the UI; validate its format; after authenticating the bearer token, load a bounded number of prior `role/content/created_at` rows from `ai_messages` using the member's bearer token and anon key (never a service-role key); constrain by both conversation ID and authenticated user ID and rely on RLS; exclude the current turn or deduplicate it; cap message count and total characters; pass the normalized transcript through One Brain context to every supported text provider; preserve provider-specific system instructions; and add tests for ownership isolation, missing/deleted conversations, chronological ordering, truncation, current-turn duplication, and provider serialization. If history retrieval fails, fail safely or explicitly fall back to single-turn behavior without leaking data. Do not trust arbitrary client-supplied transcript content.
+
+This follow-up is an audit finding only. No runtime code, database migration, secrets, or Production environment was changed in this audit pass.
