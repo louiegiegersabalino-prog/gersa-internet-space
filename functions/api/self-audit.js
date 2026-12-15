@@ -371,6 +371,85 @@ async function runDatabasePolicyAudit() {
   }
 }
 
+
+const WORKSPACE_AUDIT_FILES = [
+  "src/App.jsx",
+  "src/components/MyFiles.jsx",
+  "src/components/DramaCreator.jsx",
+  "src/components/MetaVideoGenerator.jsx"
+];
+
+async function runWorkspaceIntegrationAudit() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SOURCE_SCAN_TIMEOUT_MS);
+  try {
+    const entries = await Promise.all(WORKSPACE_AUDIT_FILES.map(async path => {
+      const response = await fetch(`https://raw.githubusercontent.com/${REPOSITORY}/main/${path}`, { signal: controller.signal });
+      if (!response.ok) return { path, source: null };
+      const source = await response.text();
+      return { path, source: source.length <= SOURCE_FILE_BYTES_LIMIT ? source : null };
+    }));
+    const byPath = Object.fromEntries(entries.map(entry => [entry.path, entry.source]));
+    const app = byPath["src/App.jsx"] || "";
+    const checks = [];
+    const add = (id, title, status, detail, files = []) => checks.push({ id, title, status, detail, files });
+    const missing = entries.filter(entry => !entry.source).map(entry => entry.path);
+
+    const navIds = ["overview", "ai", "files", "projects", "meta-video", "security", "settings"];
+    const missingNav = navIds.filter(id => !new RegExp(`id: ["']${id}["']`).test(app));
+    add("workspace-navigation", "Main workspace navigation",
+      !missing.length && !missingNav.length ? "pass" : "warning",
+      missingNav.length ? `Expected workspace navigation entries not detected: ${missingNav.join(", ")}.` : "Overview, AI Studio, My Files, Story & Scene Creator, Meta Video Generator, Security Center, and Settings navigation entries were detected.",
+      ["src/App.jsx"]);
+
+    const sharedChat = /activeSection === ["']overview["'][\\s\\S]{0,5000}onSubmit={sendChat}/.test(app) &&
+      /activeSection === ["']ai["'][\\s\\S]{0,9000}onSubmit={sendChat}/.test(app);
+    const sharedDock = /activeSection !== ["']ai["'][\\s\\S]{0,3000}ai-chat-dock/.test(app);
+    add("shared-one-brain-entry", "Shared chat entry across Overview and AI Studio",
+      sharedChat && sharedDock ? "pass" : "warning",
+      sharedChat && sharedDock
+        ? "Overview and AI Studio appear to submit through the same sendChat handler, and the shared assistant dock is present outside AI Studio. This checks wiring, not identical response quality."
+        : "The expected shared chat handler or assistant dock could not be confirmed in both primary AI surfaces.",
+      ["src/App.jsx"]);
+
+    const componentChecks = [
+      ["personal-files", "My Files workspace", "files", "src/components/MyFiles.jsx"],
+      ["story-scene", "Story & Scene Creator workspace", "projects", "src/components/DramaCreator.jsx"],
+      ["meta-video", "Meta Video Generator workspace", "meta-video", "src/components/MetaVideoGenerator.jsx"]
+    ];
+    for (const [id, title, section, path] of componentChecks) {
+      const source = byPath[path] || "";
+      const mounted = new RegExp(`activeSection === ["']${section}["']\\s*&&\\s*<`).test(app);
+      add(id, title, source && mounted ? "pass" : "warning",
+        source && mounted
+          ? "The workspace component exists and is mounted from the main application. This does not verify every interaction or backend operation."
+          : "The workspace component or its application mount could not be confirmed.",
+        ["src/App.jsx", path]);
+    }
+
+    const securitySettings = /activeSection === ["']security["']/.test(app) && /activeSection === ["']settings["']/.test(app);
+    add("account-workspaces", "Security Center and Settings surfaces",
+      securitySettings ? "pass" : "warning",
+      securitySettings ? "Security Center and Settings sections are both present in the main member application." : "One or both account workspace sections were not detected.",
+      ["src/App.jsx"]);
+
+    return {
+      mode: "read-only-workspace-integration",
+      generated_at: new Date().toISOString(),
+      repository: REPOSITORY,
+      branch: "main",
+      inspected_file_count: entries.length - missing.length,
+      expected_file_count: WORKSPACE_AUDIT_FILES.length,
+      failed_files: missing,
+      checks,
+      overall_status: missing.length ? "partial" : checks.some(item => item.status === "warning") ? "attention" : "healthy",
+      disclaimer: "Static workspace wiring inspection only. It does not run browser interactions, verify live API behavior, prove accessibility, or measure visual consistency. Human review and browser testing are still required. No user data or AI generation services were accessed."
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function onRequestGet({ request, env }) {
   try {
     const verified = await verifyMember(request, env);
@@ -383,6 +462,14 @@ export async function onRequestGet({ request, env }) {
       } catch (error) {
         console.error("[GERSA DATABASE POLICY AUDIT ERROR]", { name: error?.name || "Error" });
         return json({ error: "The read-only database policy scan could not complete. Please try again later." }, 503);
+      }
+    }
+    if (scope === "workspace") {
+      try {
+        return json(await runWorkspaceIntegrationAudit());
+      } catch (error) {
+        console.error("[GERSA WORKSPACE AUDIT ERROR]", { name: error?.name || "Error" });
+        return json({ error: "The workspace integration audit could not complete. Please try again later." }, 503);
       }
     }
     if (scope === "ai-consistency") {
