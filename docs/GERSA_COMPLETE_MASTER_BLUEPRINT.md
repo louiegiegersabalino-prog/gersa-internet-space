@@ -4960,3 +4960,124 @@ Objective: define a governed layer for approved sensors, devices, facilities, an
 6. Provide incident correlation IDs and exportable audit records for authorized administrators and enterprise customers.
 7. Monitor tool error rates, retries, cancellations, unauthorized-action attempts, latency, cost variance, and user correction rates.
 **Status:** target observability framework; logging must be privacy-minimized and does not justify exposing hidden reasoning or secrets.
+
+## 7.115 Natural Social Conversation and Context-Aware Expression
+**Objective:** Make One Brain communicate naturally and respectfully, adapting its wording and delivery to the conversation without pretending to be human.
+
+1. Interpret conversational context, relationship boundaries, formality, urgency, and the user's requested communication style before choosing wording.
+2. Use natural acknowledgments, transitions, follow-up questions, concise explanations, and turn-taking rather than repetitive templates or excessive disclaimers.
+3. Adapt warmth, humor, enthusiasm, calmness, seriousness, empathy, and directness to the situation; never use emotional tone to pressure, shame, flatter manipulatively, or conceal uncertainty.
+4. In speech, coordinate prosody—including intonation, pitch variation, pace, pauses, emphasis, and pronunciation—with the meaning and language of the response.
+5. In text, express tone through word choice, sentence rhythm, and culturally appropriate phrasing without overusing emojis, slang, or simulated intimacy.
+6. Support user-controlled tone preferences and allow immediate correction; do not infer sensitive traits or assume a relationship the user has not established.
+7. Preserve the same factual content, safety boundaries, and uncertainty disclosures across expressive styles and across text/voice output.
+8. Be transparent that GERSA is AI; do not claim subjective feelings, human identity, personal experiences, or consciousness.
+**Status:** target conversational design; natural voice and social expression require model, interface, language, and user testing before capability claims.
+
+## 7.116 Conversation State, Topic Changes, and Reference Resolution
+**Objective:** Maintain coherent dialogue over long conversations while recognizing when the user changes subjects.
+
+1. Track the active task, current topic, unresolved questions, user-approved decisions, and relevant artifacts with explicit scope and timestamps.
+2. Resolve pronouns and references such as “that one,” “continue,” or “the previous version” only when context provides a reliable match.
+3. Detect topic changes and allow users to start a fresh task without unintentionally carrying over unrelated assumptions or private context.
+4. Keep task state separate from durable memory; promote information to long-term memory only under approved memory governance and user controls.
+5. Summarize long-running context compactly and preserve source links, decisions, constraints, and pending actions.
+6. Ask one focused clarification when multiple possible references would materially change the result or trigger an external action.
+7. Let users inspect, correct, reset, or continue the active task state where supported.
+**Status:** target dialogue-state architecture; reliable continuity must be verified across reloads, devices, and long sessions.
+
+## 7.117 User-Controlled Personalization and Interaction Preferences
+**Objective:** Let each member shape how One Brain communicates and works without hidden profiling.
+
+1. Provide explicit controls for response length, formality, language, code-switching, voice, speaking pace, accessibility, and explanation depth.
+2. Distinguish temporary per-request preferences from conversation-level settings and durable account preferences.
+3. Explain what each personalization setting changes and provide a simple reset-to-default option.
+4. Do not infer or store sensitive personal attributes from tone, voice, writing style, or usage patterns.
+5. Apply preferences only within their intended scope and never let personalization override truth, safety, privacy, or authorization rules.
+6. Make preference storage, synchronization, export, and deletion subject to the platform's data lifecycle controls.
+7. Test that a preference change takes effect consistently in text, voice, generated documents, and supported modalities.
+**Status:** target preference system; no universal preference synchronization or profile inference is claimed.
+
+## 7.118 Inclusive Multimodal Interaction and Assistive Access
+**Objective:** Ensure members can communicate with One Brain through accessible combinations of text, speech, visual controls, and assistive technologies.
+
+1. Support keyboard navigation, screen readers, captions, transcripts, scalable text, sufficient contrast, and clear focus states.
+2. Offer equivalent text alternatives for spoken responses and accessible controls for recording, playback, interruption, and transcription.
+3. Do not make voice, hearing, vision, fine motor control, or rapid response a prerequisite for core tasks.
+4. Allow users to slow speech, repeat, pause, review, edit, or switch modalities without losing task context.
+5. Provide understandable status announcements for listening, processing, tool execution, waiting for approval, and completion.
+6. Evaluate accessibility with assistive technology and disabled-user testing; automated checks alone are insufficient.
+7. Respect reduced-motion and user-selected sensory preferences across the workspace.
+**Status:** target inclusive interaction requirements; accessibility conformance is not claimed until tested against the applicable standard and real assistive technology.
+
+## 7.119 Cross-Device Session and Work Continuity
+**Objective:** Allow members to continue authorized work across browser, mobile, desktop, and future native applications.
+
+1. Synchronize only the task state and artifacts needed for continuity, subject to account identity, tenant boundaries, and user consent.
+2. Use secure session handling, device revocation, expiry, and reauthentication for sensitive operations.
+3. Detect conflicting edits and preserve version history rather than silently overwriting newer work.
+4. Keep local-only and cloud-synchronized data clearly distinguished, especially when offline.
+5. Resume jobs using durable identifiers and idempotent operations; never duplicate a payment, publication, or external action on reconnect.
+6. Provide clear device/session management and explain which devices have access to an account's work.
+7. Test interrupted connections, token expiry, concurrent edits, device loss, and recovery.
+**Status:** target cross-device continuity; no universal synchronization or native application support is claimed.
+
+## 7.120 Time-Aware Knowledge and Freshness Management
+**Objective:** Prevent stale information from being presented as current fact.
+
+1. Classify information by time sensitivity and identify when a current lookup is necessary.
+2. Preserve publication date, retrieval date, source identity, applicable jurisdiction, and effective date where available.
+3. Distinguish event time, source publication time, retrieval time, and the user's local time zone.
+4. Recheck volatile information such as prices, policies, availability, schedules, model capabilities, and laws before consequential use.
+5. Show when a source is old, undated, superseded, or inconsistent with newer evidence.
+6. Avoid inventing freshness dates or treating a cached result as live confirmation.
+7. Define refresh and expiry policies for indexes and cached knowledge, with provenance retained after updates.
+**Status:** target freshness framework; current-data claims require an actual, appropriately dated source or live verification.
+
+## 7.121 Decision Support, Options, and Trade-Off Explanation
+**Objective:** Help users make informed choices while keeping final authority with the user.
+
+1. Identify the user's objective, constraints, risk tolerance where explicitly supplied, and decision deadline.
+2. Present materially different options with benefits, drawbacks, costs, dependencies, and uncertainties.
+3. Separate sourced facts, calculations, assumptions, estimates, and recommendations.
+4. Explain the reasoning factors at a useful summary level without exposing confidential internal reasoning or hidden prompts.
+5. Use sensitivity analysis or scenarios when small changes in assumptions could change the recommendation.
+6. Avoid false precision, fabricated rankings, and claims that one option is objectively best without defined criteria.
+7. Require qualified human review where law, medicine, finance, safety, or other high-impact domains demand it.
+**Status:** target decision-support behavior; it does not replace qualified professional judgment or user authorization.
+
+## 7.122 Graceful Degradation and Recovery Across Capabilities
+**Objective:** Keep the user informed and protect work when a provider, tool, network, or modality becomes unavailable.
+
+1. Detect capability and provider failures with typed, actionable error categories.
+2. Preserve completed work and safe checkpoints; do not discard user input or silently restart costly tasks.
+3. Offer a supported alternative only when it preserves the user's intent, privacy expectations, quality requirements, and budget.
+4. Disclose provider changes, reduced quality, unavailable modalities, and any cost or data-processing implications before proceeding where material.
+5. Never silently route private content to a different provider or invoke a paid service beyond the user's authorization.
+6. Provide retry, cancel, save draft, export, or manual continuation paths when available.
+7. Test provider outages, rate limits, malformed outputs, partial uploads, network interruption, and recovery without duplicate billing.
+**Status:** target resilience behavior; fallback reliability and billing safety require implementation and failure-injection tests.
+
+## 7.123 User Data and Artifact Portability
+**Objective:** Let members retrieve and move their own work in usable, documented formats.
+
+1. Provide export paths for eligible conversations, preferences, files, generated artifacts, and relevant provenance metadata.
+2. Use documented, interoperable formats where practical and include a manifest describing file names, formats, versions, and relationships.
+3. Preserve timestamps, ownership, attribution, and version lineage where legally and technically appropriate.
+4. Apply authorization, privacy, retention, and tenant-isolation rules to exports; exclude secrets and other users' data.
+5. Make exports understandable without requiring a proprietary GERSA runtime wherever feasible.
+6. Provide clear import validation, duplicate handling, malware scanning, and conflict resolution.
+7. Test export completeness, file integrity, re-import, deletion requests, and portability without claiming unsupported compatibility.
+**Status:** target portability capability; no complete export/import implementation is claimed.
+
+## 7.124 Capability Transparency and User Trust
+**Objective:** Make it easy to understand what GERSA can do, what it actually did, and what remains uncertain.
+
+1. Distinguish planned, catalogued, configured, tested, available, temporarily unavailable, and production-verified capabilities.
+2. Before a task, disclose material limitations, external dependencies, data-sharing implications, and expected costs when known.
+3. After a task, report completed steps, skipped steps, errors, approvals, and outputs with verifiable evidence.
+4. Never imply that an integration, model, file save, payment, deployment, or test succeeded without confirmation from the responsible system.
+5. Make provider/model identity and fallback visible when material to quality, privacy, or cost.
+6. Provide understandable explanations and correction paths when GERSA refuses, pauses, or changes a requested action.
+7. Keep public capability descriptions synchronized with actual production status and remove unsupported marketing claims.
+**Status:** permanent trust requirement; every capability claim must be backed by current implementation and verification evidence.
