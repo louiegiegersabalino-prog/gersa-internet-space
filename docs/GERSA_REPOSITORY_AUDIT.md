@@ -908,3 +908,133 @@ See Master Blueprint Part 7.36. This follow-up captures the desired experience: 
 - [ ] Test account recovery, session revocation, export completeness, deletion propagation, and reauthorization after scope changes.
 - [ ] Do not claim identity verification or legal consent validity unless the relevant process has been independently established and verified.
 **Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
+
+## 2026-12-16 follow-up: Customer Support, Service Quality, and Case Management (Blueprint Part 7.65)
+- [ ] Model customers, cases, conversations, service-level targets, ownership, priority, status, consent, and resolution as distinct records.
+- [ ] Preserve conversation context only within authorized customer/workspace boundaries and apply retention and deletion rules.
+- [ ] Separate AI-drafted replies, recommendations, and classifications from human-approved commitments, refunds, account actions, and policy exceptions.
+- [ ] Provide escalation to qualified human agents for safety issues, disputes, sensitive data, repeated failure, and low-confidence responses.
+- [ ] Ground policy answers in versioned approved knowledge with citations or internal source references and effective dates.
+- [ ] Detect abusive content and fraud signals proportionately without treating automated risk scores as proof.
+- [ ] Support multilingual service, accessible channels, clear handoffs, and preservation of the customer's chosen language.
+- [ ] Track response/resolution times, reopen rates, customer feedback, and quality with transparent metric definitions.
+- [ ] Test identity verification, unauthorized disclosure, duplicate cases, escalation, stale policy, and handoff continuity.
+- [ ] Do not promise a refund, delivery date, warranty, or service outcome unless an authorized system confirms it.
+**Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
+
+## 2026-12-16 follow-up: Sales, Customer Relationship Management, and Ethical Growth (Blueprint Part 7.66)
+- [ ] Maintain traceable account, contact, lead, opportunity, product, quote, and activity records with ownership and source provenance.
+- [ ] Record lawful basis/consent, communication preferences, suppression requests, and channel restrictions before outreach.
+- [ ] Distinguish sourced facts, user-entered notes, model-generated suggestions, and forecast estimates.
+- [ ] Require human approval for external messages, discounts, contractual offers, and changes to customer records.
+- [ ] Use transparent qualification and forecasting criteria; show assumptions, confidence, and historical calibration.
+- [ ] Prevent discriminatory targeting, manipulative dark patterns, false scarcity, fabricated testimonials, and unsupported performance claims.
+- [ ] Protect contact data with least privilege, retention limits, export controls, and audit logs.
+- [ ] Integrate CRM adapters only with scoped authorization, tested synchronization, and clear conflict resolution.
+- [ ] Test duplicate contacts, opt-out enforcement, permission changes, forecast bias, and message approval.
+- [ ] Do not claim a lead is verified, a customer consented, or a sale is closed without authoritative evidence.
+**Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
+
+## 2026-12-16 follow-up: Marketing, Brand Strategy, and Campaign Measurement (Blueprint Part 7.67)
+- [ ] Translate campaign briefs into audience, objective, proposition, channel, budget, schedule, deliverables, and measurable outcomes.
+- [ ] Require evidence for product, pricing, comparative, health, financial, environmental, and performance claims.
+- [ ] Label synthetic testimonials, endorsements, case studies, and generated media; never fabricate real customer experiences.
+- [ ] Respect consent, platform rules, opt-outs, data minimization, and applicable advertising and consumer-protection requirements.
+- [ ] Preserve brand assets, approved terminology, accessibility, localization, and versioned campaign approvals.
+- [ ] Separate estimated reach/conversion from observed results and attribute metrics using disclosed methods.
+- [ ] Use controlled experiments with documented hypotheses, sample sizes, stopping rules, and privacy safeguards.
+- [ ] Require approval before publishing, spending ad budget, contacting audiences, or changing live campaigns.
+- [ ] Test link destinations, tracking consent, audience exclusions, localization, claim substantiation, and accessibility.
+- [ ] Do not guarantee virality, rankings, revenue, or conversion outcomes.
+**Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
+
+## 2026-12-16 follow-up: Project, Program, and Portfolio Management (Blueprint Part 7.68)
+- [ ] Represent goals, projects, milestones, tasks, owners, dependencies, estimates, risks, decisions, and deliverables explicitly.
+- [ ] Generate plans from approved scope and capacity; label estimates and assumptions rather than presenting them as commitments.
+- [ ] Track schedule, scope, budget, quality, and risk changes with history and accountable approvers.
+- [ ] Identify dependency conflicts, critical paths, resource contention, and blocked work with explainable evidence.
+- [ ] Require approval for scope changes, budget changes, external commitments, and destructive project actions.
+- [ ] Support recurring reviews, decision logs, issue escalation, and stakeholder-specific summaries.
+- [ ] Integrate calendars and task systems through scoped permissions and idempotent synchronization.
+- [ ] Protect confidential project, personnel, and customer information across teams and tenants.
+- [ ] Test concurrent edits, timezone boundaries, dependency cycles, stale status, permission revocation, and recovery.
+- [ ] Do not report a task complete without its acceptance evidence or authorized completion record.
+**Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
+
+## 2026-12-16 follow-up: Human Resources, Workforce Operations, and Fair Employment (Blueprint Part 7.69)
+- [ ] Separate recruiting administration, onboarding, learning, scheduling, payroll interfaces, performance records, and employee support by purpose and access role.
+- [ ] Minimize sensitive employee data and define lawful purpose, retention, correction, access, and deletion controls.
+- [ ] Use AI for drafting and administrative assistance only unless a separately reviewed lawful decision-support use is approved.
+- [ ] Do not autonomously rank, reject, hire, discipline, terminate, or determine compensation, promotion, or worker eligibility.
+- [ ] Require human review, documented criteria, accommodation pathways, appeal, and bias testing for any consequential decision support.
+- [ ] Protect interview notes, identity documents, compensation, health/accommodation, and grievance records with strict access logging.
+- [ ] Provide transparent employee notices about automated assistance, data use, and available human contacts.
+- [ ] Integrate payroll/HR systems only through verified providers, scoped credentials, reconciliation, and explicit authorization.
+- [ ] Test disparate impact, proxy discrimination, access leakage, retention, correction, and audit completeness.
+- [ ] Do not claim legal employment compliance or fairness based solely on model output.
+**Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
+
+## 2026-12-16 follow-up: Transportation, Mobility, and Journey Operations (Blueprint Part 7.70)
+- [ ] Represent origin, destination, mode, accessibility needs, time constraints, transfer limits, and user preferences explicitly.
+- [ ] Use current authoritative route, timetable, traffic, fare, and service-status sources and display freshness and uncertainty.
+- [ ] Distinguish planned routes, live vehicle positions, estimated arrival times, and confirmed bookings.
+- [ ] Consider accessibility, safe walking paths, weather, disruptions, local regulations, and user-selected travel mode.
+- [ ] Require explicit user confirmation before booking, purchasing tickets, changing reservations, or sharing live location.
+- [ ] Protect location history and travel patterns through minimization, short retention, and user-controlled sharing.
+- [ ] Do not control vehicles, traffic systems, or safety-critical transport infrastructure through model-generated instructions.
+- [ ] Test timezone/date rollover, stale schedules, missed transfers, route changes, accessibility constraints, and booking failure.
+- [ ] Offer safe alternatives and clearly state when real-time data or bookability cannot be verified.
+- [ ] Do not invent routes, fares, operating hours, arrival times, or reservation confirmations.
+**Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
+
+## 2026-12-16 follow-up: Construction, Architecture, and Built-Environment Planning (Blueprint Part 7.71)
+- [ ] Capture site context, project brief, constraints, intended occupancy, climate, accessibility, budget, and applicable jurisdiction.
+- [ ] Separate conceptual sketches, preliminary calculations, permit documents, stamped designs, and construction instructions.
+- [ ] Require qualified professionals to verify structural, electrical, fire, geotechnical, plumbing, and life-safety decisions.
+- [ ] Reference current local building codes and standards with jurisdiction, edition, and source traceability.
+- [ ] Document assumptions, dimensions, units, materials, loads, tolerances, and calculation methods for review.
+- [ ] Preserve drawing versions, revisions, approvals, change orders, and as-built records.
+- [ ] Do not generate instructions that bypass inspections, protective systems, permits, or site safety requirements.
+- [ ] Protect site plans, security-sensitive layouts, client information, and contractor commercial data.
+- [ ] Test unit conversion, scale, dimensional consistency, code-version freshness, and drawing export integrity.
+- [ ] Do not claim a design is structurally safe, code-compliant, or construction-ready without professional verification.
+**Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
+
+## 2026-12-16 follow-up: Manufacturing, Industrial Operations, and Quality Management (Blueprint Part 7.72)
+- [ ] Model products, bills of materials, work orders, process steps, equipment, batches, lots, inspections, and nonconformances.
+- [ ] Preserve material provenance, operator/inspection records, calibration status, process conditions, and revision history.
+- [ ] Use AI for documentation, analysis, and decision support; do not connect generated instructions directly to machine actuation.
+- [ ] Require validated control systems, interlocks, change management, and qualified operator approval for process changes.
+- [ ] Track quality metrics, sampling plans, defects, corrective actions, and audit evidence with versioned procedures.
+- [ ] Apply network segmentation, device identity, vendor risk review, and least privilege to operational technology.
+- [ ] Test data integrity, unit consistency, sensor drift, batch traceability, recall simulation, and safe shutdown procedures.
+- [ ] Protect trade secrets, production schedules, worker records, and supplier information.
+- [ ] Ensure applicable safety and quality standards are verified by qualified personnel and current authoritative sources.
+- [ ] Do not claim certification, process capability, or product conformity without audit evidence.
+**Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
+
+## 2026-12-16 follow-up: Scientific Publishing, Media Production, and Editorial Integrity (Blueprint Part 7.73)
+- [ ] Maintain source records, author/contributor roles, publication permissions, licenses, release dates, and editorial revisions.
+- [ ] Separate reported fact, quotation, interpretation, opinion, satire, reconstruction, and generated content.
+- [ ] Require source verification for factual claims and preserve original context for quotations, images, audio, and video.
+- [ ] Disclose synthetic or materially altered media when omission could mislead audiences or violate applicable rules.
+- [ ] Obtain appropriate consent and rights for identifiable people, private recordings, copyrighted material, and sensitive events.
+- [ ] Use editorial review for allegations, breaking news, high-impact claims, and content involving vulnerable people.
+- [ ] Provide correction, retraction, version history, and provenance records after publication.
+- [ ] Protect unpublished work, source identities, embargoed materials, and contributor contact information.
+- [ ] Test citation accuracy, media metadata, transcription errors, attribution, accessibility, and rights status.
+- [ ] Do not fabricate sources, interviews, quotes, footage, research findings, or author credentials.
+**Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
+
+## 2026-12-16 follow-up: Personal Productivity, Knowledge Work, and Life Administration (Blueprint Part 7.74)
+- [ ] Support goals, tasks, notes, schedules, checklists, routines, and personal projects with explicit ownership and time context.
+- [ ] Distinguish suggestions from confirmed events, reminders, completed actions, and externally synchronized records.
+- [ ] Ask for confirmation before sending messages, making purchases, changing appointments, deleting content, or sharing personal information.
+- [ ] Use least-privilege connectors and make connected account scope, action history, and revocation understandable.
+- [ ] Provide timezone-aware scheduling, recurrence, daylight-saving handling, conflict detection, and delivery status where supported.
+- [ ] Keep private notes and personal records isolated from shared workspaces and training data unless the user explicitly authorizes sharing.
+- [ ] Allow users to inspect, edit, export, archive, and delete personal information and automation rules.
+- [ ] Make recurring automation resilient to duplicate triggers, missed runs, expired credentials, and partial failures.
+- [ ] Test reminders, recurrence, cancellation, sync conflicts, permissions, and action receipts.
+- [ ] Never claim an action happened unless the connected system confirms successful execution.
+**Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
