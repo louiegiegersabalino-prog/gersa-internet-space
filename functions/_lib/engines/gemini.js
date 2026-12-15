@@ -33,7 +33,7 @@ function extractInteractionText(data) {
   return output.trim();
 }
 
-export async function generateWithGemini({ message, env }) {
+export async function generateWithGemini({ message, env, conversationHistory = [] }) {
   if (!env.GEMINI_API_KEY) {
     throw new Error("Missing GEMINI_API_KEY");
   }
@@ -55,7 +55,18 @@ export async function generateWithGemini({ message, env }) {
         },
         body: JSON.stringify({
           model,
-          input: message,
+          input: Array.isArray(conversationHistory) && conversationHistory.length
+            ? [
+                ...conversationHistory.map(item => ({
+                  type: item.role === "assistant" ? "model_output" : "user_input",
+                  content: [{ type: "text", text: item.content }]
+                })),
+                {
+                  type: "user_input",
+                  content: [{ type: "text", text: message }]
+                }
+              ]
+            : message,
           system_instruction: `${GERSA_SYSTEM_INSTRUCTION}\nCURRENT DATE (UTC): ${new Date().toISOString().slice(0, 10)}. Use this date only as the current-date reference; do not infer live news or events without an active research source. Never state a different current date.`,
           store: false
         })
