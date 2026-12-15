@@ -4692,3 +4692,124 @@ Objective: define a governed layer for approved sensors, devices, facilities, an
 6. Protect evaluation datasets from private-data leakage and benchmark contamination; document licensing, consent, sampling bias, and version lineage.
 7. Publish capability-specific status such as tested, limited, experimental, unavailable, or unknown; never compress a multidimensional quality result into an unsupported single intelligence score.
 **Status:** target quality system; no model or platform quality certification is claimed without reproducible evaluation evidence.
+
+
+## 7.95 Voice, Speech, and Conversational Audio Intelligence
+**Objective:** Support accessible, multilingual speech interaction while protecting consent, identity, and sensitive audio data.
+
+1. Separate speech recognition, speaker diarization, speech translation, speech synthesis, voice conversion, and audio understanding as distinct capabilities with independent status and evaluation.
+2. Preserve language, dialect, code-switching, names, numbers, emotion-neutral transcription, timestamps, and uncertainty; do not silently normalize meaning.
+3. Disclose when a voice is synthetic or transformed; prohibit deceptive impersonation and require authorization for voice cloning or custom voice use.
+4. Obtain clear consent before recording or processing private conversations; provide retention, deletion, and training-use controls.
+5. Protect voiceprints and biometric inferences as sensitive data; avoid using speaker identity as proof of a person's legal identity.
+6. Provide captions, transcripts, playback controls, pronunciation correction, and non-audio alternatives.
+7. Evaluate word error rate, semantic preservation, speaker attribution, language coverage, latency, accessibility, and robustness under noise.
+**Status:** target audio capability architecture; availability, quality, and provider rights must be verified per model and language.
+
+## 7.96 Video, Live Media, and Temporal Understanding
+**Objective:** Enable safe creation and analysis of moving-image content with accurate temporal context and clear generation boundaries.
+
+1. Distinguish video understanding, summarization, editing, generation, interpolation, streaming, and real-time perception as separate capabilities.
+2. Represent media jobs with source assets, timestamps, scene/shot boundaries, prompts, model/version, output settings, and provenance.
+3. Preserve chronology and distinguish observed frames from inferred events; never claim to have watched unavailable footage or unseen segments.
+4. Require rights and consent checks for source footage, identifiable people, voices, and likenesses; add safeguards against deceptive synthetic media.
+5. Apply upload limits, malware scanning, safe transcoding, resource quotas, and cancellation for expensive or long-running jobs.
+6. Provide previews, progress, resumability, failure reasons, output validation, and durable artifact storage.
+7. Evaluate temporal consistency, factual grounding, visual/audio synchronization, accessibility captions, content safety, and cost per completed output.
+**Status:** target media architecture; no native video-rendering or live-video capability is implied by documentation.
+
+## 7.97 Digital Content Provenance, Authenticity, and Disclosure
+**Objective:** Help users assess where digital content came from, how it changed, and whether it was AI-generated or materially edited.
+
+1. Preserve source references, creator/owner claims, creation time where reliable, edit history, model/tool metadata, and cryptographic integrity signals where available.
+2. Support interoperable content credentials and provenance standards when supported, while explaining that missing credentials do not prove content is false.
+3. Label synthetic or materially transformed outputs in the interface and exports when required by law, policy, or user choice.
+4. Never present metadata, watermarks, classifier scores, or provenance credentials as infallible proof of authenticity.
+5. Separate verified chain-of-custody facts, user-supplied claims, automated detection, and unresolved uncertainty.
+6. Protect privacy by avoiding unnecessary embedded personal metadata and offering safe metadata review/removal before sharing.
+7. Test provenance preservation through editing, conversion, download, upload, sharing, and platform interoperability.
+**Status:** target trust and provenance controls; no universal AI detector or guaranteed authenticity verdict is claimed.
+
+## 7.98 Human Oversight for High-Impact Decisions
+**Objective:** Prevent automated systems from making consequential decisions without appropriate accountability, explanation, and meaningful human review.
+
+1. Classify use cases by impact, affected persons, reversibility, scale, and potential for discrimination or material harm.
+2. Prohibit fully automated final decisions in domains designated as high-impact by applicable law or GERSA policy unless a documented lawful exception and governance approval exist.
+3. Provide a named accountable human decision-maker, meaningful review time, relevant evidence, and authority to override or pause the system.
+4. Explain the role and limitations of AI outputs, identify missing or disputed evidence, and provide contest, correction, and appeal paths.
+5. Evaluate disparate impact, accessibility, proxy discrimination, data quality, and error rates across relevant groups using lawful, privacy-protective methods.
+6. Keep auditable records of policy version, evidence considered, model contribution, human action, and appeal outcome without excessive personal-data retention.
+7. Suspend the workflow when evidence is inadequate, a material safety issue emerges, or required human review is unavailable.
+**Status:** mandatory target governance; no regulated decision-support certification or legal compliance is claimed.
+
+## 7.99 Child and Teen Safety, Age-Appropriate Experience, and Family Controls
+**Objective:** Protect minors through proportionate safeguards, privacy-by-default, and age-appropriate product behavior.
+
+1. Define age-assurance limits, applicable age thresholds, guardian authority, and jurisdiction-specific requirements without collecting more identity data than necessary.
+2. Apply age-appropriate defaults for content, discovery, communications, sharing, retention, and AI interaction.
+3. Provide transparent parental controls where legally appropriate while preserving a child's safety, dignity, and applicable privacy rights.
+4. Detect and safely respond to grooming, exploitation, coercion, self-harm risk, and sexual content involving minors under strict safety policies.
+5. Prevent targeted advertising, manipulative engagement, or unnecessary profiling of children; prohibit use of children's private conversations for model training without valid lawful basis and required consent.
+6. Provide reporting, blocking, trusted escalation, guardian support, and carefully scoped emergency procedures.
+7. Test age-boundary bypasses, account linking, shared devices, parental authorization, abuse reporting, privacy leakage, and regional policy differences.
+**Status:** target child-safety framework; do not claim age verification, parental controls, or regulatory compliance until implemented and independently checked.
+
+## 7.100 Emergency, Crisis, and Service-Continuity Operations
+**Objective:** Maintain safe, honest service behavior during emergencies, provider outages, cyber incidents, and infrastructure disruption.
+
+1. Define incident severity, accountable incident commander, escalation contacts, communication channels, and decision authority.
+2. Establish recovery time and recovery point objectives for identity, user files, project state, billing ledger, and essential service functions.
+3. Prioritize data integrity, account security, billing correctness, and user safety over feature availability during degraded operation.
+4. Provide status notices that distinguish confirmed impact, suspected impact, workaround, and unknown information.
+5. Ensure degraded modes do not bypass authentication, authorization, consent, spending limits, or safety review.
+6. Conduct tabletop exercises and controlled restore/failover drills; document findings, owners, deadlines, and retest evidence.
+7. Define post-incident review, user notification criteria, evidence preservation, corrective actions, and closure approval.
+**Status:** target resilience framework; no recovery objective or continuity guarantee is met until tested against measured evidence.
+
+## 7.101 Geospatial, Mapping, and Location-Aware Intelligence
+**Objective:** Use geographic context responsibly for maps, logistics, local discovery, and spatial analysis.
+
+1. Treat precise location as sensitive; request it only when necessary, explain purpose, and provide approximate/manual alternatives.
+2. Separate live device location, user-entered place, inferred region, and third-party geocoding results with clear provenance and freshness.
+3. Apply location permission and tenant checks before storing, displaying, routing, or sharing coordinates and location history.
+4. Represent coordinate reference systems, units, time, uncertainty, map-data licensing, and geographic coverage explicitly.
+5. Avoid exposing home/work patterns or other sensitive location inferences through logs, analytics, autocomplete, or shared artifacts.
+6. For routing and emergency-related use, disclose source limitations, freshness, and that conditions can change; do not present estimates as guarantees.
+7. Test permission revocation, stale coordinates, geocoding ambiguity, boundary cases, offline maps, and deletion of location history.
+**Status:** target geospatial capability; no continuous tracking or real-time location accuracy is implied.
+
+## 7.102 Data Annotation, Curation, and Dataset Quality
+**Objective:** Build reliable, lawful, representative datasets for retrieval, evaluation, and optional model adaptation.
+
+1. Maintain dataset cards describing purpose, provenance, owner, license, consent, collection method, language coverage, known gaps, and permitted uses.
+2. Separate raw, normalized, annotated, reviewed, evaluation, and training-ready datasets with immutable lineage and version identifiers.
+3. Define annotation guidelines, label taxonomies, reviewer qualifications, disagreement resolution, and quality sampling.
+4. Measure representation gaps, label noise, ambiguity, leakage, duplication, and distribution shifts across languages and modalities.
+5. Exclude private user content by default from training and dataset curation unless a valid, specific, revocable authorization and lawful basis apply.
+6. Maintain deletion and correction propagation for source records and derived dataset versions where required.
+7. Require dataset approval, reproducible splits, contamination checks, and documented evaluation before a dataset can influence model selection or training.
+**Status:** target data-governance pipeline; no training dataset or labeling workforce is claimed to exist.
+
+## 7.103 AI Model Lifecycle, Risk Register, and Change Control
+**Objective:** Govern every model and model version from discovery through retirement with evidence-based capability and risk status.
+
+1. Record provider, model/version, deployment region, modality, context limits, license, data handling, retention, known restrictions, and commercial terms.
+2. Assign lifecycle states such as catalog-only, integration-in-progress, configured-unverified, verified-tested, temporarily-unavailable, and retired.
+3. Maintain a model-specific risk register covering privacy, security, bias, reliability, safety, hallucination, vendor dependency, cost, and jurisdiction.
+4. Require task-specific evaluations, prompt-injection tests, output validation, fallback tests, and human review before production promotion.
+5. Reassess after model updates, provider policy changes, incidents, cost changes, or new evidence; pin versions where stability requires it.
+6. Keep routing decisions explainable through task fit, quality evidence, language/modality support, privacy, availability, entitlement, latency, and budget.
+7. Define deprecation notice, migration path, rollback, artifact compatibility, and user communication before retirement.
+**Status:** target model governance; catalogue presence is not integration, and configured status is not production verification.
+
+## 7.104 Intellectual Property, Licensing, and Rights Management
+**Objective:** Respect the rights and contractual limits attached to inputs, models, datasets, generated outputs, and shared artifacts.
+
+1. Record license and usage terms for models, datasets, fonts, templates, code, media, plugins, and third-party assets.
+2. Distinguish user ownership claims, provider contractual grants, statutory rights, open licenses, public-domain status, and unresolved legal questions.
+3. Require users to confirm they have appropriate rights or authorization for uploads and transformations when risk warrants it.
+4. Prevent incompatible license mixing and flag restrictions on redistribution, commercial use, attribution, derivative works, and model training.
+5. Preserve attribution, notices, source links, and license metadata through export and collaboration where required.
+6. Provide rights-holder reporting, review, dispute handling, and a documented process for restricting or removing contested content.
+7. Do not promise that generated content is unique, non-infringing, copyrightable, or commercially safe without jurisdiction-specific legal analysis.
+**Status:** target rights-management framework; not a legal opinion or guarantee of ownership, exclusivity, or non-infringement.
