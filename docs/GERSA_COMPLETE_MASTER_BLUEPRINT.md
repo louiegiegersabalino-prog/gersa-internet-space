@@ -4742,17 +4742,18 @@ Objective: define a governed layer for approved sensors, devices, facilities, an
 7. Suspend the workflow when evidence is inadequate, a material safety issue emerges, or required human review is unavailable.
 **Status:** mandatory target governance; no regulated decision-support certification or legal compliance is claimed.
 
-## 7.99 Child and Teen Safety, Age-Appropriate Experience, and Family Controls
-**Objective:** Protect minors through proportionate safeguards, privacy-by-default, and age-appropriate product behavior.
+## 7.99 Proportionate Minor-Safety Protections for All GERSA Creative Tools
+**Objective:** Protect minors from exploitation and age-inappropriate harmful content without blocking ordinary, non-sexual creative, educational, family, or fictional content merely because a child or teenager appears.
 
-1. Define age-assurance limits, applicable age thresholds, guardian authority, and jurisdiction-specific requirements without collecting more identity data than necessary.
-2. Apply age-appropriate defaults for content, discovery, communications, sharing, retention, and AI interaction.
-3. Provide transparent parental controls where legally appropriate while preserving a child's safety, dignity, and applicable privacy rights.
-4. Detect and safely respond to grooming, exploitation, coercion, self-harm risk, and sexual content involving minors under strict safety policies.
-5. Prevent targeted advertising, manipulative engagement, or unnecessary profiling of children; prohibit use of children's private conversations for model training without valid lawful basis and required consent.
-6. Provide reporting, blocking, trusted escalation, guardian support, and carefully scoped emergency procedures.
-7. Test age-boundary bypasses, account linking, shared devices, parental authorization, abuse reporting, privacy leakage, and regional policy differences.
-**Status:** target child-safety framework; do not claim age verification, parental controls, or regulatory compliance until implemented and independently checked.
+1. Permit benign depictions of children and teenagers in ordinary contexts, including family life, school, friendship, sports, adventure, fantasy, cartoons, anime, educational material, storytelling, and age-appropriate video generation.
+2. Do not classify the mere presence, mention, depiction, or fictional role of a minor as inherently unsafe. Assess the requested context, framing, intent, and resulting content.
+3. Strictly block sexual exploitation or sexualization of minors, grooming, coercion, trafficking, abuse, and other content that facilitates harm to a child. Apply applicable law and platform safety requirements.
+4. Do not generate nude, sexually suggestive, fetishized, or otherwise exploitative depictions of minors. Do not permit age ambiguity to be used to disguise sexual content involving a minor.
+5. Allow non-graphic, educational, journalistic, prevention, and support-oriented discussion of child safety when it does not depict or facilitate abuse.
+6. Use proportionate safeguards and explain the specific unsafe element when refusing; offer a safe rewrite that preserves the user's benign creative goal wherever possible.
+7. Keep these protections consistent across Video Generator, image generation, Drama Studio, writing, audio, and other modalities; do not impose a blanket ban on fictional child/teen characters.
+8. Evaluate both false positives and false negatives with benign test prompts (family scenes, school stories, anime heroes, sports, fantasy adventures) and clearly prohibited test prompts. Tune policies to protect minors without unnecessarily blocking harmless work.
+**Status:** target safety policy; this section does not implement or change any live moderation system by itself.
 
 ## 7.100 Emergency, Crisis, and Service-Continuity Operations
 **Objective:** Maintain safe, honest service behavior during emergencies, provider outages, cyber incidents, and infrastructure disruption.
