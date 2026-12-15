@@ -304,3 +304,20 @@ See master blueprint Part 7.24 for full findings and target architecture.
 - Target: request IDs and redacted structured logs; metrics/traces; provider health; actionable alerts; severity-based incident response; measured SLOs; verified backup/restore; cost-aware Free-first capacity controls.
 - Separate member usage/activity visibility from admin-only operations and finance dashboards. Enforce server-side roles and tenant isolation; never expose raw logs, secrets, prompts, or other members' records.
 - Source/workflow review only. No live telemetry, dashboards, alert destination, backup state, restore drill, or production health check accessed. No code, database, secrets, paid service, or production settings changed.
+
+
+## 2026-12-16 follow-up: AI Quality Assurance, Evaluation, Benchmarking, and Continuous Improvement
+
+See master blueprint Part 7.25 for the source findings, evaluation architecture, scorecards, and release gates.
+
+- The repository includes focused tests for research claim extraction, lexical evidence candidates, explicit human review, contradictions, source metadata, synthesis, qualitative research-quality indicators, and selected Input Understanding V3 Taglish patterns.
+- The research-quality “confidence” is explicitly a qualitative workflow heuristic. Hostname diversity is not proof of independent sources; lexical overlap is not semantic entailment or verification.
+- Explicit review tests conservatively keep claims unverified without reviewed decisions and prevent verified status when reviewed evidence contradicts.
+- Taglish tests cover selected Filipino/English patterns but do not prove worldwide language, dialect, script, or cultural competence.
+- The inspected Chat API still routes a message to one provider and does not invoke a unified evaluation or research-review pipeline.
+- No dedicated benchmark runner, versioned evaluation dataset, provider comparison harness, human-review operations workflow, model release scorecard, or production quality feedback pipeline was established.
+- Existing tests were inspected, not run. Unit tests alone do not prove model accuracy or production quality.
+- Target: privacy-safe versioned datasets, identical-task provider comparisons, task/language/modality-specific metrics, human-calibrated graders, reproducible runs, abstention and citation checks, security/safety gates, and quality-latency-cost reporting.
+- Do not claim a universal “AI IQ” score, worldwide language mastery, guaranteed accuracy, or model superiority without reproducible evidence.
+
+Repository source/test inspection only; no benchmark execution, live provider comparison, human-rating campaign, dataset licensing review, code/DB change, or production change was performed.
