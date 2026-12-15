@@ -486,3 +486,19 @@ Determine how to package GERSA One Brain as a genuine independently launchable a
 Do not call GERSA a standalone app until a user can install and launch a signed supported build from the operating system without opening the GERSA website, sign in securely, access supported app functions, update safely, and pass the declared platform test matrix. Do not call it offline AI until local model inference and offline knowledge also pass the separate offline acceptance gates in Part 7.33 / Yugto 32.
 
 **Status:** documentation and planning requirements only. No application code, native wrapper, installer, store submission, signing credential, local model, database, or production setting was changed. No build or device tests were run.
+
+
+## 2026-12-16 follow-up: Universal Workflow and Artifact Lifecycle
+
+See master blueprint Part 7.35 for the canonical job envelope, MOES step planning, durable job state machine, approval gates, cancellation/retry/idempotency, artifact identity and lineage, output verification, completion receipts, privacy-safe observability, fair scheduling, and cross-platform acceptance criteria.
+
+### Audit focus
+- Trace every current generation workflow from UI to API, provider/tool adapter, persistence, and delivery; do not assume a common lifecycle because endpoints share a provider router.
+- Distinguish synchronous responses from durable asynchronous jobs and identify whether work survives browser closure, worker limits, or device restart.
+- Verify scoped approvals for paid execution, private-data transfer, publication, external messages, purchases, and destructive actions.
+- Verify that generated, verified, saved, published, and externally sent are separate truthful statuses.
+- Test idempotency and replay protection across retries, provider fallback, offline reconnect, billing settlement, and external side effects.
+- Establish artifact IDs, owner isolation, versions, provenance, restore/export/delete, and confirmed Personal Files persistence.
+- Add queue fairness, concurrency limits, backpressure, cancellation, and privacy-safe operational telemetry.
+
+**Current-state boundary:** this is a target architecture and audit checklist addition, not evidence that a universal job queue, artifact lineage, approval service, or unified billing integration currently exists. No runtime code, database, secrets, paid services, or production settings changed. No tests/build were run for this Markdown-only update.
