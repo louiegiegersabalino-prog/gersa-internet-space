@@ -1163,3 +1163,66 @@ See Master Blueprint Part 7.36. This follow-up captures the desired experience: 
 - [ ] Include multilingual, adversarial, modality, device, and network scenarios with lawful datasets.
 - [ ] Gate model/routing changes on regression results and severe failure thresholds.
 - [ ] **Boundary:** no quality certification or single intelligence score without reproducible evidence.
+
+
+## Part 7.95–7.104 — Multimodal trust, human oversight, and specialist governance audit gates
+
+### 7.95 Voice and speech
+- [ ] Separate ASR, diarization, translation, synthesis, voice conversion, and audio understanding capability status.
+- [ ] Test dialects, code-switching, names, timestamps, noise, semantic preservation, and uncertainty.
+- [ ] Require consent for recording/voice cloning; disclose synthetic voices and protect voiceprints.
+- [ ] **Boundary:** no voice identity or language-quality guarantee without specific evaluation.
+
+### 7.96 Video and live media
+- [ ] Separate video understanding, editing, generation, streaming, and real-time perception.
+- [ ] Preserve timestamps, chronology, source assets, model/version, and output provenance.
+- [ ] Verify rights/consent, upload defenses, quotas, cancellation, resumability, and output validation.
+- [ ] **Boundary:** no native rendering/live-video claim without working implementation and device/provider tests.
+
+### 7.97 Content provenance and authenticity
+- [ ] Preserve source/edit history and supported content credentials through media transformations.
+- [ ] Disclose synthetic or materially edited content where required; explain provenance limitations.
+- [ ] Separate verified evidence, user claims, classifier output, and uncertainty.
+- [ ] **Boundary:** no universal AI detector or definitive authenticity verdict.
+
+### 7.98 Human oversight for high-impact decisions
+- [ ] Classify impact and require accountable human review, override, appeal, and correction paths.
+- [ ] Evaluate discrimination, accessibility, evidence quality, and model contribution.
+- [ ] Log policy/evidence/reviewer outcomes with data minimization.
+- [ ] **Boundary:** no autonomous high-impact decision authority or compliance certification by default.
+
+### 7.99 Child and teen safety
+- [ ] Verify age-appropriate defaults, proportionate age assurance, privacy, and jurisdictional rules.
+- [ ] Test exploitation reporting, blocking, escalation, guardian controls, and shared-device edge cases.
+- [ ] Prevent manipulative profiling and unauthorized use of children's data for training.
+- [ ] **Boundary:** do not claim age verification, parental controls, or child-safety certification until tested.
+
+### 7.100 Emergency and service continuity
+- [ ] Define incident severity, incident command, escalation, user communications, and post-incident review.
+- [ ] Set and test recovery objectives for identity, files, projects, and billing ledger.
+- [ ] Verify degraded modes preserve authorization, consent, spending, and safety controls.
+- [ ] **Boundary:** no recovery-time or continuity guarantee without measured restore/failover drills.
+
+### 7.101 Geospatial and location-aware intelligence
+- [ ] Minimize precise location collection and provide permission, purpose, and manual/approximate alternatives.
+- [ ] Track source, freshness, coordinate system, uncertainty, and map-data license.
+- [ ] Test revocation, stale data, ambiguous places, history deletion, and sensitive-location leakage.
+- [ ] **Boundary:** no continuous tracking or real-time accuracy claim without explicit implementation and evidence.
+
+### 7.102 Dataset annotation and curation
+- [ ] Maintain dataset cards, provenance, license, consent, language coverage, and version lineage.
+- [ ] Test annotation agreement, label quality, bias, leakage, duplication, and contamination.
+- [ ] Exclude private conversations by default absent specific lawful authorization.
+- [ ] **Boundary:** no training pipeline or approved dataset is claimed without reproducible records.
+
+### 7.103 Model lifecycle and risk governance
+- [ ] Record model/version, terms, data handling, regions, capabilities, restrictions, and risk register.
+- [ ] Enforce lifecycle states and task-specific evaluation before production promotion.
+- [ ] Reassess updates/incidents/cost changes and test fallback, rollback, and retirement.
+- [ ] **Boundary:** catalogue or configured status is not equivalent to verified production readiness.
+
+### 7.104 Intellectual property and licensing
+- [ ] Track licenses and rights for models, datasets, fonts, templates, code, media, and plugins.
+- [ ] Preserve attribution/notices and enforce commercial, redistribution, and training restrictions.
+- [ ] Provide rights-holder reporting, dispute review, and takedown/restriction workflows.
+- [ ] **Boundary:** no ownership, exclusivity, copyrightability, or non-infringement guarantee.
