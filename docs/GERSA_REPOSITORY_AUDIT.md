@@ -595,3 +595,79 @@ See Master Blueprint Part 7.36. This follow-up captures the desired experience: 
 - [ ] Keep all changes behind an opt-in feature flag and separate implementation PR; preserve the current production website and cloud chat behavior.
 
 **Current-state boundary:** Part 7.39 is a design specification and review of the supplied prototype, not a deployed offline AI feature. No code, package dependency, model weights, database, hosting configuration, secrets, paid service, or production setting changed. No offline/device acceptance tests were run.
+
+
+## 2026-12-16 follow-up: Advanced Reasoning and Problem-Solving (Blueprint Part 7.40)
+
+### Audit checklist
+- [ ] Trace current chat, planning, retrieval, calculation, code execution, and tool orchestration paths; distinguish implemented functions from prompt-only claims.
+- [ ] Verify complex tasks have explicit goals, constraints, dependencies, completion conditions, and a durable task/result record where needed.
+- [ ] Confirm evidence, assumptions, estimates, inferences, opinions, and unknowns are represented distinctly and can be traced to sources.
+- [ ] Test tool schema validation, least privilege, prompt injection in tool output, data minimization, timeouts, bounded retries, cancellation, and idempotency.
+- [ ] Verify paid, external, destructive, sensitive, or irreversible actions require the correct approval and authorization.
+- [ ] Test deterministic verification for calculations/code, independent evidence checks for research, and calibrated stop/escalation behavior.
+- [ ] Confirm a generated plan is never reported as completed work; completion requires verified outputs and a truthful receipt.
+- [ ] Evaluate multi-step accuracy, constraint satisfaction, tool correctness, uncertainty calibration, multilingual/Taglish quality, latency, and cost.
+- [ ] Verify high-risk agent actions cannot bypass human review, release controls, or rollback procedures.
+
+**Current-state boundary:** Part 7.40 is a target architecture. No general-purpose reasoning engine or autonomous agent is claimed as implemented by this documentation update.
+
+## 2026-12-16 follow-up: Scientific Research and Discovery (Blueprint Part 7.41)
+
+### Audit checklist
+- [ ] Inventory research/search connectors, source records, citation generation, datasets, code execution, and existing verification paths.
+- [ ] Verify source provenance, search dates, versions, licensing, retractions, corrections, and claim-to-source traceability.
+- [ ] Test evidence appraisal for study design, sample limitations, bias, conflicts, reproducibility, uncertainty, and causal overclaiming.
+- [ ] Ensure hypotheses, predictions, simulations, and synthetic data are never presented as established findings or observed experiments.
+- [ ] Verify experiment plans include controls, measurable outcomes, safety review, and qualified oversight for consequential or hazardous work.
+- [ ] Confirm reproducible analysis records datasets, transformations, code/environment versions, parameters, and random seeds where applicable.
+- [ ] Test fabricated citation detection, duplicated sources, stale findings, conflicting evidence, and missing-source disclosure.
+- [ ] Audit human/animal subject safeguards, personal data, community knowledge, copyright, license, and restricted research handling.
+- [ ] Require domain-expert review for consequential scientific, clinical, engineering, legal, or policy conclusions.
+
+**Current-state boundary:** Part 7.41 is a research architecture and audit plan, not evidence of a laboratory integration or validated scientific discovery system.
+
+## 2026-12-16 follow-up: Multimodal Perception and Cross-Modal Understanding (Blueprint Part 7.42)
+
+### Audit checklist
+- [ ] Inventory actual image, document, OCR, audio, transcription, video, and structured-media adapters; record exact supported formats and limits.
+- [ ] Test file signature/type validation, size limits, malformed inputs, decompression bombs, malicious metadata, embedded prompt injection, and parser isolation.
+- [ ] Verify OCR results preserve page/region references and confidence; inspect scanned/visual-heavy pages when parsed text is incomplete.
+- [ ] Test audio language identification, transcription, diarization, sound-event description, and translation as separate capabilities with uncertainty labels.
+- [ ] Verify video sampling preserves timestamps and discloses unsampled intervals; distinguish direct observations from inferred events.
+- [ ] Confirm cross-modal claims link to the correct page, region, timestamp, or transcript segment and do not invent alignment.
+- [ ] Test dialects, regional language, scripts, transliteration, code-switching, Taglish, noisy media, and low-confidence extraction.
+- [ ] Verify provider capability, privacy, consent, cost, file limits, and external transfer before routing media.
+- [ ] Test deletion, retention, tenant isolation, accessibility, and safe failure for unsupported modalities.
+
+**Current-state boundary:** Part 7.42 is a target architecture. Existing modality-specific features require separate source audit and acceptance evidence; universal multimodal understanding is not claimed.
+
+## 2026-12-16 follow-up: Long-Term Memory and Personalization Governance (Blueprint Part 7.43)
+
+### Audit checklist
+- [ ] Map conversation history, profile/preferences, durable memory, project state, files, organization knowledge, telemetry, backups, and training-data flows.
+- [ ] Verify each stored data class has a defined purpose, lawful basis/permission, sensitivity classification, provenance, retention, and access policy.
+- [ ] Confirm ordinary conversation use does not silently authorize training or unrelated memory creation.
+- [ ] Test review, correction, disable, export, deletion, expiry, backup retention, and propagation to derived indexes/caches.
+- [ ] Verify account/workspace/tenant isolation in all memory reads, writes, search, vector retrieval, exports, and admin paths.
+- [ ] Test stale and contradictory memory, explicit user corrections, relevance filtering, and current-instruction precedence.
+- [ ] Red-team memory poisoning, prompt-injected write requests, secret capture, cross-tenant leakage, and unauthorized admin access.
+- [ ] Confirm memory, chat history, knowledge/index updates, dataset curation, fine-tuning, and pretraining are separately documented and implemented.
+- [ ] Ensure privacy and deletion limitations are clearly disclosed, including retained copies and legal/security exceptions.
+
+**Current-state boundary:** Part 7.43 is a governance target. Existing persisted chat history is not proof of a complete user-controlled long-term memory system.
+
+## 2026-12-16 follow-up: Simulation and Digital Twin (Blueprint Part 7.44)
+
+### Audit checklist
+- [ ] Inventory current calculators, spreadsheets, simulation code, data feeds, and any claimed digital-twin integrations.
+- [ ] Verify model purpose, system boundary, units, constraints, input provenance, timestamps, transformations, and synthetic-versus-measured data labels.
+- [ ] Confirm model choice is appropriate and sufficiently simple; record version, parameters, calibration, validation, and reproducibility.
+- [ ] Test against independent observations and known baselines; report error, sensitivity, uncertainty, and limits.
+- [ ] Verify scenarios preserve parameter sets and clearly distinguish baseline, optimistic, pessimistic, stress, and user-defined cases.
+- [ ] Ensure simulated outcomes are not presented as observations, guaranteed predictions, or professional certification.
+- [ ] Confirm no physical, financial, infrastructure, or other high-impact actuation occurs without separate authorization and external safety controls.
+- [ ] For any live digital twin claim, verify telemetry freshness, synchronization, state estimation, disconnected/stale handling, access control, and audit logs.
+- [ ] Test tenant isolation, source tampering defenses, sensitive telemetry minimization, compute budgets, cancellation, and paid-resource approval.
+
+**Current-state boundary:** Part 7.44 is a target architecture only. No live digital twin, validated simulator, physical-system control, or predictive guarantee is claimed.
