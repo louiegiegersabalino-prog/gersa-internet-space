@@ -269,7 +269,14 @@ export async function onRequestGet({ request, env }) {
     if (verified.error) return verified.error;
 
     const scope = new URL(request.url).searchParams.get("scope") || "runtime";
-    if (scope === "ai-consistency") {\n      try {\n        return json(await runAIConsistencyAudit());\n      } catch (error) {\n        console.error("[GERSA AI CONSISTENCY AUDIT ERROR]", { name: error?.name || "Error" });\n        return json({ error: "The AI consistency audit could not complete. Please try again later." }, 503);\n      }\n    }\n    if (scope === "code") {
+    if (scope === "ai-consistency") {
+      try {
+        return json(await runAIConsistencyAudit());
+      } catch (error) {
+        console.error("[GERSA AI CONSISTENCY AUDIT ERROR]", { name: error?.name || "Error" });
+        return json({ error: "The AI consistency audit could not complete. Please try again later." }, 503);
+      }
+    }\n    if (scope === "code") {
       try {
         return json(await runRepositoryCodeAudit());
       } catch (error) {
