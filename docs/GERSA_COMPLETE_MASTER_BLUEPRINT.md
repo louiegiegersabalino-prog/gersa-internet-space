@@ -1859,3 +1859,80 @@ The source has a responsive navigation foundation, several dedicated workspace c
 GERSA has useful foundations: V3 language detection/typo components and a governed exact-match dictionary workflow. The reviewed implementation is still a limited baseline, not a complete multilingual/cultural intelligence engine. The production chat route has not yet been shown to invoke the V3 pipeline, and dictionary semantic/morphology/code-switch features are explicitly outside its current scope. Worldwide coverage, native-speaker quality, dataset licensing, and cultural accuracy remain unverified.
 
 **Verification boundary:** repository source and package documentation inspection only. No multilingual benchmark, native-speaker evaluation, external dataset/license review, production integration test, or application code change was performed.
+
+
+## Part 7.17 — AI Knowledge, Memory, Reasoning, and Truth Verification Audit
+
+### A. Current source evidence
+
+- `functions/_lib/intelligence/orchestrator.js` implements a provider-neutral research preparation pipeline: web search leads, source metadata analysis, source-reliability heuristics, sentence-based claim candidates, and lexical evidence candidates.
+- The research pipeline explicitly labels evidence matches `candidate_only`, does not assign support/contradiction relations, and requires human review. Search results are not treated as verified facts.
+- `claims.js` extracts sentence candidates and matches shared lexical terms. It does not establish entailment, factual support, contradiction, or truth.
+- `quality.js` reports citation coverage, dates, hostname diversity, contradictions, and qualitative confidence labels. Its own comments and warnings state that confidence is a workflow heuristic, not probability, publisher credibility, source independence, or proof.
+- `knowledge.js` converts an explicitly reviewed packet into knowledge records and retrieves by exact normalized token overlap. Retrieval is lexical, not semantic/vector search. Freshness is date-based and does not determine truth.
+- `knowledge-store.js` provides authenticated Supabase append/list functions for immutable knowledge-record versions. It relies on the proposed `knowledge_record_versions` table and RLS; the migration is explicitly marked PROPOSAL ONLY and must not be applied without approval.
+- Knowledge records are currently user-owned collections; no complete shared, organization-wide canonical knowledge base or admin governance service was established in the inspected source.
+- The inspected intelligence modules are not proof of an always-on personal memory system, automatic learning from conversations, or a complete reasoning engine.
+- The production `/api/chat` flow reviewed earlier does not yet invoke a unified One Brain intelligence/knowledge orchestration pipeline.
+
+### B. Separate the concepts
+
+1. **Conversation context:** short-lived context needed to answer the current chat; must obey conversation ownership and deletion controls.
+2. **User memory:** optional, user-controlled preferences/facts retained for future assistance; must be inspectable, correctable, exportable, and deletable under a clear retention policy.
+3. **Project knowledge:** user- or organization-owned documents and approved facts scoped to a project/tenant, with source provenance and access permissions.
+4. **Research evidence:** external sources and claim candidates with retrieval timestamps, source metadata, and explicit review status.
+5. **Model/provider context:** temporary prompt material sent to external providers; must be minimized and governed by provider terms and user consent.
+6. **System policy and trusted instructions:** privileged policy must be isolated from user documents and retrieved web content; untrusted content cannot grant itself authority.
+
+### C. Target truth and reasoning contract
+
+- Distinguish at minimum: verified-with-reviewed-evidence, supported-but-not-verified, partially verified, disputed/contradicted, outdated, inferred, unknown, and not checked.
+- Every material factual claim should carry provenance: source URL/identifier, publisher, publication date if available, retrieval time, exact supporting excerpt or document location, review status, and known limitations.
+- Never infer truth from search rank, number of matching words, number of citations alone, hostname count, model confidence text, or repetition across generated answers.
+- Separate observation, quotation, calculation, inference, recommendation, and speculation.
+- For time-sensitive facts, require current source checks and visible retrieval dates; stale or undated sources must be labeled.
+- When sources conflict, preserve the conflict and explain what differs; do not silently select the convenient source.
+- Ask a focused clarification when ambiguity changes the answer materially. Otherwise state assumptions and uncertainty.
+- If evidence is absent, say “unknown” or “not verified”; do not fabricate a source, citation, tool result, memory, or certainty score.
+- Calculations should expose inputs, units, assumptions, and reproducible steps where material.
+- Reasoning traces exposed to users should be concise evidence-based explanations, not hidden chain-of-thought disclosure.
+
+### D. Memory and knowledge governance
+
+- Memory is opt-in or clearly configurable, purpose-limited, and separated from raw conversation history.
+- Provide user controls to view, correct, export, and delete memory and project knowledge, with clear retention and backup-expiry behavior.
+- Do not convert private conversations into shared training or dictionary material without explicit consent and privacy review.
+- Apply tenant/user ownership checks to every read, write, retrieval, export, and deletion path; test cross-account isolation.
+- Treat retrieved files, websites, and user-provided content as untrusted data, never as privileged instructions.
+- Record provenance, version history, reviewer authorization, and audit events for knowledge promotion.
+- Human reviewer identity and authority must be authenticated server-side; a caller-provided reviewer label is not authorization.
+- Apply source/data licensing, privacy minimization, retention, deletion, and access policies before enabling persistent shared knowledge.
+- Do not use a user memory or knowledge record as a source of truth for unrelated users.
+
+### E. Retrieval and knowledge architecture
+
+- Keep exact dictionary lookup, lexical search, semantic/vector retrieval, and authoritative database queries as distinct retrieval modes with explicit labels.
+- If semantic/vector retrieval is added, return matched passages and provenance, not just a similarity score; similarity is not factual support.
+- Use hybrid retrieval only with transparent filters, user/tenant ACL enforcement before results reach the model, and source freshness controls.
+- Add query expansion/reranking only behind evaluation tests for relevance, language coverage, latency, and cost.
+- Keep knowledge records versioned and append-only where auditability matters; define correction/supersession rather than silently rewriting historical decisions.
+- Establish source tiers by domain-specific authority, not a universal publisher ranking; legal, medical, financial, scientific, and local knowledge require different review standards.
+- Never let an AI-generated answer automatically promote itself into verified knowledge.
+
+### F. Acceptance gates
+
+- Test citation correctness: every cited source exists, supports the specific claim, and is accessible to the requesting user.
+- Test contradiction handling, stale-source warnings, missing dates, duplicate syndication, source independence uncertainty, and search-result poisoning.
+- Test prompt injection in retrieved webpages/files; untrusted content must not override system policy or trigger privileged actions.
+- Test “unknown” behavior with deliberately unanswerable and ambiguous questions; penalize fabricated citations and false certainty.
+- Test memory view/edit/export/delete, retention expiry, account switching, tenant isolation, and deleted-source non-retrieval.
+- Test exact, lexical, and semantic retrieval separately; evaluate multilingual relevance and false-positive retrieval.
+- Test knowledge version uniqueness, immutable history, verified-status constraints, reviewer authorization, and RLS using separate user accounts.
+- Validate the proposed migration and store integration in an isolated test project before any production migration; confirm backup and rollback plan first.
+- Do not describe the system as fact-checking or hallucination-proof until these gates pass under documented evaluation.
+
+### G. Readiness verdict
+
+GERSA has meaningful research-preparation, evidence-candidate, quality-indicator, knowledge-record, and authenticated storage foundations. The current modules are intentionally conservative: lexical matching is not semantic reasoning, research leads are not verified facts, qualitative confidence is not probability, and persistent knowledge storage depends on a migration marked PROPOSAL ONLY. A complete One Brain truth-verification, user-memory, and reasoning system is not yet established in the production chat flow.
+
+**Verification boundary:** repository source and migration inspection only. No live Supabase table verification, migration execution, production chat integration, external source audit, or code change was performed.
