@@ -27,7 +27,7 @@ function analyze(input) {
 describe("GERSA Input Engine v3 - Language Analyzer", () => {
   it("has the correct analyzer identity", () => {
     expect(analyzer.name).toBe("language-analyzer");
-    expect(analyzer.version).toBe("3.0.0");
+    expect(analyzer.version).toBe("3.0.1");
     expect(analyzer.feature).toBe("language_detection");
   });
 
@@ -90,6 +90,18 @@ describe("GERSA Input Engine v3 - Language Analyzer", () => {
 
     expect(result.language.confidence).toBeGreaterThanOrEqual(0);
     expect(result.language.confidence).toBeLessThanOrEqual(1);
+  });
+
+  it("keeps heuristic confidence conservative for short Filipino input", () => {
+    const result = analyze("Ako ay kailangan ng tulong");
+    expect(result.language.detected_language).toBe("Filipino");
+    expect(result.language.confidence).toBeLessThanOrEqual(0.75);
+    expect(result.language.confidence).toBeLessThan(0.7);
+  });
+
+  it("caps heuristic confidence even when many lexical signals match", () => {
+    const result = analyze("Please help me build this system and update the software data");
+    expect(result.language.confidence).toBeLessThanOrEqual(0.75);
   });
 
   it("updates language confidence without changing other confidence fields", () => {
