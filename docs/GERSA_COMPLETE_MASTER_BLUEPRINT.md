@@ -2715,3 +2715,71 @@ Each test must record threat ID, severity, affected surface, preconditions, expe
 GERSA has meaningful starting controls: Supabase session verification, input validation, provider allowlists, private user-scoped Storage, hourly generation quotas, generic user-facing errors, and targeted tests. These do not yet amount to a complete AI safety/security program. The highest-priority work is server-enforced authorization for every future capability, prompt-injection and cross-tenant red-team coverage, safe file inspection, spend/concurrency abuse controls, redacted observability, and a rehearsed incident process.
 
 **Verification boundary:** source and workflow inspection only. No live penetration test, red-team execution, production WAF/header/secret review, file malware scan, provider moderation test, or incident drill was performed. No application code, database, credentials, paid service, or production configuration changed.
+
+
+## Part 7.27 — Legal, Privacy, Compliance, Intellectual Property, and Business Governance
+
+### A. Repository findings
+
+Reviewed README, package manifest, ignore rules, conversation/storage migrations, documentation inventory, and prior wallet, marketplace, identity, and data-governance findings.
+
+- No dedicated user-facing Privacy Notice, Terms of Service, Acceptable Use Policy, AI Use Disclosure, cookie notice, Data Processing Agreement, enterprise agreement, refund policy, or copyright/IP policy was found in the inspected repository inventory.
+- README is technical setup guidance, not a privacy notice or customer contract.
+- The app stores account-linked conversations, generated project data, and user files. RLS and private Storage are security controls; they do not themselves establish lawful basis, transparency, retention, data-subject rights, processor contracts, or legal compliance.
+- AI inputs are sent to external providers. A complete provider/subprocessor register, provider retention/training terms, processing-region inventory, international transfer assessment, and deletion propagation process were not established in reviewed source.
+- No user-facing export/deletion workflow, privacy request intake, policy-version acceptance ledger, DPO contact, or retention/purge schedule was established in reviewed paths.
+- Wallet/payment code was not found in reviewed source. Classification of future credits depends on actual funds flow, redemption, transferability, and acceptance—not the label “credits.”
+- No business entity, tax registration, supplier contract, merchant disclosure, or enterprise contract template was established by this source review. .gitignore hygiene does not prove secrets have never entered Git history or external systems.
+
+### B. Philippine legal and regulatory assessment checklist
+
+This is planning guidance, not a legal opinion or a finding of compliance/non-compliance.
+
+1. **RA 10173, Data Privacy Act and NPC rules:** map PIC/PIP roles per purpose; document an appropriate lawful basis; provide notice of data categories, purposes, recipients, retention, rights, and contact details; apply transparency, legitimate purpose, proportionality, accuracy, retention limitation, security, and accountability. Assess DPO/DPS registration applicability using current NPC rules and actual organizational facts. Plan data-subject requests, breach response, processor agreements, and international transfers with Philippine privacy counsel.
+2. **NPC registration/accountability:** maintain data inventory, processing records, vendor register, privacy impact assessment where appropriate, accountable privacy contact, and documented request/incident handling. Do not assume a universal exemption or universal filing obligation.
+3. **RA 11967, Internet Transactions Act and IRR:** if GERSA offers services/marketplace transactions to Philippine consumers, assess online merchant/platform duties, truthful business and service disclosures, transaction records, complaint handling, consumer redress, pricing, renewal/cancellation, refunds, and seller/service-provider identity.
+4. **BSP/payment and stored value:** use an appropriately authorized payment provider. Obtain specialist advice before issuing stored monetary value. BSP e-money classification depends on economic/operational characteristics. Keep internal, non-transferable service credits distinct from cash balances, redeemable/transferable value, or third-party merchant acceptance. Avoid cash-out, peer transfer, or merchant acceptance absent specific legal review. Use hosted checkout and verified server webhooks.
+5. **Copyright/IP:** license source materials, fonts, stock assets, datasets, templates, and model APIs. Define user-content processing license and output rights carefully. Do not promise every AI output is copyright-protected, exclusive, non-infringing, or commercially safe. Review provider terms, attribution, prohibited uses, commercial rights, takedown/reporting, impersonation, and trademark procedures.
+6. **Business/tax/consumer governance:** confirm operating entity, business registration, BIR/invoicing/tax treatment, local permits, merchant-of-record responsibilities, support, complaints, refunds, chargebacks, account closure, and dispute resolution with Philippine professionals.
+
+### C. Required policy and contract set
+
+Before public commercial launch, prepare and version: Privacy Notice; Terms of Service; Acceptable Use Policy; AI Use Disclosure; cookie/tracking notice where applicable; DPA and subprocessor list for enterprise; pricing/credits/subscription/cancellation/refund/failed-generation policies; copyright/IP and user-content license; takedown/reporting and abuse process; security contact and incident communication policy; enterprise order form, SLA, confidentiality, security schedule, and data deletion/return terms. Each needs an effective date, change history, accessible current version, and acceptance evidence where required. A generic checkbox is not a substitute for purpose-specific notice or valid consent.
+
+### D. Data governance requirements
+
+- Map each data category to purpose, lawful basis, source, recipient, storage location, retention, role access, and deletion method.
+- Classify conversations, files, identity, billing, security logs, and sensitive personal information; minimize collection and access.
+- Define category-specific retention and deletion/anonymization, subject to legal holds and obligations.
+- Provide verified and auditable access, correction, objection/blocking, portability where applicable, and deletion request workflows.
+- Maintain AI/payment/hosting/analytics/support subprocessor contracts and register; assess cross-border transfers and provider retention/training settings.
+- Do not reuse customer prompts/files/outputs for training, benchmarking, or public examples by default. Use explicit, informed, revocable opt-in where appropriate.
+- Separate billing records from conversation content and restrict finance/admin access.
+- Policy claims must match verified behavior; do not claim no retention/training, deletion, encryption, or a processing region without evidence.
+
+### E. Commercial launch gates
+
+- Philippine privacy counsel reviews PIC/PIP roles, lawful bases, privacy notice, DPO/DPS registration applicability, processor terms, cross-border transfers, and breach response.
+- Payments counsel reviews wallet/credit design and gateway flow; gateway authorization and signed webhook handling are tested.
+- Business/tax professionals confirm entity, registration, invoicing, tax, consumer disclosures, and merchant responsibilities.
+- IP counsel reviews output disclaimers, source/model licensing, user-content license, complaints, and commercial-use claims.
+- Policies and enterprise agreements are published, versioned, accessible, and aligned with actual system controls.
+- Export/deletion, retention, vendor register, privacy requests, and incident procedures are tested end-to-end.
+- No paid wallet/enterprise launch based on assumptions about regulatory classification, output ownership, provider data use, tax, or licensing.
+
+### F. Authoritative references
+
+- NPC Data Privacy Act: https://privacy.gov.ph/Data-Privacy-Act/
+- NPC rights/accountability: https://privacy.gov.ph/DATA-PRIVACY-ACT/
+- NPC registration FAQs (updated January 5, 2026): https://privacy.gov.ph/pips-and-pics/faqs/
+- DTI RA 11967 and related laws: https://ecommerce.dti.gov.ph/related-laws-policy-issuance/
+- DTI Internet Transactions Act IRR: https://ecommerce.dti.gov.ph/implementing-rules-and-regulations/
+- BSP e-money provisions: https://www.bsp.gov.ph/Regulations/MORB/2023_MORB/2023_MORB_P7/2023_Part%20VII_01%20Electronic%20Payment%20and%20Financial%20Services.pdf
+- IPOPHL copyright: https://www.ipophil.gov.ph/copyright/
+- IPOPHL September 17, 2026 AI-related works notice: https://www.ipophil.gov.ph/news/ipophls-new-draft-guidelines-put-human-creativity-at-the-center-of-copyright-registration-for-ai-related-works/
+
+The IPOPHL AI-related guidance in the cited notice was a draft/proposal, not a final binding rule at publication; re-check status before relying on it.
+
+### G. Readiness verdict and verification boundary
+
+The repository is not yet a complete legal/compliance package for a public commercial AI platform. This review does not establish a violation or compliance status. No legal opinion, entity/tax/NPC registration check, provider contract review, payment gateway due diligence, or production privacy inspection was performed. No code, database, credentials, paid service, or production configuration changed.
