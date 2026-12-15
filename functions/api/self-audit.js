@@ -7,9 +7,27 @@ const PROVIDERS = [
   ["Anthropic", "ANTHROPIC_API_KEY"]
 ];
 const REPOSITORY = "louiegiegersabalino-prog/gersa-internet-space";
-const SOURCE_FILE_LIMIT = 30;
+const SOURCE_FILE_LIMIT = 40;
 const SOURCE_FILE_BYTES_LIMIT = 100_000;
-const SOURCE_SCAN_TIMEOUT_MS = 8_000;
+const SOURCE_SCAN_TIMEOUT_MS = 12_000;
+const SOURCE_SCAN_PRIORITY = [
+  "src/App.jsx",
+  "src/components/MyFiles.jsx",
+  "src/components/DramaCreator.jsx",
+  "src/components/MetaVideoGenerator.jsx",
+  "functions/api/chat.js",
+  "functions/api/image.js",
+  "functions/api/self-audit.js",
+  "functions/api/drama/generate.js",
+  "functions/_lib/engines/index.js",
+  "functions/_lib/engines/gemini.js",
+  "functions/_lib/engines/groq.js",
+  "functions/_lib/engines/openai.js",
+  "functions/_lib/engines/anthropic.js",
+  "functions/_lib/intelligence/orchestrator.js",
+  "functions/_lib/supabase-config.js",
+  "src/lib/supabase.js"
+];
 
 function json(data, status = 200) {
   return Response.json(data, {
@@ -127,7 +145,13 @@ async function runRepositoryCodeAudit() {
         !/(?:^|\/)(?:node_modules|dist|coverage|\.git|vendor|\.next)\//.test(path) &&
         !/(?:^|\/)(?:package-lock|pnpm-lock|yarn\.lock)/.test(path)
       )
-      .sort();
+      .sort((left, right) => {
+        const leftPriority = SOURCE_SCAN_PRIORITY.indexOf(left);
+        const rightPriority = SOURCE_SCAN_PRIORITY.indexOf(right);
+        const leftRank = leftPriority === -1 ? Number.MAX_SAFE_INTEGER : leftPriority;
+        const rightRank = rightPriority === -1 ? Number.MAX_SAFE_INTEGER : rightPriority;
+        return leftRank - rightRank || left.localeCompare(right);
+      });
 
     const selected = candidates.slice(0, SOURCE_FILE_LIMIT);
     const findings = [];
