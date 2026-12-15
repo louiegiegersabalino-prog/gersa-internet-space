@@ -1,6 +1,6 @@
 # GERSA One Brain — Release Readiness and Capability Boundaries
 
-**Status:** Integrated in the One Brain review branch; automated validation passed on commit `ae0c2d99a937eccfdf0ec530d4c7026712aea0f4`.  
+**Status:** Integrated in PR #87 review branch; not merged. The audited implementation commit `42a948dab7ee5e28d2dac758a86e6453e2342711` passed full CI run #49463476703. Subsequent documentation-only commits are subject to the latest branch CI before review.  
 **Production status:** Not merged. No production deployment or database migration has been performed by this change.
 
 ## 1. Connected workflows in this branch
@@ -45,7 +45,7 @@ This branch does not change the existing fixed one-hour request-count quotas, pr
 
 ## 6. Validation and acceptance
 
-The repository CI workflow ran dependency installation, `npm audit --audit-level=high`, the full Vitest suite, and the Vite production build on commit `ae0c2d99a937eccfdf0ec530d4c7026712aea0f4`; all steps passed. The separate Pages preview-build workflow was skipped by its enable-variable gate. Preview deployment and authenticated end-to-end acceptance remain separate checks.
+The repository CI workflow ran dependency installation, `npm audit --audit-level=high`, the full Vitest suite, and the Vite production build on implementation commit `42a948dab7ee5e28d2dac758a86e6453e2342711` in run #49463476703; all steps passed. A documentation-only audit commit `b4e00c2` also passed the same workflow in run #49467253438. The latest documentation reconciliation commit is being revalidated; the separate Pages preview-build workflow remains gated/skipped. Preview deployment and authenticated end-to-end acceptance remain separate checks.
 
 Automated tests/build do not prove that an authenticated phone session, Supabase migration, Cloudflare runtime secret, provider key, or real provider request works. Those require separate Preview acceptance checks. Do not merge or deploy to Production until:
 1. Latest branch CI passes.
