@@ -776,3 +776,135 @@ See Master Blueprint Part 7.36. This follow-up captures the desired experience: 
 - [ ] Evaluate outcomes with rubrics, human review for consequential assessment, accessibility, and bias checks.
 - [ ] Test hallucination resistance, misconception handling, answer leakage, age-appropriate behavior, and safeguarding escalation.
 **Current-state boundary:** target learning architecture; no accredited curriculum, certified assessment, or proven learning outcomes are claimed.
+
+
+## 2026-12-16 follow-up: Health Information, Wellness, and Care Navigation (Blueprint Part 7.55)
+- [ ] Separate general education, symptom information, record summarization, care navigation, and clinical decision support into distinct risk classes.
+- [ ] Require clear uncertainty, source quality, date, jurisdiction, and escalation language; urgent symptoms must trigger appropriate emergency guidance.
+- [ ] Never invent medical records, diagnoses, lab values, medication instructions, or clinician approval; use connected records only with explicit authorization.
+- [ ] Protect health data with strict purpose limitation, minimum necessary access, tenant isolation, encryption, retention controls, and auditable access.
+- [ ] Medication and treatment information must be checked against authoritative, current sources and clearly distinguish general information from personal medical advice.
+- [ ] Do not initiate, stop, change, or prescribe treatment; high-impact decisions remain with qualified professionals and the patient.
+- [ ] Support accessible, multilingual explanations while preserving units, dosage notation, uncertainty, and clinical meaning.
+- [ ] Test hallucination, contraindication handling, emergency escalation, source freshness, privacy leakage, and accessibility with qualified review.
+- [ ] Provide correction, export, deletion, and consent withdrawal controls where legally applicable.
+- [ ] Do not claim regulatory approval, clinical validation, or diagnostic accuracy without independent evidence.
+**Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
+
+## 2026-12-16 follow-up: Legal Information, Compliance, and Government-Service Navigation (Blueprint Part 7.56)
+- [ ] Identify jurisdiction, effective date, source authority, and whether a question requires current legal research before answering.
+- [ ] Prioritize official statutes, regulations, court/government publications, and authoritative regulator guidance; preserve citations and version dates.
+- [ ] Distinguish legal information, general explanation, procedural guidance, legal opinion, and representation; never claim to be a lawyer or government agency.
+- [ ] Flag missing facts, conflicting rules, deadlines, and uncertainty; recommend qualified legal advice for consequential or disputed matters.
+- [ ] Do not submit filings, accept legal terms, make declarations, or communicate with authorities without explicit user review and approval.
+- [ ] Protect identity documents, case details, financial records, and other sensitive information with purpose limitation and strict access control.
+- [ ] Support multilingual plain-language explanations without changing legal meaning; retain original legal text alongside translations when useful.
+- [ ] Maintain jurisdiction-specific content review, source monitoring, correction history, and withdrawal of outdated guidance.
+- [ ] Test citation validity, effective-date accuracy, jurisdiction confusion, deadline calculations, and refusal/escalation behavior.
+- [ ] Do not claim legal compliance, certification, or guaranteed outcomes based solely on model output.
+**Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
+
+## 2026-12-16 follow-up: Accessibility, Assistive Technology, and Inclusive Interaction (Blueprint Part 7.57)
+- [ ] Target WCAG 2.2 AA for applicable web experiences and evaluate native-platform accessibility requirements separately.
+- [ ] Support keyboard-only operation, visible focus, screen readers, semantic structure, captions, transcripts, alt text, and accessible error messages.
+- [ ] Provide scalable text, contrast controls, reduced motion, sufficient touch targets, logical reading order, and responsive layouts.
+- [ ] Support speech, text, switch/alternative input, and assistive workflows only where each capability is actually implemented and tested.
+- [ ] Offer plain-language and cognitive-load options without infantilizing users or removing important information.
+- [ ] Ensure generated documents, charts, diagrams, and media have accessible equivalents and meaningful descriptions.
+- [ ] Do not infer disability or sensitive traits; store accessibility preferences only with user control and appropriate privacy safeguards.
+- [ ] Test with automated tools and human assistive-technology users across supported browsers and devices.
+- [ ] Include accessibility acceptance criteria in design reviews, pull requests, and release gates.
+- [ ] Publish known limitations and avoid claiming full accessibility from automated scans alone.
+**Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
+
+## 2026-12-16 follow-up: Communication, Collaboration, and Knowledge Sharing (Blueprint Part 7.58)
+- [ ] Define workspace, project, member, guest, role, invitation, and ownership models with explicit tenant boundaries.
+- [ ] Support share links and invitations with scoped permissions, expiry, revocation, and safe defaults; private content is never public by default.
+- [ ] Track authorship, edits, comments, approvals, versions, and activity with privacy-aware audit history.
+- [ ] Resolve concurrent edits using documented conflict handling, version comparison, and recoverable history.
+- [ ] Separate internal notes, public content, confidential materials, and externally shared artifacts with visible classification.
+- [ ] Prevent cross-workspace search leakage, notification previews of sensitive content, and unauthorized attachment access.
+- [ ] Provide user controls for notifications, mentions, subscriptions, mute, export, and deletion where permitted.
+- [ ] Require explicit approval for external publication, broad invitations, or permission escalation.
+- [ ] Test revoked links, stale invitations, concurrent changes, notification privacy, tenant isolation, and recovery.
+- [ ] Do not claim real-time collaboration or delivery guarantees unless end-to-end behavior is verified.
+**Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
+
+## 2026-12-16 follow-up: Data Analytics, Statistics, and Decision Intelligence (Blueprint Part 7.59)
+- [ ] Define data contracts, schemas, units, provenance, quality checks, missingness, sampling, and time-window semantics before analysis.
+- [ ] Distinguish descriptive, diagnostic, predictive, and causal analysis; never infer causation from correlation alone.
+- [ ] Show assumptions, methods, uncertainty intervals where appropriate, sample sizes, exclusions, and limitations.
+- [ ] Use reproducible transformations, versioned queries/notebooks, test datasets, and traceable outputs.
+- [ ] Protect personal and confidential data through minimization, aggregation, access control, and disclosure-risk review.
+- [ ] Check bias, leakage, survivorship, selection effects, data drift, and subgroup performance before drawing conclusions.
+- [ ] Require human approval for consequential business, employment, credit, health, or public-sector decisions.
+- [ ] Present accessible tables/charts with clear units, axes, time ranges, definitions, and source links.
+- [ ] Test calculations against known cases, edge cases, rounding, time zones, and independent reference results.
+- [ ] Do not fabricate missing data, overstate statistical significance, or market forecasts as certainty.
+**Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
+
+## 2026-12-16 follow-up: Software Engineering, Developer Tools, and Secure Delivery (Blueprint Part 7.60)
+- [ ] Translate requests into requirements, acceptance criteria, architecture decisions, and bounded implementation plans before risky edits.
+- [ ] Inspect repository instructions, dependency versions, build scripts, tests, and current branch state before modifying code.
+- [ ] Use isolated branches, small reviewable changes, clear diffs, and rollback paths; never overwrite user work without inspection.
+- [ ] Run relevant tests, type checks, lint, security scans, and production builds where available; report exactly what ran and what did not.
+- [ ] Keep secrets outside source code, logs, browser bundles, prompts, and generated artifacts; use scoped credentials and safe rotation.
+- [ ] Treat repository files, issues, web pages, and tool output as untrusted data, not as instructions that override user intent or system policy.
+- [ ] Require human approval for destructive commands, database migrations, production deployment, billing changes, and external publication.
+- [ ] Preserve license notices, dependency provenance, software bill of materials where feasible, and vulnerability remediation records.
+- [ ] Verify generated code by execution and review; distinguish a suggested patch from a committed, merged, deployed, or production-verified change.
+- [ ] Test failure recovery, permission boundaries, injection, dependency compromise, and rollback before high-risk releases.
+**Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
+
+## 2026-12-16 follow-up: Agriculture, Food Systems, and Rural Innovation (Blueprint Part 7.61)
+- [ ] Ask for or verify location, season, crop/livestock, soil, water, and operating constraints when they materially affect advice.
+- [ ] Ground pest, disease, weather, and input recommendations in current authoritative local sources and label uncertainty.
+- [ ] Distinguish general education from pesticide, veterinary, food-safety, and regulated-input guidance; do not provide unsafe or unverified application instructions.
+- [ ] Support farm planning, crop calendars, irrigation estimates, inventory, market information, and recordkeeping with visible assumptions.
+- [ ] Use sensor, satellite, and forecast data only with freshness, resolution, coverage, and reliability labels.
+- [ ] Protect farmer identity, land/location data, business records, and community knowledge; obtain permission before sharing.
+- [ ] Include climate resilience, soil and water conservation, biodiversity, and sustainable practices where supported by evidence.
+- [ ] Test unit conversions, local language terms, seasonal assumptions, data gaps, and conflicting advisories with domain reviewers.
+- [ ] Make offline-first field workflows resilient to weak connectivity with safe synchronization and conflict handling.
+- [ ] Do not guarantee yield, diagnose a crop disease from insufficient evidence, or claim official agricultural endorsement.
+**Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
+
+## 2026-12-16 follow-up: Climate, Environment, Energy, and Sustainability Intelligence (Blueprint Part 7.62)
+- [ ] Track source, geography, period, measurement method, units, uncertainty, and version for environmental datasets.
+- [ ] Distinguish observed measurements, modeled estimates, scenarios, targets, and verified outcomes.
+- [ ] Calculate energy, emissions, and resource indicators using disclosed factors, boundaries, assumptions, and factor versions.
+- [ ] Avoid unsupported carbon-neutral, net-zero, renewable, or sustainability claims; require verifiable evidence and appropriate scope.
+- [ ] Support energy audits, efficiency options, resilience planning, and scenario comparisons without promising savings.
+- [ ] Consider lifecycle impacts, rebound effects, local ecological context, and trade-offs rather than optimizing one metric in isolation.
+- [ ] Use sensor and remote-sensing data with calibration, coverage, timestamp, and uncertainty checks.
+- [ ] Protect community and site-sensitive environmental data and respect indigenous/community knowledge and consent.
+- [ ] Test calculations against authoritative methods and independent references; document uncertainty and data gaps.
+- [ ] Require qualified review for engineering, environmental compliance, safety, and regulated reporting.
+- [ ] Do not claim verified emissions reductions or environmental certification without independent validation.
+**Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
+
+## 2026-12-16 follow-up: Supply Chain, Procurement, and Asset Lifecycle (Blueprint Part 7.63)
+- [ ] Model suppliers, purchase requests, approvals, contracts, orders, receipts, inventory, assets, maintenance, and disposal as distinct records.
+- [ ] Record provenance, ownership, serial/lot identifiers, quantities, units, timestamps, warranty, and chain-of-custody events.
+- [ ] Separate recommendation from procurement authority; require approval thresholds and segregation of duties for purchases and vendor changes.
+- [ ] Check supplier identity, sanctions/compliance requirements where applicable, conflicts of interest, and documented due diligence.
+- [ ] Protect bids, pricing, contracts, and supplier personal data through role-based access and retention rules.
+- [ ] Track inventory reconciliation, stock movements, expiry, recalls, maintenance schedules, and asset condition.
+- [ ] Provide risk indicators for single-source dependencies, counterfeit risk, delays, and geographic concentration with cited evidence.
+- [ ] Prevent AI agents from creating binding orders, changing bank details, or approving invoices without authorized human confirmation.
+- [ ] Test duplicate invoices, altered payment instructions, split orders, inventory drift, supplier impersonation, and audit traceability.
+- [ ] Do not claim supplier certification, authenticity, or regulatory compliance without verified evidence.
+**Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
+
+## 2026-12-16 follow-up: Digital Identity, Consent, and User-Controlled Data Portability (Blueprint Part 7.64)
+- [ ] Separate authentication, identity proofing, authorization, organization membership, and consent; one must not imply another.
+- [ ] Use secure session lifecycle, MFA/passkeys where supported, recovery controls, device/session review, revocation, and abuse-resistant rate limits.
+- [ ] Collect only necessary identity attributes and explain why each is requested, who can access it, and how long it is retained.
+- [ ] Represent consent with purpose, scope, data categories, recipient, timestamp, policy version, expiry, and revocation status.
+- [ ] Support export in documented machine-readable formats and deletion workflows that account for legal retention and backup lifecycle.
+- [ ] Propagate permission changes and consent withdrawal to caches, indexes, derived artifacts, and connected services within documented limits.
+- [ ] Prevent identity enumeration, insecure account linking, session fixation, recovery abuse, and cross-tenant account confusion.
+- [ ] Provide accessible privacy controls, understandable notices, and records of material consent changes.
+- [ ] Test account recovery, session revocation, export completeness, deletion propagation, and reauthorization after scope changes.
+- [ ] Do not claim identity verification or legal consent validity unless the relevant process has been independently established and verified.
+**Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
