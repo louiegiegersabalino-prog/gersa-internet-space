@@ -402,3 +402,12 @@ Defined staged gates for: baseline/rollback; reliability and authorization; cano
 Defined member/admin workflows, user-visible provenance and uncertainty, consent for external/paid operations, save/failure confirmation, privacy precautions, and separation of member usage from privileged admin dashboards.
 
 **Scope:** first-pass source inspection, not a complete line-by-line audit of all repository files. No tests/build were executed. No application code, database, secrets, paid services, or production configuration changed.
+
+
+## Yugto 30 — 309-AI Catalogue Integration Requirements
+
+Added the owner's 309-AI collection as a target GERSA One Brain Multi-AI Intelligence Library. The catalogue is a model inventory and selection layer, not 309 independent brains and not proof of 309 working integrations.
+
+Defined canonical model metadata, provenance-preserving ingestion, duplicate reconciliation, lifecycle states (`catalog_only`, `integration_in_progress`, `configured_unverified`, `verified_tested`, `temporarily_unavailable`, `retired`), task/capability-based routing, optional manual selection, cost/consent controls, member usage dashboard, privileged admin model operations, and acceptance gates.
+
+**Current-state boundary:** the exact original 309 entries have not been reconciled in this update. Existing source review found only a limited set of provider adapters; the 309-model catalogue is not implemented or verified as an operational marketplace. No app, database, credentials, paid service, or production setting was changed. No tests/build were run.
