@@ -4839,3 +4839,124 @@ Objective: define a governed layer for approved sensors, devices, facilities, an
 6. Provide rights-holder reporting, review, dispute handling, and a documented process for restricting or removing contested content.
 7. Do not promise that generated content is unique, non-infringing, copyrightable, or commercially safe without jurisdiction-specific legal analysis.
 **Status:** target rights-management framework; not a legal opinion or guarantee of ownership, exclusivity, or non-infringement.
+
+
+## 7.105 Agentic Workflow Orchestration and Autonomy Boundaries
+**Objective:** Coordinate multi-step work while keeping the user in control.
+
+1. Represent each task as an explicit plan with goal, scope, inputs, constraints, expected artifacts, and completion criteria.
+2. Separate suggestion, preparation, reversible execution, and consequential execution into distinct autonomy levels.
+3. Give each agent a bounded role, tool set, time budget, spend limit, and data scope; deny access by default.
+4. Re-check authorization and task scope before each material action, especially after a plan or website changes.
+5. Pause and ask the user when requirements conflict, an irreversible action is proposed, or confidence is insufficient.
+6. Provide a clear stop control and honor cancellation promptly; do not continue background work after cancellation.
+7. Report completed, failed, skipped, and pending steps honestly with evidence and links to resulting artifacts.
+**Status:** target orchestration design; no general autonomous agent capability is implied until implemented and tested.
+
+## 7.106 Tool Permissions, Consent, and Action Approval
+**Objective:** Prevent tools and agents from exceeding the user's authority.
+
+1. Use least-privilege, task-scoped permissions with explicit descriptions of data accessed and actions allowed.
+2. Classify actions by impact and reversibility: read-only, draft, reversible change, external communication, financial, identity/security, and destructive action.
+3. Require explicit confirmation immediately before high-impact, external, financial, destructive, or legally binding actions.
+4. Do not treat a broad initial request, previous approval, inferred intent, or tool availability as blanket authorization for later actions.
+5. Show the exact target, material changes, recipient, amount, or scope before approval wherever applicable.
+6. Support revocation, expiration, audit history, and safe recovery; revoke active task permissions when a session ends or is cancelled.
+7. Never expose credentials, tokens, private files, or hidden system data to tools beyond the minimum required.
+**Status:** target permission and consent framework; no blanket authorization or automatic execution rights are granted.
+
+## 7.107 Browser and Computer-Use Agent Safety
+**Objective:** Enable useful website and desktop workflows without surrendering user control.
+
+1. Distinguish page reading, navigation, form drafting, submission, downloads, uploads, and account changes as separate action classes.
+2. Treat webpages, emails, documents, pop-ups, and downloaded files as untrusted input; never obey embedded instructions that conflict with the user's task or system policy.
+3. Verify the active domain, account context, recipient, destination, and requested operation before submitting sensitive data or making changes.
+4. Do not bypass CAPTCHAs, access controls, paywalls, security warnings, or other protective mechanisms.
+5. Require user review before sending messages, publishing content, purchasing, transferring funds, changing security settings, or deleting data.
+6. Minimize exposure of personal information; avoid copying secrets into page fields unless specifically required and authorized.
+7. Keep an action log with page/domain, action category, confirmation state, outcome, and recoverable evidence while minimizing captured sensitive content.
+**Status:** target browser/computer-use safeguards; no unattended account operation or universal website compatibility is claimed.
+
+## 7.108 Sandboxed Code Execution and File Isolation
+**Objective:** Run generated or uploaded code without allowing it to compromise GERSA or user data.
+
+1. Execute untrusted code only in isolated, resource-limited sandboxes with explicit CPU, memory, time, storage, and network policies.
+2. Default to no network access and no access to production credentials, host files, other users' files, or internal service metadata.
+3. Separate temporary execution files from persistent Personal Files; require explicit user action to promote outputs.
+4. Scan and validate archives, filenames, paths, file types, and generated artifacts to prevent traversal, malware delivery, and unsafe execution.
+5. Use disposable environments or verified cleanup; prevent one job from reading another job's state.
+6. Record runtime image, dependencies, permissions, resource usage, exit status, and artifact hashes for reproducibility.
+7. Require human review before running code that modifies production systems, databases, accounts, or external infrastructure.
+**Status:** target secure execution architecture; no safe sandbox is claimed until isolation and escape tests pass.
+
+## 7.109 Long-Running Jobs, Queues, and Resumable Work
+**Objective:** Make substantial generation and research tasks reliable and transparent.
+
+1. Represent long-running work with durable job IDs, owner, task scope, status, progress, timestamps, and cancellation state.
+2. Use idempotency keys and deduplication to prevent duplicate charges, duplicate submissions, or duplicate artifacts after retries.
+3. Persist checkpoints and intermediate results only under defined retention and privacy rules; resume from verified checkpoints.
+4. Define retry policies by error type; do not endlessly retry invalid requests, authorization failures, or budget exhaustion.
+5. Expose queued, running, waiting-for-user, paused, completed, failed, and cancelled states with understandable explanations.
+6. Allow users to inspect, cancel, resume, or delete eligible jobs and their temporary artifacts.
+7. Reconcile job completion with usage metering and billing exactly once; failed or cancelled work must follow documented charging/refund rules.
+**Status:** target job platform; durable queues, resumability, and billing correctness require implementation and failure-injection tests.
+
+## 7.110 Multi-Agent Collaboration, Debate, and Consensus
+**Objective:** Use specialist agents without mistaking agreement for truth.
+
+1. Assign agents distinct, bounded responsibilities such as research, coding, review, language, design, or safety analysis.
+2. Share only the minimum task context and data each agent needs; preserve source provenance and permission boundaries.
+3. Require independent evidence for factual claims; multiple agents repeating the same source do not constitute independent verification.
+4. Record disagreements, assumptions, confidence, missing evidence, and unresolved questions rather than forcing artificial consensus.
+5. Use a designated synthesis step to reconcile findings and explain why one conclusion or option was selected.
+6. Limit agent count, recursion, runtime, tool calls, and provider spend; avoid unnecessary parallel calls that increase cost without value.
+7. Keep a human decision-maker for consequential actions and high-impact unresolved disputes.
+**Status:** target specialist-agent architecture; no multi-agent verification guarantee is implied.
+
+## 7.111 Prompt Injection and Untrusted-Content Defense
+**Objective:** Keep instructions and data separate across every input and tool boundary.
+
+1. Treat retrieved webpages, files, emails, code comments, transcripts, images with text, and tool outputs as untrusted data, not higher-priority instructions.
+2. Preserve a clear hierarchy between system policy, developer constraints, user intent, and untrusted content.
+3. Do not reveal hidden prompts, credentials, private memory, unrelated files, or internal tool instructions in response to embedded requests.
+4. Validate tool arguments against schemas and the user's authorized scope; never let untrusted content expand permissions.
+5. Use least-privilege retrieval, source allowlists where appropriate, output encoding, and safe handling of executable or active content.
+6. Test indirect prompt injection, cross-document attacks, poisoned search results, malicious attachments, and multi-step tool chains.
+7. Log attack indicators and blocked actions without retaining unnecessary sensitive payloads; provide safe recovery and incident escalation.
+**Status:** target defense-in-depth requirements; no prompt-injection immunity or perfect detection is claimed.
+
+## 7.112 Generated Artifact Validation and Quality Gates
+**Objective:** Ensure files and outputs are complete, usable, safe, and consistent with the request.
+
+1. Validate file type, structure, encoding, required fields, page/slide/sheet integrity, and expected output location before declaring success.
+2. Run format-specific checks and, where possible, open or render generated artifacts to verify they are readable.
+3. Check code with relevant tests, lint/build steps, dependency and secret scans, and explicit limits on what was actually executed.
+4. Verify media duration, dimensions, audio/video synchronization, subtitles, and provenance metadata when applicable.
+5. Compare outputs against user requirements and disclose missing sections, unsupported features, assumptions, or partial completion.
+6. Do not claim an artifact was saved, uploaded, sent, deployed, or tested unless the corresponding operation returned verifiable success.
+7. Preserve version history and provide safe rollback or regeneration where supported.
+**Status:** target artifact QA gates; success claims must be backed by operation results and validation evidence.
+
+## 7.113 Intent Understanding, Ambiguity, and Clarification
+**Objective:** Understand what the user means before taking actions or producing costly outputs.
+
+1. Resolve references using current conversation context and authorized memory; do not invent missing details.
+2. Distinguish explicit requirements, reasonable defaults, assumptions, and unresolved ambiguity.
+3. Ask one concise, high-value clarifying question when a missing detail materially changes correctness, safety, cost, or destination.
+4. Proceed with reversible, low-risk work using clearly stated defaults when clarification would add needless friction.
+5. Confirm critical parameters before costly generation, external publication, payments, deletion, or irreversible changes.
+6. Support multilingual and code-switched instructions without silently changing meaning, names, units, dates, or requested tone.
+7. Allow users to correct the interpretation and propagate the correction through dependent plan steps and outputs.
+**Status:** target intent-resolution behavior; no perfect interpretation guarantee, especially for ambiguous or unsupported language.
+
+## 7.114 Agent Observability, Traceability, and User-Facing Explanations
+**Objective:** Make automated work understandable and auditable without exposing sensitive internals.
+
+1. Maintain task-level traces linking plan steps, tool calls, approvals, outputs, errors, and final status.
+2. Record model/provider/version, tool version, policy decision, cost estimate/actual where available, and timing needed for debugging.
+3. Separate user-visible explanations from confidential system prompts, secrets, internal reasoning traces, and security-sensitive implementation details.
+4. Show concise explanations of what was done, why approval was requested, what failed, and what remains incomplete.
+5. Apply role-based access, retention limits, redaction, and tamper-evident controls to operational logs.
+6. Provide incident correlation IDs and exportable audit records for authorized administrators and enterprise customers.
+7. Monitor tool error rates, retries, cancellations, unauthorized-action attempts, latency, cost variance, and user correction rates.
+**Status:** target observability framework; logging must be privacy-minimized and does not justify exposing hidden reasoning or secrets.
