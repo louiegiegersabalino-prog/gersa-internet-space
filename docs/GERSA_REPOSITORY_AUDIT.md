@@ -1171,7 +1171,11 @@ See Master Blueprint Part 7.36. This follow-up captures the desired experience: 
 - [ ] Separate ASR, diarization, translation, synthesis, voice conversion, and audio understanding capability status.
 - [ ] Test dialects, code-switching, names, timestamps, noise, semantic preservation, and uncertainty.
 - [ ] Require consent for recording/voice cloning; disclose synthetic voices and protect voiceprints.
-- [ ] **Boundary:** no voice identity or language-quality guarantee without specific evaluation.
+- [ ] Test natural turn-taking, streaming latency, interruption/barge-in, end-of-turn detection, noise recovery, and reconnect behavior.
+- [ ] Verify push-to-talk, visible listening state, mute/stop controls, and explicit permission for any wake-word or hands-free mode.
+- [ ] Verify Filipino, Taglish, English, dialect, names, and code-switching performance against measured model support; keep voice and text in one conversation context.
+- [ ] Provide user-controlled voice/speaking-style choices without anthropomorphic claims; disclose cloud processing and costs and prevent silent paid fallback.
+- [ ] **Boundary:** no voice identity or language-quality guarantee without specific evaluation; no covert always-on recording or unauthorized voice cloning.
 
 ### 7.96 Video and live media
 - [ ] Separate video understanding, editing, generation, streaming, and real-time perception.
