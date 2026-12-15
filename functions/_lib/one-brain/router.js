@@ -36,7 +36,9 @@ export function resolveOneBrainCapability(understanding) {
     if (hasAny(text, [
       /\b(generate|create|make|edit|draw|design)\s+(?:(?:me|us)\s+)?(?:an?\s+)?(?:[\w-]+\s+){0,3}(image|picture|photo|illustration|poster|logo)\b/,
       /\b(gumawa|igawa)\s+(?:ka\s+)?(?:ng\s+)?(?:[\w-]+\s+){0,3}(larawan|imahe|poster|logo)\b/,
-      /\b(gawan)\s+mo\s+(?:ako\s+)?(?:ng\s+)?(?:[\w-]+\s+){0,3}(larawan|imahe|image|picture|poster|logo)\b/
+      /\b(gawan)\s+mo\s+(?:ako\s+)?(?:ng\s+)?(?:[\w-]+\s+){0,3}(larawan|imahe|image|picture|poster|logo)\b/,
+      /\b(draw|paint|illustrate)\s+(?:(?:me|us)\s+)?(?:a\s+|an\s+|the\s+)?(?:[\w-]+\s+){0,3}(dragon|cat|dog|person|character|portrait|landscape|city|house|robot|spaceship|creature|mascot|logo|scene|planet|castle|ship|vehicle)\b/,
+      /\b(iguhit|ipinta)\s+(?:mo\s+)?(?:ang\s+)?(?:[\w-]+\s+){0,2}(dragon|pusa|aso|tao|karakter|larawan|tanawin|lungsod|bahay|robot|nilalang|planeta|kastilyo)\b/
     ])) return "image_generation";
 
     if (hasAny(text, [
