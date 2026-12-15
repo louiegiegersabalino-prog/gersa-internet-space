@@ -13,6 +13,32 @@ import DramaCreator from "./components/DramaCreator";
 import MetaVideoGenerator from "./components/MetaVideoGenerator";
 import ConversationSidebar from "./components/ConversationSidebar";
 
+const CHAT_MESSAGE_SELECT = "id,role,content,provider,created_at,attachment_path,attachment_mime_type,model";
+const LEGACY_CHAT_MESSAGE_SELECT = "id,role,content,provider,created_at";
+
+function isMissingChatAttachmentColumns(error) {
+  return error?.code === "42703" ||
+    error?.code === "PGRST204" ||
+    /attachment_path|attachment_mime_type/i.test(error?.message || "");
+}
+
+async function loadChatMessages(conversationId, userId) {
+  const load = select => supabase
+    .from("ai_messages")
+    .select(select)
+    .eq("conversation_id", conversationId)
+    .eq("user_id", userId)
+    .order("created_at", { ascending: true });
+
+  let result = await load(CHAT_MESSAGE_SELECT);
+  if (isMissingChatAttachmentColumns(result.error)) {
+    // Keep text-only history available while the optional attachment migration
+    // is pending. Image previews become available after the migration is applied.
+    result = await load(LEGACY_CHAT_MESSAGE_SELECT);
+  }
+  return result;
+}
+
 export default function App() {
   const [session, setSession] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
@@ -121,12 +147,7 @@ export default function App() {
         if (rows.length) {
           const latest = rows[0];
           setActiveConversationId(latest.id);
-          const { data: messages, error: messageError } = await supabase
-            .from("ai_messages")
-            .select("id,role,content,provider,created_at,attachment_path,attachment_mime_type,model")
-            .eq("conversation_id", latest.id)
-            .eq("user_id", userId)
-            .order("created_at", { ascending: true });
+          const { data: messages, error: messageError } = await loadChatMessages(latest.id, userId);
 
           if (cancelled) return;
           if (messageError) {
@@ -218,12 +239,7 @@ export default function App() {
     setHistoryLoading(true);
     setHistoryError("");
     try {
-      const { data, error } = await supabase
-        .from("ai_messages")
-        .select("id,role,content,provider,created_at,attachment_path,attachment_mime_type,model")
-        .eq("conversation_id", conversationId)
-        .eq("user_id", session.user.id)
-        .order("created_at", { ascending: true });
+      const { data, error } = await loadChatMessages(conversationId, session.user.id);
 
       if (requestId !== conversationLoadRequestRef.current) return;
       if (error) {
