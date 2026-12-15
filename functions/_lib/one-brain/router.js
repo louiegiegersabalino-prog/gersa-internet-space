@@ -56,6 +56,12 @@ export function resolveOneBrainCapability(understanding) {
   ])) return "automation";
 
   if (["creation", "modification", "technical", "troubleshooting"].includes(intent)) {
+    // Keep explicit drawing requests distinct from generic image generation.
+    if (hasAny(text, [
+      /\b(draw|drawing|paint|painting|illustrate)\b/,
+      /\b(iguhit|iguhit mo|ipinta|pintahan)\b/
+    ])) return "drawing";
+
     if (hasAny(text, [
       /\b(generate|create|make|edit|draw|design)\s+(?:(?:me|us)\s+)?(?:an?\s+)?(?:[\w-]+\s+){0,3}(image|picture|photo|illustration|poster|logo)\b/,
       /\b(gumawa|igawa)\s+(?:ka\s+)?(?:ng\s+)?(?:[\w-]+\s+){0,3}(larawan|imahe|poster|logo)\b/,
@@ -80,10 +86,7 @@ export function resolveOneBrainCapability(understanding) {
       /\b(gumawa|iguhit)\s+(ka\s+)?(ng\s+)?(sketch|wireframe)\b/
     ])) return "sketching";
 
-    if (hasAny(text, [
-      /\b(draw|drawing|paint|painting|illustrate)\b/,
-      /\b(iguhit|iguhit mo|ipinta|pintahan)\b/
-    ])) return "drawing";
+
 
     if (hasAny(text, [
       /\b(lettering|calligraphy|typography)\b/,
