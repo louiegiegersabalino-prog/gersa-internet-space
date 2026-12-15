@@ -2783,3 +2783,130 @@ The IPOPHL AI-related guidance in the cited notice was a draft/proposal, not a f
 ### G. Readiness verdict and verification boundary
 
 The repository is not yet a complete legal/compliance package for a public commercial AI platform. This review does not establish a violation or compliance status. No legal opinion, entity/tax/NPC registration check, provider contract review, payment gateway due diligence, or production privacy inspection was performed. No code, database, credentials, paid service, or production configuration changed.
+
+
+## Part 7.28 — Business Model, Monetization, Subscriptions, AI Credits, and Financial Sustainability
+
+### A. Current repository findings
+
+Reviewed:
+- `package.json`
+- `functions/api/chat.js`, `image.js`, and `drama/generate.js`
+- `functions/_lib/engines/index.js`
+- `functions/api/_lib/usage-limit.js` and its tests
+- `wrangler.jsonc`, README, and repository-wide finance/pricing/marketplace file inventory
+
+Findings:
+- No wallet, cash balance, AI credit ledger, payment order, GCash/Maya gateway, payment webhook, subscription, paid-plan entitlement, invoice, refund, settlement, provider cost ledger, or financial admin dashboard implementation was found in the inspected repository tree.
+- Existing `ai_usage_windows` controls fixed hourly request allowances. They are not money balances, billable usage records, provider-cost accounting, or subscription entitlements.
+- Chat returns the reply and provider name; Image returns image data, MIME type, and model; Drama persists generated project content. The inspected responses do not establish token/compute usage, confirmed provider cost, customer charge, price version, settlement ID, or refund reference.
+- Chat and Drama use the shared provider router; Image uses Workers AI directly. Provider fallback can change the actual provider from the user's selected provider. A future paid receipt must use the actual provider/model and applicable price version, not only the requested provider.
+- The current provider router does not establish a central model catalogue with verified capabilities, commercial availability, price version, health, or per-request cost. A vendor catalogue count (including the proposed 309-model target) is not proof of integration, availability, or paid entitlement.
+- Package scripts and inspected code do not show a subscription billing service, recurring renewal processor, customer payment portal, accounting reconciliation, or revenue/margin reporting.
+- No finance calculations, payment integration, or live provider cost checks were performed. This is source inspection only.
+
+### B. Business model principles
+
+- Keep the basic GERSA workspace and paid external/model usage clearly distinguished. Do not promise unlimited generation or imply that every catalogue model is included in a subscription.
+- Use a transparent hybrid model: optional subscription for workspace features/allowances, plus separately metered AI credits or per-job charges for variable-cost generation. Final plan packaging and prices require measured costs and user research.
+- Separate **cash balance**, **non-cash service credits**, **subscription entitlement**, and **promotional credits**. They are different accounting and legal objects; never silently convert one into another.
+- Do not assume 1 credit equals ₱1. Credit denomination must be explained, versioned, and linked to a transparent price schedule. If credits are merely an internal unit of service, keep them non-transferable and non-cash-redeemable unless legal review approves otherwise.
+- Use customer-funded usage and hard preflight budgets. GERSA must not knowingly front provider costs for an unreserved paid request.
+- Treat top-ups as customer liabilities or deferred balances until properly consumed or otherwise lawfully recognized; do not count gross deposits as earned revenue or profit.
+- Calculate business sustainability from collected, settled revenue less payment fees, provider costs, refunds/chargebacks, taxes, infrastructure, support, and other operating costs. Fund infrastructure growth from verified net operating surplus, not gross wallet deposits.
+- Keep a Free-first development posture; do not upgrade Cloudflare, Supabase, or provider plans without measured need, budget, and owner approval.
+
+### C. Proposed monetization structure (planning only)
+
+1. **Free workspace:** account and basic productivity features with clearly stated fair-use limits. No hidden paid provider calls.
+2. **Optional subscription tiers:** may provide workspace capabilities, collaboration/storage allowances, priority queue, administration, or a defined monthly allowance. Subscription does not automatically include unlimited variable-cost AI.
+3. **AI credits / pay-as-you-go:** user chooses a model or GERSA auto-routing; show estimated cost/credit range before paid work and actual charge after successful settlement.
+4. **Marketplace models:** separately opt-in, entitlement-gated model catalogue. Each entry must show provider, model/version, modality, availability state, pricing unit, minimum/maximum charge, limitations, data handling link, and whether GERSA has verified the integration.
+5. **Business/enterprise:** negotiated seats, workspace controls, audit, support/SLA, data processing terms, volume commitments, and separately metered high-cost model/media workloads.
+6. **Promotional credits:** separately tracked with issuer, grant reason, expiry, eligible products, refundability, and abuse controls; never disguise them as cash.
+
+Plan names, monthly prices, allowances, taxes, and margin targets remain undecided until actual provider rates, payment fees, tax obligations, operating costs, and demand are measured.
+
+### D. Cost and price engine
+
+For each model/operation, maintain immutable, effective-dated price versions with:
+- Provider, model ID/version, modality, region, pricing unit and currency.
+- Input/output token rates or image/video/audio/compute unit rates where applicable.
+- Minimum charge, rounding rules, provider-specific fees, retries and fallback billing behavior.
+- Price source, retrieval timestamp, verification status, effective start/end, and reviewer.
+- GERSA platform fee/markup, payment fee allocation, tax treatment (as reviewed by professionals), and customer-facing displayed price.
+
+Estimate before execution using conservative upper bounds and reserve enough funds/credits. Record actual usage returned by the provider where available; otherwise mark cost as estimated/unconfirmed and do not represent it as exact. Never invent token usage or model costs when an adapter does not return them.
+
+Suggested unit economics per successful job:
+- Gross collected service charge, excluding customer wallet deposits.
+- Less provider cost, payment processing fees, refunds/chargebacks, taxes and applicable pass-through charges.
+- Less attributable infrastructure/support costs where measurable.
+- Result: contribution margin and net operating result, with methodology and time period stated.
+
+Do not conceal fallback provider cost differences. If fallback changes the price materially, require a pre-authorized maximum budget or stop and ask the user before continuing.
+
+### E. Wallet, credit, and payment architecture
+
+Retain the proposed ledger architecture from the earlier wallet audit:
+- `wallet_accounts`, `wallet_transactions`
+- `payment_orders`, `payment_webhook_events`
+- `ai_credit_accounts`, `ai_credit_transactions`
+- `ai_usage_records`, `ai_usage_reservations`, `ai_settlements`
+- `ai_model_catalog`, `ai_model_price_versions`
+- `refunds_reversals`, `financial_reconciliation_runs`
+- `admin_financial_audit_logs`
+
+Required controls:
+- Gateway-hosted checkout where possible; verify signed server-to-server payment webhooks, amount, currency, order reference, provider transaction ID, and event replay/idempotency.
+- Never credit a wallet from a browser success redirect or client-supplied payment status.
+- Use immutable double-entry-style or otherwise fully reconcilable ledger entries; never directly overwrite a balance without a corresponding auditable transaction.
+- Reserve/authorize a request budget before calling a paid provider; settle only after successful billable output and confirmed usage. Release reservation on failure/cancel; issue auditable refund/reversal on partial failure or dispute.
+- Use unique request IDs and idempotency keys across retries, provider callbacks, webhook events, and settlement. Prevent duplicate charges, duplicate top-ups, negative balances, and concurrent double-spend.
+- Separate cash ledger, purchased service credits, subscription allowances, promotional credits, and usage reservations.
+- Maintain daily gateway-to-ledger reconciliation, exception queues, chargeback handling, refund reasons, and finance audit logs.
+- Never store raw card details or payment credentials. Use an appropriately authorized payment provider and obtain Philippine regulatory advice before introducing stored-value or cash-like wallet features.
+
+### F. Member and admin financial dashboards
+
+**Member dashboard** (own account only):
+- Cash balance if legally and operationally applicable; purchased, promotional, and subscription credits separately.
+- Pending reservations, successful deductions, failed/released reservations, refunds, expiry rules, receipts and transaction history.
+- AI model/provider usage, date range, request status, actual versus estimated charge, and downloadable statements.
+- Plan renewal/cancellation, usage limits, budget alerts, and spending controls.
+- Clear distinction between requested provider and actual provider after fallback.
+
+**Admin finance dashboard** (strict server-authorized roles):
+- Aggregate liabilities by wallet/credit type, top-ups, unspent balances, subscriptions, settled revenue, refunds, chargebacks, taxes/fees, provider spend, and contribution margin.
+- Cost and usage by provider/model/version/tenant/period; price changes and anomalous spend.
+- Reconciliation exceptions, failed webhooks, duplicate/replayed events, negative-balance attempts, suspicious top-ups, and refund queues.
+- Separate financial reporting from ordinary support access; sensitive actions require strong authorization, audit logs, and dual approval where appropriate.
+- Never expose one member's transaction details to another member or ordinary support staff without a defined, authorized purpose.
+
+### G. Marketplace and entitlement governance
+
+- Model states: `catalog_only`, `integration_in_progress`, `configured_unverified`, `verified_tested`, `temporarily_unavailable`, `retired`.
+- Only `verified_tested` models may be presented as ready for paid generation; display other states honestly or hide them from purchase.
+- Each model must pass capability, region, provider account, pricing, commercial terms, safety, latency, output validity, and billing tests.
+- Subscription entitlement and model entitlement are separate checks. A paid plan does not grant every marketplace model by default.
+- User-selected model and automatic routing must respect allowed providers, budget, region, data policy, and plan. No silent paid model substitution or unapproved parallel/fusion calls.
+- Show total estimated spend for sequential/parallel/consensus workflows before execution; each sub-call must be included in the reservation.
+- Apply per-user, tenant, model, route, and global spend ceilings, concurrency controls, daily/monthly budgets, and emergency provider kill switches.
+
+### H. Launch gates and acceptance tests
+
+- Reconcile every successful paid job from preflight estimate → reservation → provider execution → actual/estimated usage → settlement → receipt.
+- Test failure, timeout, cancellation, fallback, partial output, provider retry, duplicate request, webhook replay, concurrent requests, refund, chargeback, and reconciliation mismatch.
+- Prove a user cannot spend another user's balance or access another tenant's financial data; verify server-side roles and RLS.
+- Verify no negative balance, double-spend, double top-up, or duplicate settlement under concurrency.
+- Confirm displayed price and price version match the amount charged; show estimate versus confirmed cost honestly.
+- Verify model catalogue status and pricing provenance before paid listing.
+- Run a shadow ledger with no real money movement before launch; then controlled low-value payment tests with an authorized gateway and owner approval.
+- Obtain privacy, consumer, tax, and payment regulatory review before real-money wallet or subscription launch.
+- Set a positive contribution-margin target only after measured provider, payment, tax, support, and infrastructure costs are available. Pause or reprice loss-making models rather than subsidize them unknowingly.
+
+### I. Readiness verdict and verification boundary
+
+The current repository has basic request quotas and provider routing but no implemented wallet, payment, subscription, AI credit, model pricing, financial ledger, settlement/refund, or finance dashboard in the inspected tree. Monetization remains a blueprint, not a live capability. The safest path is first to measure actual provider costs and usage, then build a no-money shadow ledger and entitlements, then integrate a licensed gateway after legal review and explicit owner approval. No prices, provider rates, margins, or revenue projections are asserted here.
+
+**Verification boundary:** repository source and file-inventory inspection only. No live provider pricing, payment gateway, bank settlement, subscription, taxes, accounting records, or user demand was measured. No code, database, credentials, paid service, or production configuration changed.
