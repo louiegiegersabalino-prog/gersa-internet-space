@@ -6,59 +6,201 @@ const PROVIDERS = [
   ["OpenAI", "OPENAI_API_KEY"],
   ["Anthropic", "ANTHROPIC_API_KEY"]
 ];
+const REPOSITORY = "louiegiegersabalino-prog/gersa-internet-space";
+const SOURCE_FILE_LIMIT = 30;
+const SOURCE_FILE_BYTES_LIMIT = 100_000;
+const SOURCE_SCAN_TIMEOUT_MS = 8_000;
+
+function json(data, status = 200) {
+  return Response.json(data, {
+    status,
+    headers: { "Cache-Control": "no-store, max-age=0", Pragma: "no-cache" }
+  });
+}
+
+async function verifyMember(request, env) {
+  const config = getSupabaseConfig(env);
+  if (config.error) return { error: json({ error: "GERSA runtime configuration is incomplete. Please contact the administrator." }, 503) };
+
+  const authorization = request.headers.get("Authorization") || "";
+  const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+  if (!token) return { error: json({ error: "Please sign in to run Self-Audit." }, 401) };
+
+  const authResponse = await fetch(`${config.supabaseUrl}/auth/v1/user`, {
+    method: "GET",
+    headers: { apikey: config.anonKey, Authorization: `Bearer ${token}` }
+  });
+  if (!authResponse.ok) return { error: json({ error: "Your session is invalid. Please sign in again." }, 401) };
+  return { config };
+}
+
+function scanSourceText(path, source) {
+  const findings = [];
+  const rules = [
+    {
+      id: "dynamic-code-execution",
+      severity: "high",
+      title: "Dynamic code execution",
+      pattern: /\beval\s*\(|\bnew\s+Function\s*\(/g,
+      detail: "Dynamic code execution can turn untrusted input into executable code. Confirm the input is fully trusted or replace this pattern."
+    },
+    {
+      id: "unsafe-html-rendering",
+      severity: "medium",
+      title: "Potentially unsafe HTML rendering",
+      pattern: /dangerouslySetInnerHTML\s*=|\.innerHTML\s*=|insertAdjacentHTML\s*\(/g,
+      detail: "Direct HTML insertion can create cross-site scripting risk when content is not safely sanitized."
+    },
+    {
+      id: "service-role-reference",
+      severity: "critical",
+      title: "Supabase service-role credential reference",
+      pattern: /SUPABASE_SERVICE_ROLE_KEY|service_role/g,
+      detail: "A service-role credential reference was found in tracked source. Verify that no actual service-role secret is committed or exposed to browser code."
+    },
+    {
+      id: "credential-literal",
+      severity: "critical",
+      title: "Possible hard-coded credential",
+      pattern: /(?:api[_-]?key|secret|access[_-]?token|private[_-]?key)\s*[:=]\s*["'`][A-Za-z0-9_./+=-]{20,}["'`]/gi,
+      detail: "A credential-like literal was detected. The matched value is deliberately withheld; verify whether it is a real secret or a harmless test/example value."
+    },
+    {
+      id: "provider-key-literal",
+      severity: "critical",
+      title: "Possible provider key literal",
+      pattern: /(?:sk-[A-Za-z0-9_-]{20,}|AIza[A-Za-z0-9_-]{30,}|gh[pousr]_[A-Za-z0-9]{30,}|xox[baprs]-[A-Za-z0-9-]{20,})/g,
+      detail: "A string resembles a known provider credential format. The value is withheld from the report."
+    }
+  ];
+
+  for (const rule of rules) {
+    rule.pattern.lastIndex = 0;
+    let match;
+    while ((match = rule.pattern.exec(source)) !== null) {
+      const line = source.slice(0, match.index).split("\n").length;
+      findings.push({
+        id: rule.id,
+        severity: rule.severity,
+        title: rule.title,
+        file: path,
+        line,
+        detail: rule.detail
+      });
+      if (findings.length >= 60) return findings;
+      if (match[0].length === 0) rule.pattern.lastIndex++;
+    }
+  }
+
+  if (/Access-Control-Allow-Origin\s*["':=,]+\s*\*/i.test(source) &&
+      /Access-Control-Allow-Credentials\s*["':=,]+\s*true/i.test(source)) {
+    findings.push({
+      id: "cors-wildcard-credentials",
+      severity: "high",
+      title: "Wildcard CORS with credentials",
+      file: path,
+      line: 1,
+      detail: "The same file appears to allow wildcard origins and credentials. Review the actual response behavior and restrict trusted origins."
+    });
+  }
+  return findings;
+}
+
+async function runRepositoryCodeAudit() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SOURCE_SCAN_TIMEOUT_MS);
+  try {
+    const treeResponse = await fetch(
+      `https://api.github.com/repos/${REPOSITORY}/git/trees/main?recursive=1`,
+      { headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }, signal: controller.signal }
+    );
+    if (!treeResponse.ok) throw new Error("GitHub source index is temporarily unavailable.");
+    const tree = await treeResponse.json();
+    if (!Array.isArray(tree.tree)) throw new Error("GitHub returned an invalid source index.");
+
+    const candidates = tree.tree
+      .filter(entry => entry.type === "blob" && entry.size > 0 && entry.size <= SOURCE_FILE_BYTES_LIMIT)
+      .map(entry => entry.path)
+      .filter(path =>
+        (/^(src|functions|packages)\//.test(path) || /^(wrangler\.jsonc?|vite\.config\.[cm]?js|package\.json)$/.test(path)) &&
+        /\.(?:js|jsx|mjs|cjs|ts|tsx|json|jsonc|html|toml|ya?ml)$/.test(path) &&
+        !/(?:^|\/)(?:node_modules|dist|coverage|\.git|vendor|\.next)\//.test(path) &&
+        !/(?:^|\/)(?:package-lock|pnpm-lock|yarn\.lock)/.test(path)
+      )
+      .sort();
+
+    const selected = candidates.slice(0, SOURCE_FILE_LIMIT);
+    const findings = [];
+    const scannedFiles = [];
+    const failures = [];
+    for (let index = 0; index < selected.length; index += 5) {
+      const batch = selected.slice(index, index + 5);
+      const results = await Promise.all(batch.map(async path => {
+        const response = await fetch(`https://raw.githubusercontent.com/${REPOSITORY}/main/${path}`, { signal: controller.signal });
+        if (!response.ok) return { path, error: true };
+        const source = await response.text();
+        if (source.length > SOURCE_FILE_BYTES_LIMIT) return { path, error: true };
+        return { path, source };
+      }));
+      for (const result of results) {
+        if (result.error) {
+          failures.push(result.path);
+          continue;
+        }
+        scannedFiles.push(result.path);
+        findings.push(...scanSourceText(result.path, result.source));
+      }
+    }
+
+    const truncated = candidates.length > selected.length || tree.truncated === true;
+    return {
+      mode: "read-only-source-code",
+      generated_at: new Date().toISOString(),
+      repository: REPOSITORY,
+      branch: "main",
+      scanned_file_count: scannedFiles.length,
+      eligible_file_count: candidates.length,
+      scan_limit: SOURCE_FILE_LIMIT,
+      truncated,
+      failed_files: failures,
+      findings: findings.slice(0, 60),
+      overall_status: failures.length || truncated
+        ? "partial"
+        : findings.some(item => item.severity === "critical" || item.severity === "high")
+          ? "attention"
+          : findings.length
+            ? "review"
+            : "healthy",
+      disclaimer: "Static pattern scan only. Findings require human verification; absence of findings does not prove the code is secure. No source code or secret values are included in this report."
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export async function onRequestGet({ request, env }) {
   try {
-    const config = getSupabaseConfig(env);
-    if (config.error) {
-      return Response.json(
-        { error: "GERSA runtime configuration is incomplete. Please contact the administrator." },
-        { status: 503, headers: { "Cache-Control": "no-store" } }
-      );
-    }
+    const verified = await verifyMember(request, env);
+    if (verified.error) return verified.error;
 
-    const authorization = request.headers.get("Authorization") || "";
-    const token = authorization.startsWith("Bearer ")
-      ? authorization.slice(7).trim()
-      : "";
-    if (!token) {
-      return Response.json({ error: "Please sign in to run Self-Audit." }, {
-        status: 401,
-        headers: { "Cache-Control": "no-store" }
-      });
-    }
-
-    const authResponse = await fetch(`${config.supabaseUrl}/auth/v1/user`, {
-      method: "GET",
-      headers: {
-        apikey: config.anonKey,
-        Authorization: `Bearer ${token}`
+    const scope = new URL(request.url).searchParams.get("scope") || "runtime";
+    if (scope === "code") {
+      try {
+        return json(await runRepositoryCodeAudit());
+      } catch (error) {
+        console.error("[GERSA CODE AUDIT ERROR]", { name: error?.name || "Error" });
+        return json({ error: "The read-only source-code scan could not complete. Please try again later." }, 503);
       }
-    });
-    if (!authResponse.ok) {
-      return Response.json({ error: "Your session is invalid. Please sign in again." }, {
-        status: 401,
-        headers: { "Cache-Control": "no-store" }
-      });
     }
+    if (scope !== "runtime") return json({ error: "Unsupported audit scope." }, 400);
 
     const configuredProviders = PROVIDERS
       .filter(([, key]) => typeof env[key] === "string" && env[key].trim())
       .map(([name]) => name);
     const hasWorkersAI = Boolean(env.AI && typeof env.AI.run === "function");
     const checks = [
-      {
-        id: "authenticated-session",
-        title: "Member authentication",
-        status: "pass",
-        detail: "The current session was successfully verified by Supabase Auth."
-      },
-      {
-        id: "supabase-runtime",
-        title: "Backend Supabase configuration",
-        status: "pass",
-        detail: "The server has a valid Supabase URL and public API key. Secret values are never returned."
-      },
+      { id: "authenticated-session", title: "Member authentication", status: "pass", detail: "The current session was successfully verified by Supabase Auth." },
+      { id: "supabase-runtime", title: "Backend Supabase configuration", status: "pass", detail: "The server has a valid Supabase URL and public API key. Secret values are never returned." },
       {
         id: "ai-providers",
         title: "AI provider configuration",
@@ -71,55 +213,22 @@ export async function onRequestGet({ request, env }) {
         id: "workers-ai",
         title: "Workers AI binding",
         status: hasWorkersAI ? "pass" : "warning",
-        detail: hasWorkersAI
-          ? "The Cloudflare Workers AI binding is available to the server."
-          : "The Workers AI binding is not available. Image generation may be unavailable."
+        detail: hasWorkersAI ? "The Cloudflare Workers AI binding is available to the server." : "The Workers AI binding is not available. Image generation may be unavailable."
       },
-      {
-        id: "source-code",
-        title: "Repository source-code scan",
-        status: "not_checked",
-        detail: "Not included in this runtime-only audit. No GitHub repository access was attempted."
-      },
-      {
-        id: "database-security",
-        title: "Database and RLS verification",
-        status: "not_checked",
-        detail: "No private database records or policies were queried or changed."
-      },
-      {
-        id: "paid-generation",
-        title: "Live AI generation test",
-        status: "not_checked",
-        detail: "Skipped to avoid provider charges and usage-credit consumption."
-      }
+      { id: "source-code", title: "Repository source-code scan", status: "not_checked", detail: "Use the separate Code & Security Scan to inspect tracked public source files." },
+      { id: "database-security", title: "Database and RLS verification", status: "not_checked", detail: "No private database records or policies were queried or changed." },
+      { id: "paid-generation", title: "Live AI generation test", status: "not_checked", detail: "Skipped to avoid provider charges and usage-credit consumption." }
     ];
-
-    const overallStatus = checks.some(check => check.status === "warning")
-      ? "attention"
-      : "healthy";
-
-    return Response.json({
+    return json({
       product: "GERSA Self-Audit",
-      version: 1,
+      version: 2,
       mode: "read-only-runtime",
       generated_at: new Date().toISOString(),
-      overall_status: overallStatus,
+      overall_status: checks.some(check => check.status === "warning") ? "attention" : "healthy",
       checks
-    }, {
-      headers: {
-        "Cache-Control": "no-store, max-age=0",
-        "Pragma": "no-cache"
-      }
     });
   } catch (error) {
-    console.error("[GERSA SELF-AUDIT ERROR]", {
-      name: error?.name || "Error",
-      message: error?.message || "Unknown error"
-    });
-    return Response.json(
-      { error: "GERSA Self-Audit is temporarily unavailable. Please try again." },
-      { status: 502, headers: { "Cache-Control": "no-store" } }
-    );
+    console.error("[GERSA SELF-AUDIT ERROR]", { name: error?.name || "Error", message: error?.message || "Unknown error" });
+    return json({ error: "GERSA Self-Audit is temporarily unavailable. Please try again." }, 502);
   }
 }
