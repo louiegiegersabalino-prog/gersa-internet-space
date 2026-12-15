@@ -85,6 +85,27 @@ describe("GERSA chat endpoint security and request handling", () => {
     expect(enforceUsageLimit).not.toHaveBeenCalled();
     expect(createProductionOneBrain).not.toHaveBeenCalled();
   });
+  it("preserves provider rate limits and Retry-After without exposing provider errors", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
+    vi.mocked(enforceUsageLimit).mockResolvedValue(null);
+    const brain = {
+      process: vi.fn().mockRejectedValue(Object.assign(
+        new Error("private provider diagnostic"),
+        { code: "GROQ_HTTP_429", statusCode: 429, retryAfterSeconds: 75 }
+      ))
+    };
+    vi.mocked(createProductionOneBrain).mockResolvedValue(brain);
+
+    const response = await onRequestPost({ request: request(), env });
+    const body = await response.json();
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("75");
+    expect(body.error).toMatch(/Hindi muna maiproseso/);
+    expect(body.error).not.toContain("private provider diagnostic");
+    expect(body.referenceId).toBeTruthy();
+  });
+
 
 
   it("loads only owner-scoped prior turns and preserves older repeated prompts", async () => {
