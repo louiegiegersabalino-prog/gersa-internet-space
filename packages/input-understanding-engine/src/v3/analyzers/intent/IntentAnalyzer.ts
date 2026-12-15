@@ -23,7 +23,7 @@ const RULES: readonly Rule[] = [
   { intent: "explanation", phrases: ["explain", "what does this mean", "how does this work", "ipaliwanag", "ibig sabihin", "paano ito gumagana"] },
   { intent: "question", phrases: ["what is", "who is", "where is", "when is", "why is", "how many", "ano ang", "sino si", "saan ang", "kailan", "bakit"] },
   { intent: "assistance", phrases: ["help me", "assist me", "can you help", "tulungan mo ako", "patulong", "kailangan ko ng tulong"] },
-  { intent: "question", phrases: ["hello", "hi", "hey", "good morning", "good afternoon", "good evening", "kumusta", "kamusta", "ka musta", "kumusta ka", "kamusta ka", "magandang umaga", "magandang hapon", "magandang gabi"] }
+  { intent: "question", phrases: ["hello", "hi", "hey", "good morning", "good afternoon", "good evening", "good night", "thank you", "thanks", "bye", "goodbye", "kumusta", "kamusta", "ka musta", "kumusta ka", "kamusta ka", "magandang umaga", "magandang hapon", "magandang gabi", "salamat", "sige", "tuloy lang", "go ahead", "okay", "ok", "ingat", "paalam"] }
 ];
 
 function countPhraseMatches(text: string, phrases: readonly string[]): number {
