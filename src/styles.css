@@ -527,3 +527,36 @@
   .chat-provider-label{display:none}
   .chat-provider-select{max-width:76px;min-width:64px;padding:4px 14px 4px 5px;font-size:9px}
 }
+
+
+/* GERSA Self-Audit workspace */
+.self-audit-page{max-width:1120px;margin:0 auto;padding:26px 0 150px;color:#eaf6ff}
+.self-audit-heading{display:flex;align-items:center;gap:17px;margin:8px 0 28px}
+.self-audit-heading-icon{width:54px;height:54px;display:grid;place-items:center;border:1px solid rgba(85,228,255,.28);border-radius:15px;background:rgba(60,184,230,.09);color:var(--cyan);flex:none}
+.self-audit-heading h1{font:700 clamp(26px,4vw,36px) 'Space Grotesk';margin:7px 0}
+.self-audit-heading p,.self-audit-summary p,.self-audit-check p,.self-audit-scope p,.self-audit-empty p{color:#91a9bd;font-size:13px;line-height:1.75;margin:0}
+.self-audit-summary{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:24px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(120deg,rgba(14,42,66,.9),rgba(8,25,42,.78));margin-bottom:18px}
+.self-audit-eyebrow{display:flex;align-items:center;gap:8px;color:var(--cyan);font-size:10px;font-weight:700;letter-spacing:1.8px}
+.self-audit-summary h2{font:600 23px 'Space Grotesk';margin:10px 0 5px}
+.self-audit-run-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:12px 17px;border:1px solid rgba(85,228,255,.42);border-radius:10px;background:linear-gradient(110deg,#1686c6,#2568d9);color:#fff;font-weight:700;font-size:12px;white-space:nowrap}
+.self-audit-run-button:disabled{opacity:.65;cursor:wait}
+.self-audit-spin{animation:self-audit-rotate 1s linear infinite}
+@keyframes self-audit-rotate{to{transform:rotate(360deg)}}
+.self-audit-check-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.self-audit-check{padding:19px;border:1px solid var(--line);border-radius:13px;background:rgba(8,25,42,.7);min-width:0}
+.self-audit-check-top{display:flex;align-items:center;gap:8px;font-size:10px;font-weight:700;letter-spacing:.6px;margin-bottom:12px}
+.self-audit-pass .self-audit-check-top{color:#62d9b0}
+.self-audit-warning .self-audit-check-top{color:#f4c46c}
+.self-audit-not_checked .self-audit-check-top{color:#91a9bd}
+.self-audit-check h3{font:600 15px 'Space Grotesk';margin:0 0 7px}
+.self-audit-check p{font-size:12px}
+.self-audit-scope,.self-audit-empty{padding:21px;margin-top:17px;border:1px solid var(--line);border-radius:13px;background:rgba(8,25,42,.58)}
+.self-audit-scope-title{display:flex;align-items:center;gap:9px;color:var(--cyan);margin-bottom:12px}
+.self-audit-scope-title h3{font:600 15px 'Space Grotesk';margin:0;color:#eaf6ff}
+.self-audit-scope p+p{margin-top:9px}
+.self-audit-readonly{display:inline-flex;align-items:center;gap:7px;margin-top:15px;color:#62d9b0;font-size:10px;font-weight:700;letter-spacing:1.2px}
+.self-audit-empty{text-align:center;padding:50px 20px;color:var(--cyan)}
+.self-audit-empty h2{font:600 19px 'Space Grotesk';color:#eaf6ff;margin:12px 0 7px}
+.self-audit-empty p{max-width:540px;margin:auto}
+.self-audit-error{padding:13px 15px;border:1px solid rgba(255,125,125,.35);border-radius:10px;background:rgba(140,35,35,.12);color:#ffb6b6;font-size:12px;margin-bottom:16px}
+@media(max-width:700px){.self-audit-page{padding-top:18px}.self-audit-heading{align-items:flex-start}.self-audit-summary{align-items:flex-start;flex-direction:column}.self-audit-check-grid{grid-template-columns:1fr}.self-audit-run-button{width:100%}}
