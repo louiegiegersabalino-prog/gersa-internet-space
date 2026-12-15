@@ -27,7 +27,6 @@ export async function generateWithOpenAI({ message, env, conversationHistory = [
         model,
         messages: [
           { role: "system", content: GERSA_SYSTEM_INSTRUCTION },
-        messages: [
           ...(Array.isArray(conversationHistory) ? conversationHistory : [])
             .filter(item => ["user", "assistant"].includes(item?.role) && typeof item.content === "string")
             .slice(-12)
