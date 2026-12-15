@@ -2268,3 +2268,100 @@ GERSA already has a useful private Storage foundation, paginated object listing,
 GERSA currently has a disabled Notifications placeholder, transient operation notices, persisted conversation history, and Drama status fields. These are useful starting points but do not constitute a notification inbox, Realtime event pipeline, push/email delivery system, or multi-user collaboration layer. The recommended path is a server-generated domain event + transactional outbox + durable per-user inbox, with Realtime as an optional delivery accelerator and strict RLS. Add collaboration only after tenant membership and resource-sharing authorization are defined.
 
 **Verification boundary:** repository source and migration review only. Live Supabase Realtime configuration, production database state, push/email provider accounts, mobile push delivery, and cross-user collaboration were not tested. No code, database migration, credentials, or production settings were changed.
+
+
+## Part 7.22 — Identity, Organization, Roles, Membership, and Enterprise Administration
+
+### A. Current source findings
+
+- The reviewed workspace authenticates through Supabase Auth and derives the displayed member name from `user_metadata.display_name` or the email prefix. The sidebar labels the signed-in user as “GERSA Member”.
+- The inspected root migration set contains the Drama, AI conversation history, storage/rate-limit, and proposal-only knowledge-version migrations. No organization, tenant, membership, invitation, role-assignment, subscription-entitlement, or admin-provisioning migration was found in this reviewed set.
+- No executable owner/admin RBAC authorization path was found in the reviewed App, Pages API, and migration paths. The presence of a Security Center page or hidden navigation would not establish server-side authority.
+- The inspected frontend exposes Overview, AI Studio, My Files, Story & Scene Creator, Meta Video Generator, Security Center, and Settings. It does not expose an organization/team administration workspace or a verified admin financial console.
+- Existing data ownership is predominantly per-user: conversation and Drama records carry `user_id`; storage policies scope object paths to the authenticated user's UUID. This is a personal-account foundation, not a tenant membership model.
+- Conversation RLS checks `auth.uid() = user_id` and parent conversation ownership. The message insert policy permits the owner to insert rows whose role is either `user` or `assistant`; therefore the database policy does not reserve assistant-message creation exclusively for a trusted server. This is an integrity boundary to resolve before enterprise auditability.
+- The AI usage counter table revokes direct access from public/anon/authenticated and exposes a SECURITY DEFINER function that derives identity from `auth.uid()`, uses an empty search_path, and grants execution to authenticated users. This is a useful example of server/database-controlled operation, but it is not an admin role system.
+- The reviewed Chat, Image, and Drama endpoints authenticate a bearer token and derive a user identity before using user-scoped data. No admin-only endpoint or verified role check was found in these inspected routes.
+- Supabase Auth user metadata is suitable for display/profile information but must not be treated as an authoritative privilege source. A client-editable metadata field such as `is_admin` or `role` must never grant elevated access.
+- No live Supabase Auth configuration, database role assignments, production RLS policies, Cloudflare secrets, or real admin account was inspected. Repository absence does not prove no manually configured external setting exists.
+
+### B. Required identity and authorization model
+
+1. **Authentication:** Supabase Auth remains the identity provider. Require verified session/token validation at every protected API boundary; handle revoked/expired sessions and account disablement.
+2. **Canonical profile:** maintain a server-controlled profile record keyed to the Auth user ID for display name, account state, locale/timezone, and lifecycle timestamps. Keep non-authoritative preferences separate.
+3. **Organizations/tenants:** represent each business/customer organization with stable ID, legal/display name, status, plan, billing owner, and data-retention configuration.
+4. **Memberships:** explicit user-to-organization membership with invited/active/suspended/removed states, invitation expiry, accepted timestamp, and inviter provenance.
+5. **Roles and permissions:** use server-controlled role assignments and granular permission checks. Define platform owner, platform operations/admin, organization owner, organization admin, billing manager, workspace manager, member, and read-only/auditor roles as distinct scopes—not a single global admin boolean.
+6. **Resource authorization:** authorize every project, file, conversation, model entitlement, billing record, and API action against both resource ownership and active tenant membership. Resource IDs are not credentials.
+7. **Privileged operations:** require server-side policy checks, strong authentication for high-risk changes, reason capture, immutable audit events, and least-privilege service credentials.
+8. **Account lifecycle:** support invite, accept, suspend, reinstate, remove, transfer ownership, close organization, export, and deletion with explicit data/retention consequences.
+
+### C. Platform roles versus organization roles
+
+- **Platform owner:** controls platform-wide policy, emergency access, billing configuration, and top-level administration; tightly restricted and audited.
+- **Platform support/operations:** scoped troubleshooting access, preferably time-bound and ticket/reason-bound; no default access to private user content.
+- **Organization owner:** manages one organization, its billing ownership, members, and workspace settings; cannot administer unrelated organizations.
+- **Organization admin:** manages members and workspace settings within assigned organization, without unrestricted platform financial or security privileges.
+- **Billing manager:** views invoices, payment methods, wallet/credit usage, and approved financial actions only.
+- **Workspace/project manager:** manages assigned projects and collaborator access, not organization billing or platform configuration.
+- **Member:** uses entitled features and resources granted to their organization or personal workspace.
+- **Auditor/read-only:** sees explicitly scoped records and reports without mutation permissions.
+
+Role names are design targets, not current implemented roles. Split sensitive permissions (e.g. refunds, role assignment, API key rotation, member export) and consider dual approval for high-value or irreversible operations.
+
+### D. Enterprise data isolation and RLS
+
+- Add organization ID to tenant-owned resources only after a reviewed migration and data backfill plan. Do not infer organization membership from email domain.
+- Use membership-aware RLS predicates that verify the current authenticated user has an active membership and the required permission for the resource's organization.
+- Keep personal workspaces separate from organization workspaces; explicit transfer/share must define owner, billing payer, retention, and exit behavior.
+- Ensure all foreign keys and unique constraints include tenant boundaries where needed, preventing cross-tenant parent/child references.
+- Apply the same tenant checks to Storage object paths, signed URL creation, search indexes, Realtime channels, exports, background jobs, and cache keys.
+- Treat service-role credentials as highly privileged server-only secrets; never ship them to browser code. Server-side service-role operations must still perform explicit authorization rather than assuming the key itself represents the user's permission.
+- Prevent tenant ID spoofing by deriving allowed tenant scope from verified membership, not from an untrusted request body or client local storage.
+- Define safe handling when a member is removed: immediate access revocation, session/token strategy, active jobs, owned content, audit retention, and billing responsibility.
+
+### E. Enterprise subscriptions, entitlements, and billing boundary
+
+- Separate organization plan/subscription state from individual user role and from wallet cash/AI credits.
+- Define feature entitlements, model/provider access, seats, storage, concurrency, rate limits, retention, support level, and usage/spend ceilings per plan.
+- Enforce entitlements server-side before expensive generation or external actions; UI labels alone are not enforcement.
+- Record entitlement version and effective dates for auditability. Handle grace period, past-due, suspended, cancelled, upgrade/downgrade, and renewal states.
+- Define who pays: individual member, organization wallet, central billing owner, or approved cost center. Require explicit budget authorization before billable work.
+- Keep customer funds/credits and financial records separate from platform operating funds and growth fund. Financial permissions must be separate from ordinary workspace administration.
+- Do not activate stored-value, payment collection, or regulated financial operations until provider, legal, tax, and applicable Philippine regulatory review is complete.
+
+### F. Admin console and audit controls
+
+- Provide separate platform administration and organization administration surfaces with visibly scoped context (platform vs selected organization).
+- Every privileged read/write action should log actor, effective role, organization/resource, action, reason, timestamp, request/correlation ID, outcome, and relevant before/after metadata without copying secrets or private content.
+- Require MFA/strong reauthentication for owner/admin roles and high-risk operations; implement session/device revocation and recovery procedures.
+- Use just-in-time, time-limited support access with user/organization policy, approval, reason, and audit trail; avoid permanent unrestricted staff access.
+- Add break-glass access only with strong controls, alerting, review, expiry, and post-event audit.
+- Separate support, security, finance, and platform configuration responsibilities. Avoid a single all-powerful admin role.
+- Admin dashboards must aggregate only authorized tenant/platform scopes and must not expose private prompts, documents, or credentials by default.
+
+### G. Migration and rollout safety
+
+- First inventory existing users and resources; do not change ownership or infer tenant assignment automatically.
+- Introduce organization/membership tables and policies in additive stages, with backfill previews, dry-run reports, rollback/restore plan, and cross-tenant tests.
+- Preserve current personal-workspace behavior during transition. New tenant-aware code must fail closed when membership is missing or ambiguous.
+- Test current RLS policies and effective grants before and after each migration in a staging project with multiple test accounts.
+- Avoid changing Supabase Auth settings, production role assignments, existing policies, or data until an approved migration plan and backup/restore proof exist.
+- Document account recovery, owner transfer, organization closure, member removal, and data export/deletion runbooks.
+
+### H. Acceptance and release gates
+
+- Authentication tests for expired, revoked, disabled, and unverified accounts.
+- RBAC matrix tests for every role, permission, action, and scope; verify client metadata cannot grant privileges.
+- RLS tests for personal owner, same-tenant member, wrong tenant, suspended/removed member, anonymous user, and privileged service paths.
+- Cross-tenant tests for database rows, nested foreign keys, Storage, signed URLs, Realtime, search, caches, exports, and background jobs.
+- Admin tests for MFA/reauthentication, just-in-time support, audit completeness, approval thresholds, and break-glass expiry.
+- Subscription/entitlement tests for plan transitions, budget ceilings, model availability, seat limits, and unpaid/suspended accounts.
+- Migration tests for backfill correctness, no orphaned records, preserved personal access, rollback, and backup restoration.
+- Accessibility and usability tests for clear tenant context, role visibility, mobile admin operations, and prevention of accidental platform-wide actions.
+
+### I. Readiness verdict
+
+The reviewed source supports authenticated personal accounts and per-user ownership/RLS patterns, but does not establish a complete platform admin RBAC system, organization/tenant membership, team workspace, enterprise entitlement service, or scoped admin console. Treat GERSA as a personal-account foundation until these capabilities are implemented and tested. The highest-priority security work is to establish authoritative server-side roles and tenant-aware authorization before introducing shared workspaces, admin finance tools, or enterprise customer data.
+
+**Verification boundary:** repository source and migration review only. No live Auth configuration, production role, database grants, RLS state, Cloudflare secret, or enterprise tenant was verified. No application code, migration, account, secret, or production setting was changed.
