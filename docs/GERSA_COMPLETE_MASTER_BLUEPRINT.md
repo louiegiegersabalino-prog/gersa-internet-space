@@ -2910,3 +2910,87 @@ Required controls:
 The current repository has basic request quotas and provider routing but no implemented wallet, payment, subscription, AI credit, model pricing, financial ledger, settlement/refund, or finance dashboard in the inspected tree. Monetization remains a blueprint, not a live capability. The safest path is first to measure actual provider costs and usage, then build a no-money shadow ledger and entitlements, then integrate a licensed gateway after legal review and explicit owner approval. No prices, provider rates, margins, or revenue projections are asserted here.
 
 **Verification boundary:** repository source and file-inventory inspection only. No live provider pricing, payment gateway, bank settlement, subscription, taxes, accounting records, or user demand was measured. No code, database, credentials, paid service, or production configuration changed.
+
+
+## Part 7.29 — GERSA One Brain: Multi-LLM, Independent Intelligence, and Universal Learning Architecture
+
+### A. Core architecture principle
+
+GERSA One Brain is the owner and coordinator of its intelligence architecture. External Large Language Models (LLMs) are replaceable specialist components—not the whole GERSA brain, not the source of GERSA's identity, and not the sole owner of its knowledge or decisions. Provider independence, user privacy, explicit permissions, truthfulness, and cost controls are mandatory design principles.
+
+### B. Multi-LLM specialist layer
+
+- Support a provider-neutral registry for external and locally hosted LLMs (examples may include GPT, Gemini, Claude, Llama, Qwen, and other models only after verification).
+- Record each model's provider, exact model/version, supported capabilities, language and modality coverage, context limits, availability, license/usage restrictions, data-handling terms, region, latency, price source/version, and verification status.
+- Route each task to the least-cost suitable model that meets quality, safety, privacy, latency, and entitlement requirements.
+- Support single-model, sequential, parallel, and consensus workflows only when policy, user settings, budget, and task risk permit. Do not silently fan out prompts or incur multiple-model costs.
+- Treat model agreement as a signal, never as proof. Verify material claims against independent evidence and authoritative sources.
+- Preserve actual provider/model provenance, fallback history, and usage details for user-visible receipts and future billing.
+
+### C. GERSA-owned intelligence engines
+
+The central coordinator should orchestrate independently governed engines, including:
+- Input understanding and task classification.
+- Reasoning, planning, and workflow decomposition.
+- Universal knowledge retrieval and knowledge graph.
+- User-controlled memory and project context.
+- Global language, script, dialect, transliteration, and code-switching intelligence.
+- Research, source provenance, evidence checking, and contradiction detection.
+- Truth-first and zero-fabrication checks.
+- Moral, ethical, fairness, privacy, consent, and safety policy evaluation.
+- Tool/agent authorization and human approval for consequential actions.
+- Output quality evaluation, correction, and feedback processing.
+- Artifact/job management, usage metering, cost estimation, and entitlement enforcement.
+
+These are target architecture components; their listing does not assert that they are implemented or connected in the current application.
+
+### D. Python, PyTorch, Transformers, GPU, and training data
+
+- Use Python selectively for AI/ML services, data preparation, evaluation, research processing, and model-serving integrations where justified.
+- Consider PyTorch for experiments, model development, and fine-tuning; use the Transformers ecosystem where it fits model loading, tokenization, training, and inference.
+- Treat GPU compute as an optional, metered resource. Start with existing external providers and small experiments; do not provision always-on GPU infrastructure without measured workload, budget, and owner approval.
+- Build a lawful, curated dataset pipeline with source, license/consent, provenance, quality labels, language coverage, versioning, retention, and removal procedures.
+- Distinguish retrieval/knowledge-base updates, prompt/context improvements, supervised fine-tuning, and foundation-model pretraining. Saving an answer to memory does not train model weights.
+- Do not use private conversations, personal data, or copyrighted material for training without an appropriate legal basis, permissions, and user-facing controls.
+- Do not claim GERSA has trained its own foundation model until a reproducible training/evaluation/deployment process proves it.
+
+### E. Universal knowledge and continuous learning
+
+- Organize knowledge across sciences, mathematics, health, technology, engineering, humanities, languages, arts, business, law, culture, environment, and practical domains.
+- Store claims with source, author/publisher where available, publication/effective date, retrieval date, jurisdiction/context, evidence, verification status, confidence calibration, and version history.
+- Track conflicting sources and changing facts; surface uncertainty and knowledge freshness.
+- Separate verified facts, interpretations, estimates, predictions, opinions, and unresolved questions.
+- Provide knowledge-graph relationships and semantic retrieval while preserving source-level provenance.
+- Use approved corrections and evaluations to improve retrieval, prompts, workflows, and—only through a separately governed pipeline—training datasets.
+
+### F. Truth, ethics, and responsible decision standard
+
+- Never fabricate facts, citations, sources, tool use, verification, capabilities, or results.
+- Say "I don't know" or request clarification when evidence is insufficient; never present guesses as established facts.
+- Distinguish factual disputes from moral disagreement, cultural variation, and jurisdiction-specific law.
+- Evaluate honesty, human dignity, fairness, consent, privacy, accountability, harm prevention, and applicable policy/law.
+- Explain material uncertainty and decision rationale; correct errors with traceable updates.
+- Apply safeguards to high-impact medical, legal, financial, employment, and other consequential decisions; require qualified human review where appropriate.
+- Refuse or safely redirect requests that would enable serious harm, abuse, fraud, or unauthorized access.
+
+### G. Independence, resilience, and cost controls
+
+- GERSA-owned knowledge, user-authorized memory, workflow definitions, policy, and artifacts must not depend on one external model provider.
+- If a provider becomes unavailable, use a verified alternative only if permissions, task suitability, privacy terms, and budget allow; otherwise explain the limitation.
+- Apply per-user, per-task, per-provider, and platform spend limits; estimate before expensive parallel workflows and require confirmation where configured.
+- Keep provider API keys server-side, use least-privilege secrets, and log access without exposing sensitive prompt contents unnecessarily.
+- Keep user-facing usage records separate from privileged administrative financial and operational dashboards.
+
+### H. Acceptance gates before implementation or launch
+
+- Demonstrate provider replacement without loss of GERSA-owned knowledge, memory, or artifacts.
+- Verify model capability, license, data terms, pricing, region, and health before enabling a model for users or paid marketplace listing.
+- Test routing, fallback, parallel cost ceilings, consent, tenant isolation, prompt injection, provenance, and refusal/safe-completion behavior.
+- Benchmark factual accuracy, citation validity, calibration, hallucination rate, multilingual/Taglish quality, latency, and cost by task and language.
+- Prove that unsupported claims and fabricated citations are caught or clearly marked; verify the system can abstain when evidence is inadequate.
+- Validate dataset licensing, consent, deduplication, contamination checks, privacy filtering, versioning, and reproducible training/evaluation.
+- Require owner approval before paid GPU infrastructure, model training expenditure, provider fan-out billing, or production rollout.
+
+### I. Current-state boundary
+
+This section records the target architecture and requirements only. It does not establish that multi-LLM orchestration, Python ML services, PyTorch training, a GPU training environment, universal knowledge coverage, or an independently trained GERSA foundation model currently exists. Repository implementation and live provider/service status must be audited separately before any capability is described as available. No application code, database, secrets, paid infrastructure, or production deployment is changed by this blueprint entry.
