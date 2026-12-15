@@ -1650,3 +1650,87 @@ Do not invent service-level objectives before collecting baseline traffic and pr
 **Readiness verdict:** GERSA has a useful 24-file root test suite and CI audit/test/build gate. It still needs typechecking, Pages Functions runtime validation, RLS integration tests, browser E2E, mobile acceptance, resilience/failure matrix, and post-deploy authenticated smoke tests. Wallet and enterprise tests must be introduced before those features are enabled. No test suite was run as part of this documentation audit.
 
 **Change boundary:** documentation only. No tests were executed, no code or database changed, and no preview/production deployment was triggered.
+
+## 7.14 Performance, Scalability, and Cost Optimization (2026-12-16)
+
+**Audit scope:** Read-only source inspection of chat/image/drama APIs, provider router, conversation loading, Storage listing/upload, quota migration, Wrangler config and root package scripts. No load test, benchmark, production query, Cloudflare analytics inspection, or paid usage test was performed.
+
+### A. Current strengths
+
+- Cloudflare Pages Functions provide an edge API surface; Wrangler config has a Workers AI binding and Pages output directory.
+- Conversation list query is user-scoped, sorted by `updated_at` descending and capped at 50.
+- Conversation messages are queried by conversation and user and ordered by creation time.
+- Conversation indexes exist for `(user_id, updated_at desc)`, `(conversation_id, created_at asc)`, and message user ID.
+- Storage list helper uses paginated requests (default page size 100), rather than assuming one response contains all files.
+- Storage upload is capped at 50 MB in UI and bucket configuration, with allowed MIME types and private user-folder policies.
+- Image generation has a prompt length limit; chat and drama have input length validation.
+- Hourly account quotas exist for chat, image and drama. They are abuse/volume limits, not financial usage metering.
+
+### B. Observed performance and cost risks
+
+1. **No measured baseline:** no load-test configuration, performance budget, p50/p95 latency dashboard, concurrency target, or cost-per-successful-task metric was found in inspected paths.
+2. **Repeated auth round trips:** chat, image and drama each call Supabase Auth to verify the bearer token; quota then makes another Supabase REST RPC. This is defensible for security but contributes network latency. Any optimization must preserve server-side token verification and revocation semantics.
+3. **No explicit request deadline in inspected provider calls:** Gemini fetch and Workers AI calls have no visible AbortSignal/deadline. Slow upstream calls can consume worker time and user patience. Introduce bounded deadlines and cancellation in a tested shared request context.
+4. **Quota consumed before provider execution:** failed provider calls, failed image responses and failed drama persistence can still consume hourly quota. This is not a monetary charge, but harms fairness and may waste member allowance. Future reservation/release accounting should distinguish attempt, success and billable usage.
+5. **No cost/usage telemetry contract:** chat response reports reply/provider only; image reports image/model; drama reports provider. No normalized token, image, duration, provider cost, platform fee or settlement fields exist. Do not estimate charges from response size alone.
+6. **Image response payload:** generated image is returned as base64 JSON and held in client chat state as a data URL before/while saving to Storage. This can increase memory, response size and mobile data use. Future artifact-first delivery should store the output and return a short-lived authorized reference/metadata, with download/preview on demand.
+7. **Full Storage enumeration:** My Files fetches all pages for a category/folder, then filters and sorts client-side. This is acceptable at small scale but can become slow and memory-heavy for large libraries. Prefer server-side/paged listing with search metadata or a cursor-based file index when measured need justifies it.
+8. **Conversation message growth:** no per-conversation message pagination or history virtualization was observed in the inspected restore/open path. Long conversations may load large payloads and render many DOM nodes. Add cursor pagination and virtualized rendering when usage warrants.
+9. **Potential N+1 persistence in chat:** saving each message performs an insert and a conversation update; this is two database requests per message. Consider a server-owned atomic message append/update operation or batched transaction only after security policy and failure semantics are designed.
+10. **Drama writes are sequential:** project, episode, characters and scenes are inserted in separate REST calls, followed by cleanup on failure. This increases latency and exposes partial-write windows. Future transactional RPC/server-side operation should persist the package atomically.
+11. **No job queue for heavy work:** video rendering, batch image work, indexing and long-running workflows need durable asynchronous job states rather than holding a request open. No current queue/worker scheduler was found in runtime.
+12. **No verified caching strategy:** no deliberate Cache API/KV caching layer or response cache policy was found in inspected files. Private user data and AI outputs must never be placed in shared cache keys. Cache only safe public/static or immutable resources with explicit policy.
+13. **Rate-limit scope:** current quota is per authenticated account. It does not by itself provide per-IP abuse protection, global provider budget caps, concurrency caps, or tenant-wide budgets. Add layered protection without exposing private user identifiers.
+14. **No model price registry:** provider/model selection and fallback are not coupled to a versioned price/capability catalog. A fallback can have a different cost. Future billing must meter the actual provider/model used, not merely the originally selected provider.
+15. **No adaptive model routing by task budget:** do not automatically choose expensive models or parallel fusion unless the user/plan budget and expected cost are known and approved.
+
+### C. Scale-ready target design
+
+- Keep a **modular monolith + edge API** until metrics prove a separate service is needed.
+- Shared request context: verified user, tenant (future), request ID, deadline, cancellation signal, capability, provider policy and budget ceiling.
+- Provider adapter returns normalized result metadata: actual provider/model, latency, usage units when supplied, retry/fallback metadata, output/artifact reference, and safe error code.
+- Usage pipeline records attempt separately from successful usage and billable settlement; no client-supplied cost or usage values are trusted.
+- Durable jobs for video, batch generation, document indexing and other long-running tasks. Job state machine: queued → running → succeeded/failed/cancelled; retry is bounded and idempotent.
+- Artifact pipeline stores large outputs in private Storage and returns metadata/authorized references rather than repeatedly embedding base64 in chat history.
+- Cursor pagination for messages/files and virtualized lists for long histories.
+- Cache only public immutable resources or carefully scoped per-user data; private outputs require strict ownership-aware keys and short TTLs, and should default to no shared caching.
+- Database indexes are added only from query plans and observed slow queries; every index has write/storage cost considered.
+- Tenant/user concurrency limits, provider-wide spend ceilings and emergency circuit breakers protect the platform from runaway requests.
+- Model catalog records capability, availability status, region, input/output limits, actual price version, billing unit, licensing and last verification time.
+
+### D. Cost control hierarchy
+
+1. **Prevent unnecessary calls:** validate input, debounce duplicate UI submissions, use request idempotency, avoid repeated generation on retry.
+2. **Set hard ceilings:** per-user/hour limits, per-task maximum duration/tokens/images, concurrent jobs, daily platform budget and provider budget.
+3. **Choose cost-aware execution:** use the lowest-cost verified model that meets the task quality requirement; require explicit consent for expensive/parallel/fusion workflows.
+4. **Meter actual usage:** actual provider/model and provider-reported usage; if provider does not expose reliable usage, mark cost as estimated and never present it as exact.
+5. **Reserve before spend:** wallet/credit reservation before billable provider work, settle once on verified success, release/refund according to failure policy.
+6. **Observe and alert:** budget threshold alerts, provider price change alerts, unusual usage, fallback spikes, repeated failed requests and margin floor.
+7. **Scale infrastructure last:** upgrade Cloudflare/Supabase or add paid queues only after measured bottleneck, capacity need, cost forecast and owner approval.
+
+### E. Performance acceptance gates
+
+- Baseline cold/warm p50/p95 latency by route and provider; measure Supabase auth, quota, provider and persistence separately.
+- Load tests at agreed concurrent-user and request-rate levels using synthetic accounts and mock providers; never load-test production without explicit authorization.
+- Verify bounded timeouts, cancellation, retries, circuit breaker and no duplicate writes under network retry.
+- Verify conversation and Storage pagination with thousands of synthetic records; ensure no unbounded response or DOM growth.
+- Verify image artifact path does not require retaining large base64 payloads in the full conversation state.
+- Verify quota fairness on failed requests and concurrency; later verify wallet reservation/settlement atomicity.
+- Measure per-task provider cost and actual-vs-estimated variance before exposing pricing or enabling paid model marketplace.
+- Test graceful degradation when Supabase, provider, Workers AI, or job queue is slow/unavailable.
+- Define SLO and scale thresholds only after collecting real baseline and budget.
+
+### F. Free-first infrastructure policy
+
+- Keep current Cloudflare Pages + Functions + Supabase architecture while within verified free-tier limits and acceptable reliability.
+- Do not assume Cloudflare Queues, Durable Objects, paid Workers, Supabase Pro/PITR, or external observability are free or enabled.
+- Before adopting a service, record pricing unit, free allowance, overage behavior, region, data retention, security model and exit path.
+- Use existing provider fallback carefully; fallback is resilience, not guaranteed cost savings.
+- Separate platform operational budget from user wallet funds; user top-ups are not GERSA profit.
+- Infrastructure growth fund may receive only recognized net platform revenue after provider cost, fees, refunds, taxes and liabilities are accounted for.
+
+### G. Readiness verdict
+
+Current source has useful small-scale safeguards (50 conversation cap, database indexes, paginated Storage listing, file/prompt limits and hourly quotas). It does not yet provide measured scale capacity, cost telemetry, request deadlines, durable background jobs, artifact-first image delivery, large-history pagination, or wallet-aware spend enforcement. These are roadmap requirements, not claims of existing implementation.
+
+**Verification boundary:** source inspection only. No benchmarks, load tests, production metrics, cost checks, migrations, code changes, or infrastructure upgrades were performed.
