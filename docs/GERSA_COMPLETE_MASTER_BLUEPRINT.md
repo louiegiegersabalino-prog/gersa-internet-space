@@ -1288,3 +1288,55 @@ This roadmap orders the work by dependency and risk. It is a planning artifact; 
 - Report repository evidence, staging evidence, and live production verification separately.
 - No fabricated integrations, prices, free-tier entitlements, model availability, security certifications, or compliance claims.
 - Make cost impact explicit before adding paid providers, storage, monitoring, or infrastructure.
+
+## 7.11 Data Governance, Privacy, User Control, and Enterprise Data Boundaries audit (2026-12-16)
+
+**Scope:** Read-only source inspection of MyFiles, ConversationSidebar, App.jsx conversation/session flows, conversation and Drama migrations, Storage policies, and repository documentation/search results. This does not inspect live provider data-processing terms, Supabase project settings, Cloudflare logs, external AI provider retention settings, or actual user records.
+
+### Verified current behavior
+
+| Area | Source finding | Assessment |
+|---|---|---|
+| Private personal storage | MyFiles uploads/downloads/previews/deletes objects in the private gersa-personal-storage bucket under a path beginning with the authenticated user ID. The storage migration scopes object policies to the owner folder and restricts MIME types and file size. | **Implemented baseline.** Live cross-account denial and backup behavior not tested. |
+| Individual file deletion | MyFiles calls Storage remove() after a confirmation and tells the user the file cannot be restored. | **Hard-delete UI path; no trash/recovery.** Verify provider object versioning/backup separately; none is established in source. |
+| Conversation history | User conversations and messages are persisted in Supabase; reads are filtered by user and RLS checks parent conversation ownership. | **Implemented partial history.** No complete export/delete account workflow found. |
+| Message/conversation deletion UI | The migration grants owner-scoped delete policies, but inspected App.jsx/sidebar does not expose a delete conversation/message action. | **Database permission exists; user-facing deletion workflow not found.** |
+| Account deletion | No account deletion endpoint or user-facing account deletion workflow found in inspected source. | **Gap.** Must coordinate Auth deletion and cleanup of DB rows, Storage objects, generated files, and external-provider artifacts where controllable. |
+| Data export | No implemented export endpoint/UI was found in inspected source. Blueprint describes JSON export as a future privacy control. | **Planned, not verified implemented.** |
+| Consent and privacy notices | No implemented privacy policy/terms/AI data-use consent surface was found in inspected source/docs search. | **Gap; legal content and consent records required before wider launch.** |
+| Retention and purge | No executable retention schedule, soft-delete state, purge worker, or retention configuration was found in inspected source paths. | **Gap.** The master blueprint describes a future soft-delete/hard-purge design only. |
+| AI prompt/provider handling | Chat and generation routes forward user input to configured external providers. The inspected source does not establish provider-specific data retention, training use, regional processing, or contractual deletion guarantees. | **Unknown external processing terms.** Disclose providers and obtain/review DPAs and settings before promising privacy behavior. |
+| Enterprise tenant isolation | Current core schema is user-owned (user_id/owner_id); no complete organization/tenant, membership, or company-role data model was found in inspected source. | **Single-user ownership foundation, not enterprise multi-tenancy.** |
+| Intellectual property / generated content | No binding user-facing IP ownership, license, attribution, or acceptable-use terms were found in inspected source/docs search. | **Legal/product policy gap.** Rights depend on provider terms and applicable law; do not promise universal exclusivity or copyright ownership. |
+
+### Required future governance architecture
+
+1. **Privacy transparency:** publish a plain-language Privacy Notice and Terms before account creation or paid use. Identify categories of data, purposes, legal basis, recipients/processors, retention periods, international transfers, user rights, contact channel, and complaint process. Keep versioned acceptance records with timestamp and policy version.
+2. **AI-specific disclosure:** explain which provider receives each prompt/file, what content is transmitted, whether provider-side retention/training may apply, processing region where known, and whether the user can opt out or choose a local/private option. Do not claim no training, zero retention, or regional residency without verified contractual/configuration evidence.
+3. **Data inventory and minimization:** maintain a data map for auth/profile, chat prompts/responses, uploaded files, generated artifacts, usage/billing, security logs, and support data. Collect only what is needed; avoid storing secrets or unnecessary sensitive personal information in prompts/logs.
+4. **User access/export:** provide an authenticated export workflow covering profile, conversations/messages, projects, uploaded file inventory and generated artifacts, settings, and transaction records where applicable. Use a short-lived private download link and audit the export action.
+5. **User deletion:** provide a clear account deletion request and confirmation flow. Re-authenticate or otherwise verify identity; revoke sessions; block new processing; delete or anonymize owned database records and Storage objects; handle provider-side deletion requests where supported; retain only records required by law or legitimate security/accounting needs and explain those exceptions.
+6. **Retention schedule:** define per-data-class retention, legal holds, backup expiry, and deletion verification. Use soft delete only as a documented recovery window; hard purge after the stated period. Backups must age out under a defined schedule and must not silently reintroduce deleted data after restore.
+7. **Private file lifecycle:** add trash/recovery, per-user storage quota, metadata index, malware/content scanning where appropriate, signed short-lived transfer links, and deletion propagation to derived thumbnails/embeddings/indexes. Keep current private-bucket ownership checks.
+8. **Memory and learning controls:** distinguish conversation storage from optional memory extraction and model training. Provide per-thread incognito/no-learning mode, user review/correction/deletion of extracted memories, and provenance showing which data informed a memory. Do not promote raw chats or uploads into shared/global knowledge without explicit curation and permission.
+9. **Enterprise tenant model:** introduce organizations, memberships, roles, invitations, tenant-scoped projects/files/conversations, and tenant_id enforcement at every DB query, Storage path, search index, cache, background job, and export. Add cross-tenant isolation tests. Personal account ownership must remain separate from organization-owned assets.
+10. **IP and licensing:** publish clear terms for user inputs, generated outputs, user-uploaded assets, provider model terms, third-party materials, and enterprise customer content. State that output rights/availability may vary by provider and jurisdiction; avoid unsupported promises of exclusivity, registrability, or copyright protection.
+11. **Philippine privacy governance:** obtain qualified review of obligations under the Philippine Data Privacy Act and applicable NPC rules, including controller/processor roles, privacy notice, lawful basis, data subject requests, breach response, cross-border processing, and registration requirements where applicable. This source audit is not a legal compliance certification.
+12. **Audit and accountability:** record consent version changes, exports, deletion requests, admin access, retention purges, and organization membership changes in protected audit logs. Minimize log content and access; never log full prompts, tokens, passwords, or payment secrets by default.
+
+### Required user-control checklist
+
+- [ ] View and update profile data.
+- [ ] Export account data in a documented portable format.
+- [ ] Delete individual messages and entire conversations.
+- [ ] Delete uploaded files, with a clearly explained trash/recovery window if enabled.
+- [ ] Request account deletion and see status/retention exceptions.
+- [ ] Review/revoke sessions and connected providers.
+- [ ] Control optional memory/learning separately from ordinary chat history.
+- [ ] Review AI providers and data-sharing settings.
+- [ ] View retention policy and privacy contact.
+- [ ] For organizations: identify personal vs company-owned content and leave/export organization data under policy.
+
+**Readiness verdict:** GERSA has a private per-user Storage and conversation ownership foundation, but export, account deletion, retention/purge, privacy notice/consent, enterprise tenant boundaries, and binding IP terms were not found as implemented in the inspected source. External provider retention/training terms remain unverified. Do not claim privacy-law compliance or zero-retention guarantees based on this repository review.
+
+**Governance:** documentation-only audit. No user data, files, database records, policies, provider settings, or production services were changed.
