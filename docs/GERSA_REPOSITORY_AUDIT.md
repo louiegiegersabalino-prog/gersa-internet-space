@@ -574,3 +574,24 @@ See Master Blueprint Part 7.36. This follow-up captures the desired experience: 
 - [ ] Confirm public, licensed, organization-confidential, and user-private knowledge remain separately permissioned and are never silently mixed.
 
 **Current-state boundary:** this is a target knowledge architecture and audit plan, not evidence of a complete universal knowledge base or autonomous ingestion service. No runtime code, database, index, source data, secrets, paid service, or production setting changed.
+
+
+## 2026-12-16 follow-up: Offline Web AI and Local-First Browser Runtime (Blueprint Part 7.39)
+
+### Audit checklist
+- [ ] Confirm the proposed three-file demo is isolated from production and identify all runtime, CDN, WASM, model-library, and model-weight dependencies.
+- [ ] Pin the WebLLM version and verify every model ID against that exact release's model configuration; record license, artifact source, download size, and memory/VRAM estimate separately.
+- [ ] Inspect the runtime's actual model persistence/cache implementation; do not assume model weights are stored by the service worker or retained permanently.
+- [ ] Test service-worker precache with same-origin and cross-origin dependencies, CORS, opaque responses, failed downloads, version upgrades, cache cleanup, and subpath hosting.
+- [ ] Verify HTTPS, manifest, service-worker scope, MIME types, SPA fallback, cache headers, and deployment on Cloudflare Pages, GitHub Pages project paths, and cPanel.
+- [ ] Test WebGPU and runtime compatibility on a declared matrix of Android phones, desktop browsers, and Apple devices; include unsupported and low-memory devices.
+- [ ] Measure model download size, peak memory/VRAM, load time, tokens/second, battery/thermal behavior, storage use, and browser quota/eviction.
+- [ ] Test model download interruption, resume/retry where supported, corruption/integrity failure, deletion, runtime update, device loss, and recovery.
+- [ ] Verify airplane-mode inference after first download, page reload, browser restart, and app-shell update; distinguish shell cached, model cached, and offline inference verified.
+- [ ] Inspect network traffic to ensure local-only prompts are not uploaded; disclose first-time runtime/model downloads and any telemetry.
+- [ ] Confirm local/cloud routing labels execution location and requires explicit approval before private-data upload or paid cloud fallback.
+- [ ] Ensure no secrets, authentication tokens, payment data, or private API responses are stored in static assets or generic caches.
+- [ ] Verify accessibility, mobile touch UX, storage warnings, battery/thermal notices, and truthful model limitations.
+- [ ] Keep all changes behind an opt-in feature flag and separate implementation PR; preserve the current production website and cloud chat behavior.
+
+**Current-state boundary:** Part 7.39 is a design specification and review of the supplied prototype, not a deployed offline AI feature. No code, package dependency, model weights, database, hosting configuration, secrets, paid service, or production setting changed. No offline/device acceptance tests were run.
