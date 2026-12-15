@@ -1,0 +1,21 @@
+import { describe, expect, it } from "vitest";
+import { createIntentAnalyzer } from "../packages/input-understanding-engine/src/v3/analyzers/intent/IntentAnalyzer.ts";
+
+const current = {
+  confidence: { intent: 0 },
+  uncertainty: { detected: false, reasons: [], types: [] }
+};
+
+describe("Input Understanding intent phrase specificity", () => {
+  it("prefers the specific planning phrase over the generic creation verb", () => {
+    const result = createIntentAnalyzer().analyze("Create a plan", current);
+    expect(result.primary_intent).toBe("planning");
+    expect(result.needs_user_clarification).toBe(false);
+  });
+
+  it("continues to identify an unambiguous Filipino planning request", () => {
+    const result = createIntentAnalyzer().analyze("Gumawa tayo ng plano", current);
+    expect(result.primary_intent).toBe("planning");
+    expect(result.needs_user_clarification).toBe(false);
+  });
+});
