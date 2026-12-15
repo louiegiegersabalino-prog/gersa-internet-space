@@ -3455,3 +3455,57 @@ A platform is not “supported” until its installable release, security review
 ### 7.34.11 Current implementation status
 
 This section records the target product architecture only. It does not establish that Windows, macOS, Android, or iOS standalone builds, native wrappers, signed installers, app-store listings, local model downloads, or native update channels currently exist. A separate approved implementation plan and staged code PRs are required. Keep the current website operational while adding app distribution; do not replace or destabilize production during the migration.
+
+
+## Part 7.35 — Universal Task, Workflow, and Artifact Lifecycle Engine
+
+### Purpose
+Define one consistent execution lifecycle for every GERSA One Brain request—whether the result is an answer, research report, code change, image, video, audio file, document, business plan, or multi-step project. Individual tools may specialize, but the user should experience one coherent workflow with visible progress, reliable recovery, and clear ownership of outputs.
+
+### Core design
+1. **Canonical request envelope:** assign a unique request/job ID; record the authenticated owner/tenant, project and conversation links, user intent, requested output type, constraints, language, privacy classification, capability requirements, budget ceiling, consent state, and creation time. Never trust client-supplied ownership or privileged fields.
+2. **Plan before execution:** One Brain/MOES converts the request into a typed plan of steps, dependencies, required capabilities, estimated time/cost where available, risk level, and approval checkpoints. Ask the user only when a missing decision materially affects the result or safety.
+3. **Capability-based execution:** each step declares its input/output schema, required model/tool capability, permission scope, data classification, timeout, retry policy, and whether it may incur cost or transmit private data. Route only to registered and eligible adapters.
+4. **Durable job state machine:** support queued, validating, awaiting_user_approval, running, paused, retrying, verifying, completed, failed, cancelled, and expired states. Persist transitions server-side for cloud jobs and safely on-device for eligible offline jobs. Enforce legal transitions and idempotency.
+5. **Approval gates:** require explicit approval before paid work beyond the user's pre-authorized budget, external sharing/upload of private content, irreversible actions, publication, sending messages, purchases, or destructive edits. Approval must identify the action, target, scope, and cost/impact.
+6. **Progress and recovery:** show understandable step-level progress, current execution location (local/cloud/provider), delays, retry/fallback events, and blockers. Support cancellation, pause/resume where technically safe, bounded retries, timeout, and recovery after browser/app restart.
+7. **Artifact contract:** every deliverable has a stable artifact ID, owner, type, version, title, creation/update timestamps, source job, project/conversation links, storage location, access policy, content hash where practical, and provenance manifest. Store generated files in Personal Files with user-visible save status; never claim a file was saved unless persistence is confirmed.
+8. **Versioning and lineage:** preserve user-approved versions, record parent/derived relationships, distinguish original input from AI-generated and user-edited content, and support restore/export/delete according to retention policy. Destructive overwrite must be reversible where practical.
+9. **Verification before delivery:** run output-specific checks (schema/build/tests for code, source and uncertainty checks for research, format/preview checks for documents, policy/quality checks for media). Report what was checked, what failed, and what remains unverified. A successful provider response alone is not proof of a correct or complete deliverable.
+10. **Completion receipt:** summarize outputs, saved locations, versions, sources/provenance, checks performed, remaining limitations, actual billable usage if applicable, and any user action still required. Separate generated, saved, published, and externally sent statuses.
+11. **Observability and privacy:** maintain minimal, access-controlled operational events for debugging, abuse prevention, cost reconciliation, and support. Do not log secrets or unnecessarily duplicate private prompts/files. Provide retention, export, and deletion behavior.
+12. **Fair scheduling:** define per-user and per-tenant concurrency, queue limits, priority rules, resource quotas, backpressure, and abuse controls so one long media job cannot starve interactive chat or other members.
+
+### Cross-cutting invariants
+- A job must never silently change from local execution to paid cloud execution.
+- A retry or fallback must not create duplicate charges, duplicate messages, duplicate files, or duplicate external actions.
+- User cancellation must stop future steps where possible and accurately report any step already committed.
+- A completed job and a saved artifact are separate states; persistence must be verified.
+- The same request ID and artifact lineage must be traceable across One Brain, AI Studio, Personal Files, Projects, offline sync, usage billing, and admin audit.
+- High-impact, irreversible, financial, legal, or external-facing actions require stronger authorization and human confirmation.
+
+### Acceptance criteria
+Demonstrate end-to-end workflows for text, research, code, image, video/audio, and documents; verify durable state after reload/restart; test cancellation, retry, fallback, duplicate prevention, approval denial, offline-to-online transition, artifact version restore, access isolation, deletion, and cost reconciliation. Publish a capability matrix showing which workflow states and controls are supported by each platform.
+
+**Status:** target architecture only. This addition does not claim a universal job engine, artifact lineage, or cross-platform workflow has been implemented.
+
+---
+
+## Yugto 34 — Universal Workflow and Artifact Lifecycle Audit Checklist
+
+1. Trace representative requests from the UI through authentication, validation, orchestration, provider/tool adapter, persistence, and final delivery. Record exact files and actual runtime behavior.
+2. Inventory every generation endpoint and classify its request/response schemas, owner checks, permissions, provider selection, quota/cost behavior, timeout, retry, and error handling.
+3. Identify which endpoints are synchronous versus asynchronous; document request limits, execution ceilings, and whether long-running jobs can survive browser closure or worker termination.
+4. Design and test the canonical job envelope and server-authoritative state machine, including transition validation, idempotency keys, cancellation, retries, and duplicate suppression.
+5. Audit all external side effects—paid inference, uploads, publication, email/message sending, purchases, and destructive edits—for explicit scoped approval and replay protection.
+6. Trace generated outputs into Personal Files and Projects. Verify owner isolation, durable storage, stable artifact IDs, version history, content hashes, provenance, export, restore, and deletion.
+7. Verify the UI distinguishes generated, verified, saved, published, and externally sent outcomes; test failure paths so the interface never reports success prematurely.
+8. Define task-level progress events and privacy-safe observability. Ensure logs omit secrets and minimize sensitive prompt/file content.
+9. Test fairness controls: per-user concurrency, queue limits, media-job isolation, backpressure, abuse limits, and cancellation of abandoned jobs.
+10. Test online, offline, and hybrid execution transitions, including no silent paid remote fallback and no duplicate execution after reconnection.
+11. Reconcile usage records with actual provider/model, usage measurements, price version, reservation, settlement, refunds, and user-visible receipts.
+12. Produce a platform/modality support matrix and staged corrective PR plan. Keep documentation-only design separate from code implementation and production verification.
+
+**Acceptance rule:** Do not describe One Brain as having a unified end-to-end execution lifecycle until representative workflows pass state, persistence, authorization, artifact, recovery, privacy, and cost tests. A generated response alone does not prove that its artifact was saved, verified, or delivered.
+
+**Status:** audit checklist only. No application code, database, provider configuration, paid service, or production setting was changed by this specification.
