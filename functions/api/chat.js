@@ -291,13 +291,23 @@ export async function onRequestPost({ request, env }) {
       err?.headers instanceof Headers
         ? err.headers.get("Retry-After")
         : err?.headers?.["Retry-After"] ?? err?.headers?.["retry-after"];
-    const retryAfterSeconds = typeof retryAfterValue === "string"
+    const headerRetryAfterSeconds = typeof retryAfterValue === "string"
       ? Number(retryAfterValue)
       : NaN;
+    // Groq exposes upstream throttling as statusCode/retryAfterSeconds,
+    // while image-generation errors use status/headers. Normalize both
+    // without forwarding arbitrary upstream status codes or diagnostics.
+    const retryAfterSeconds = Number.isInteger(err?.retryAfterSeconds)
+      ? err.retryAfterSeconds
+      : headerRetryAfterSeconds;
     const safeHeaders = Number.isInteger(retryAfterSeconds) &&
       retryAfterSeconds >= 1 && retryAfterSeconds <= 3600
         ? { "Retry-After": String(retryAfterSeconds) }
         : {};
+    const httpStatus = err?.name === "ImageGenerationError" &&
+      Number.isInteger(err.status) && [400, 429, 502, 503].includes(err.status)
+        ? err.status
+        : (err?.statusCode === 429 ? 429 : 502);
 
     return jsonResponse(
       {
@@ -307,7 +317,7 @@ export async function onRequestPost({ request, env }) {
         referenceId: requestId
       },
       {
-        status: Number.isInteger(err?.status) ? err.status : 502,
+        status: httpStatus,
         headers: safeHeaders
       }
     );
