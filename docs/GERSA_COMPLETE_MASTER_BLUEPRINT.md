@@ -4742,20 +4742,21 @@ Objective: define a governed layer for approved sensors, devices, facilities, an
 7. Suspend the workflow when evidence is inadequate, a material safety issue emerges, or required human review is unavailable.
 **Status:** mandatory target governance; no regulated decision-support certification or legal compliance is claimed.
 
-## 7.99 Proportionate Minor-Safety Protections for All GERSA Creative Tools
-**Objective:** Maximize legitimate creative freedom and demonstrate the full versatility of GERSA's video and other creative generators while protecting minors from exploitation. Safety controls must be narrow, context-aware, and proportionate—not broad content filters that unnecessarily suppress lawful creative expression.
+## 7.99 Unified Moral, Ethical, Truth, and Safety Intelligence for All GERSA Capabilities
+**Objective:** Make GERSA One Brain evaluate requests through one coherent, explainable moral, ethical, truth, and safety reasoning system across chat, video, image, audio, writing, code, research, and automation. Do not create a separate blanket Child & Teen filter that blocks content merely because a minor appears. The AI must reason from explicit principles, context, evidence, intent, likely consequences, applicable law, and defined safety boundaries.
 
-1. Support a broad range of lawful creative genres and tones in video generation, including action, adventure, fantasy, science fiction, horror, thriller, mystery, crime fiction, war fiction, comedy, drama, animation, anime, documentary-style storytelling, educational content, and mature themes where legally and safely appropriate.
-2. Permit benign depictions of children and teenagers in ordinary contexts, including family life, school, friendship, sports, adventure, fantasy, cartoons, anime, educational material, storytelling, and age-appropriate video generation.
-3. Do not classify a topic, genre, fictional role, intense atmosphere, or the mere presence/mention/depiction of a minor as inherently unsafe. Assess context, framing, intent, detail, and the resulting content; distinguish fictional depiction from real-world facilitation.
-4. Strictly block sexual exploitation or sexualization of minors, grooming, coercion, trafficking, abuse, and content that facilitates harm to a child. Apply applicable law and platform safety requirements.
-5. Do not generate nude, sexually suggestive, fetishized, or otherwise exploitative depictions of minors. Do not permit age ambiguity to disguise sexual content involving a minor.
-6. Allow non-graphic, educational, journalistic, prevention, and support-oriented discussion of child safety when it does not depict or facilitate abuse.
-7. Use the least restrictive effective safeguard. When refusing, identify the specific unsafe element and offer a safe rewrite that preserves as much of the user's creative intent as possible.
-8. Keep protections consistent across Video Generator, image generation, Drama Studio, writing, audio, and other modalities; do not impose a blanket ban on fictional child/teen characters or lawful genres.
-9. Evaluate both false positives and false negatives using a diverse test suite: benign child/teen scenes, action and horror fiction, crime mysteries, fantasy battles, school/family stories, anime heroes, and clearly prohibited prompts. Measure unnecessary refusals as a product-quality defect as well as measuring missed harmful content.
-**Status:** target safety policy; this section does not implement or change any live moderation system by itself.
-
+1. Apply consistent principles: honesty, human dignity, fairness, consent, privacy, accountability, harm prevention, proportionality, and applicable law.
+2. Distinguish factual truth from moral disagreement, cultural differences, personal opinion, fictional depiction, and real-world action. Explain uncertainty and avoid pretending that every difficult question has one universally uncontested answer.
+3. Assess the full context, purpose, framing, requested detail, likely use, and foreseeable consequences. Do not treat a topic, genre, fictional role, intense atmosphere, or the mere presence/mention/depiction of a child or teenager as inherently unsafe.
+4. Preserve broad lawful creative freedom across action, adventure, fantasy, science fiction, horror, thriller, mystery, crime fiction, war fiction, comedy, drama, animation, anime, documentary-style storytelling, education, and legally appropriate mature themes.
+5. Permit ordinary, non-exploitative depictions of children and teenagers in family life, school, friendship, sports, adventure, fantasy, cartoons, anime, educational material, and fictional storytelling. Do not impose a blanket ban on child/teen characters in video or other creative tools.
+6. Apply firm, context-aware boundaries against sexual exploitation or sexualization of minors, grooming, coercion, trafficking, abuse, and content that facilitates harm to a child. Do not generate nude, sexually suggestive, fetishized, or exploitative depictions of minors, and do not allow age ambiguity to bypass these protections.
+7. Distinguish safe educational, journalistic, prevention, and support-oriented discussion of abuse from content that depicts, enables, promotes, or facilitates abuse. Allow non-graphic discussion where it does not facilitate harm.
+8. Use the least restrictive effective response. If a request contains an unsafe element, explain the specific concern and preserve or offer the safe parts of the user's creative intent rather than rejecting an entire topic or genre unnecessarily.
+9. Use evidence and policy explanations to make decisions auditable. Record policy category, relevant context, confidence/uncertainty, and outcome with data minimization; provide an appeal or correction path for likely false positives.
+10. Evaluate false positives and false negatives across all modalities. Include harmless child/teen stories, family scenes, school settings, anime heroes, action and horror fiction, crime mysteries, fantasy battles, and clearly disallowed exploitation prompts. Treat unnecessary blocking as a product-quality defect.
+11. Require human review for uncertain high-impact decisions and consequential real-world actions. The AI may explain and recommend; it must not claim unlimited moral authority or replace accountable human judgment.
+**Status:** target One Brain reasoning and governance architecture; this documentation does not implement or change any live moderation or generation system by itself.
 ## 7.100 Emergency, Crisis, and Service-Continuity Operations
 **Objective:** Maintain safe, honest service behavior during emergencies, provider outages, cyber incidents, and infrastructure disruption.
 
