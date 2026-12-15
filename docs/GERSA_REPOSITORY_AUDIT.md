@@ -179,3 +179,17 @@ See master blueprint Part 7.15 for current frontend observations, UX risks, targ
 - The blueprint now requires mobile viewport/device testing, WCAG 2.2 AA-target checks, keyboard and screen-reader journeys, responsive media behavior, clear job states, cost transparency, and server-enforced member/admin separation.
 
 Source inspection only; no device QA, code change, production change, or accessibility certification was performed.
+
+
+## 2026-12-16 follow-up: Global Language, Localization, and Cultural Intelligence
+
+See master blueprint Part 7.16 for the source audit, capability contract, data governance, and multilingual acceptance gates.
+
+- Input Understanding Engine V3 includes a deterministic language analyzer and typo-correction components, but this is a limited baseline rather than global language coverage.
+- The production chat route was not found to invoke the V3 pipeline in the reviewed flow.
+- The language dictionary supports validated language identifiers, Unicode NFC normalization, approved exact lookup, and human-reviewed candidates. Its own documentation says morphology, fuzzy correction, translation, semantic inference, Taglish resolution, and automatic meaning generation are not implemented.
+- IndexedDB dictionary storage is browser-local, not a shared server dictionary.
+- No complete worldwide language/dialect/script coverage registry or native-speaker benchmark was found.
+- The blueprint now requires code-switch span handling, Philippine language coverage only when validated, safe Unicode/transliteration, locale-aware UX, qualified human review, dataset licensing/provenance, privacy boundaries, and honest capability labels.
+
+Source inspection only; no multilingual benchmark, external dataset review, production integration, or code change was performed.
