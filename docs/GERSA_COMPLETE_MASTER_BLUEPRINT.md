@@ -3332,3 +3332,126 @@ A release is not “offline capable” merely because the page opens from cache.
 - accessibility, browser compatibility, performance, battery, and storage budgets.
 
 **Current status:** this is a target architecture and documentation requirement. No PWA manifest/service worker, local inference runtime, model download, offline database, or sync engine is confirmed implemented by this section. Implementation requires a separate approved code plan, staged PRs, tests, and device verification.
+
+
+
+## Part 7.34 — GERSA Standalone Downloadable Applications and Cross-Platform Product
+
+### 7.34.1 Product requirement
+
+GERSA One Brain must be distributable as an installable application that users can launch independently of the GERSA website. The website remains an access and account-management channel, but it must not be the only way to use the product. The target is one product identity and a shared One Brain experience across supported platforms, with platform-specific packaging, storage, permissions, updates, and local-runtime adapters.
+
+Target distribution families:
+- **Windows desktop:** signed installer/package (final format selected after packaging and update-channel evaluation).
+- **macOS desktop:** signed and notarized application distribution, with a supported update channel.
+- **Android:** installable app package and store distribution where eligible; direct distribution must preserve signature, update, and security controls.
+- **iOS/iPadOS:** signed App Store/TestFlight distribution subject to Apple platform policies, sandbox restrictions, background execution and model-storage constraints.
+- **PWA:** optional lightweight installable web application for supported browsers; it is a complementary delivery channel, not a substitute for native packaging where native capabilities are required.
+
+Platform availability is a roadmap target, not a claim that all builds or store approvals currently exist.
+
+### 7.34.2 Standalone behavior versus website dependency
+
+A genuine standalone app must:
+- have its own application identity, icon, launcher entry, version, settings, and platform navigation;
+- launch from the operating system without opening a browser or navigating to the GERSA website;
+- bundle or securely load its application interface and essential local components;
+- provide offline shell, local files/drafts, and local inference when the device tier and downloaded model support it;
+- connect to authenticated GERSA cloud APIs for online-only services, remote AI specialists, account billing/entitlements, and synchronization;
+- clearly distinguish local execution from remote/cloud execution;
+- preserve safe login, logout, session renewal, update, backup/export, and local-data deletion behavior.
+
+**Important boundary:** a standalone app can run independently of the website's user interface while still relying on GERSA's backend services for cloud features. It cannot use remote 309 AI providers without network connectivity. Only a separately installed, compatible and licensed local model can provide local inference offline.
+
+### 7.34.3 Shared product architecture
+
+Maintain one canonical One Brain product experience and shared business rules, while separating platform-specific shells and adapters:
+
+1. **Shared One Brain experience:** chat/workspace UX, task understanding, conversation/artifact model, language behavior, user preferences, and accessibility.
+2. **MOES orchestration layer:** common task routing, model registry, local/remote policy, authorization, budget, job lifecycle, fallback, and provenance.
+3. **Shared application/domain layer:** typed API contracts, validation, state transitions, file metadata, sync protocol, and feature entitlements.
+4. **Platform adapters:** secure credential storage, filesystem access, notifications, share sheets, background tasks, local model runtime, download manager, and OS update integration.
+5. **Local runtime:** model discovery, integrity verification, inference execution, local retrieval, resource monitoring, and safe unload/cleanup.
+6. **Cloud services:** authenticated APIs, provider adapters, user-scoped cloud data, authorized remote model access, billing/usage, and cross-device sync.
+
+Do not fork the One Brain rules independently per platform. Keep the domain contracts and safety/authorization behavior consistent; isolate genuine OS differences behind tested adapters.
+
+### 7.34.4 Technology evaluation and architecture decision
+
+The current product is a React/Vite application. Candidate packaging approaches should be evaluated with a small proof of concept before selecting a permanent stack:
+- **Tauri** for desktop packaging where a smaller native shell, OS integration, and controlled local sidecar/runtime support are valuable.
+- **Electron** as an alternative desktop route where its mature ecosystem or compatibility outweighs its larger runtime footprint.
+- **Capacitor** as a possible mobile packaging path for reuse of the React interface with native plugins and platform-specific integration.
+- **Native platform components** where local inference, file access, background work, or performance cannot be delivered reliably through a webview.
+- **PWA** for low-friction install and offline shell, without pretending it supplies full native capabilities.
+
+Evaluate build complexity, code reuse, accessibility, security boundaries, local inference support, app size, memory, startup time, update signing, store rules, device compatibility, maintenance burden, and total cost. Do not select a framework based only on popularity or theoretical capability. Record the decision and trade-offs in an Architecture Decision Record.
+
+### 7.34.5 Downloadable model and local content manager
+
+The installed app should provide a user-facing **GERSA Downloads & Local AI Manager**:
+- list compatible local models and knowledge packs with model/version, capabilities, languages, file size, license, source, minimum device requirements, and last verification date;
+- check available storage and device capability before download;
+- show download progress, pause/resume, cancellation, checksum/signature verification, installation status, updates, and deletion;
+- separate model weights from application updates and ordinary user files;
+- prevent execution of untrusted or incompatible model packages;
+- explain which features are available offline for the selected model and device;
+- allow the user to remove models and reclaim storage without deleting personal documents;
+- never bundle a large model into every installer by default unless size, license, update, and distribution economics justify it.
+
+Downloads must use trusted distribution sources, integrity verification, version pinning/rollback, license acceptance where required, and a documented vulnerability/update response process.
+
+### 7.34.6 Security and privacy for installed applications
+
+- Use OS-provided secure storage/keychain/credential vault for refresh tokens and sensitive local credentials where available; never embed service-role keys or provider master secrets in application binaries.
+- Treat all client binaries and local storage as inspectable and potentially compromised. Enforce authorization, entitlements, quotas, billing, and provider credentials server-side.
+- Use short-lived access tokens, secure refresh rotation, device/session revocation, and explicit logout behavior.
+- Sign installers and application updates; verify update signatures and protect release credentials.
+- Apply least-privilege OS permissions. Request microphone, camera, files, notifications, and background access only when a feature needs them.
+- Use secure IPC between app shell and local companion processes; restrict origins/ports and authenticate local requests.
+- Protect local data with appropriate encryption and key lifecycle; document shared-device and lost-device limitations.
+- Provide user-controlled local-data export and deletion, account deletion workflows, and clear sync consent.
+- Do not treat obfuscation as a security boundary.
+
+### 7.34.7 Application updates and release channels
+
+Establish separate, signed release channels such as development, beta, and stable. Each release must include platform, version, build identifier, release notes, supported OS range, checksums/signature, compatibility metadata, and rollback procedure. Updates must preserve drafts, local jobs, and user files; migrations must be versioned and reversible where feasible. Users must be informed before a major update that changes storage, permissions, model compatibility, or data handling.
+
+App-store review, signing certificates, developer accounts, notarization, and store-specific requirements must be planned and costed; none should be assumed free or already configured.
+
+### 7.34.8 Offline, online, and hybrid experience
+
+The same app should offer three honest operating states:
+- **Offline:** local shell, local files, approved downloaded model, local knowledge and local tools only.
+- **Online:** cloud services and authorized remote AI specialists can be used after authentication and policy checks.
+- **Hybrid:** local-first or policy-selected execution with optional cloud delegation, explicit privacy/cost checks, and safe synchronization.
+
+Show a clear per-task execution label such as “On this device” or “Cloud AI” and indicate when an operation requires connectivity. Do not silently upload private files or switch a task to a paid remote model without authorization.
+
+### 7.34.9 Platform-specific acceptance matrix
+
+For every supported platform, test:
+- clean install, upgrade, uninstall/reinstall, launch without browser, and signed update;
+- supported OS versions, architecture, permissions, accessibility, and screen sizes;
+- login, token refresh, logout, device revocation, and offline restart;
+- local files/model download, integrity check, storage exhaustion, deletion, and recovery;
+- airplane-mode shell, local inference where supported, and truthful online-feature blocking;
+- network transitions, queued jobs, synchronization, duplicate prevention, and conflict recovery;
+- secure storage, local data protection, crash reporting/privacy, and no embedded secrets;
+- performance, battery/thermal behavior, memory pressure, app size, and rollback.
+
+A platform is not “supported” until its installable release, security review, device matrix, and release acceptance tests pass.
+
+### 7.34.10 Staged delivery
+
+- **Phase A — platform discovery:** audit current React/Vite app, API boundaries, authentication, file handling, routing, build configuration, and target user devices.
+- **Phase B — architecture spike:** compare Tauri, Electron, Capacitor, PWA, and native alternatives; produce measured prototype and decision record.
+- **Phase C — desktop MVP:** package one desktop platform first, launch independently, connect to existing authenticated APIs, and implement signed builds/updates.
+- **Phase D — local runtime integration:** add one legally usable model on declared hardware tiers, downloads manager, local data controls, and offline acceptance tests.
+- **Phase E — mobile MVP:** deliver Android/iOS platform builds with secure storage, lifecycle, permissions, and device testing; choose sequence based on actual target devices and resources.
+- **Phase F — cross-device continuity:** implement safe user-approved sync, conflict resolution, artifact continuity, and unified settings.
+- **Phase G — public distribution:** complete security/privacy review, signing, store submissions, support and rollback process, cost model, and release documentation.
+
+### 7.34.11 Current implementation status
+
+This section records the target product architecture only. It does not establish that Windows, macOS, Android, or iOS standalone builds, native wrappers, signed installers, app-store listings, local model downloads, or native update channels currently exist. A separate approved implementation plan and staged code PRs are required. Keep the current website operational while adding app distribution; do not replace or destabilize production during the migration.
