@@ -19,6 +19,22 @@ describe("Input Understanding intent phrase specificity", () => {
     expect(result.needs_user_clarification).toBe(false);
   });
 
+  it("asks for clarification when planning and drawing are both requested", () => {
+    const result = createIntentAnalyzer().analyze(
+      "Create a plan and draw a logo",
+      current
+    );
+    expect(result.primary_intent).toBe("unknown");
+    expect(result.needs_user_clarification).toBe(true);
+    expect(result.clarification.required).toBe(true);
+  });
+
+  it("does not mistake one specific planning request for multiple tasks", () => {
+    const result = createIntentAnalyzer().analyze("Create a plan", current);
+    expect(result.primary_intent).toBe("planning");
+    expect(result.needs_user_clarification).toBe(false);
+  });
+
   it("continues to identify an unambiguous Filipino planning request", () => {
     const result = createIntentAnalyzer().analyze("Gumawa ng plano", current);
     expect(result.primary_intent).toBe("planning");
