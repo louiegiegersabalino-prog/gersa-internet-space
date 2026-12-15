@@ -139,3 +139,17 @@ See master blueprint Part 7.12 for the source-to-target architecture, canonical 
 **Recommended:** retain the modular monolith + Cloudflare edge API + Supabase architecture; build central One Brain, normalized provider/capability contracts, context permissions, job/artifact lifecycle, metering, wallet, and tenant isolation in dependency order. Do not rewrite or split into microservices prematurely.
 
 Documentation-only source audit; no runtime, database, secrets, paid services, or production deployment changed.
+
+## 2026-12-16 follow-up: Testing Strategy and Release Gates
+
+See master blueprint Part 7.13 for the full test pyramid, security matrix, One Brain/provider acceptance, wallet simulation gates, release authorization and rollback policy.
+
+- Root `tests/` contains 24 test files covering provider selection/fallback, chat recovery, Drama, image endpoint/storage, Input Engine v2/v3 language fixtures, dictionary and storage pagination.
+- CI currently runs `npm ci`, `npm audit --audit-level=high`, `npm test`, and `npm run build` on Node 22.
+- No dedicated lint, TypeScript typecheck, Pages Functions compatibility, Playwright/Cypress E2E, live RLS integration, or mobile viewport test step was found.
+- Deploy URL HTTP verification does not prove authenticated journeys or real provider/database functionality.
+- Tests were inspected but not executed during this audit; no passing status is claimed.
+- Added staged release gates for PR checks, preview E2E/mobile, RLS/security, cost/provider verification, explicit owner release approval, and post-deploy smoke/monitoring.
+- Wallet/payment tests must use fake/sandbox providers until the owner explicitly approves live payment activation.
+
+Documentation-only audit; no code, tests, database, payment, secrets or deployment changed.
