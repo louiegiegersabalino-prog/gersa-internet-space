@@ -1,0 +1,79 @@
+/*
+ * GERSA mobile safety overrides.
+ * Loaded after the existing stylesheets so desktop rules and feature behavior remain unchanged.
+ */
+
+@media (max-width: 700px) {
+  /* Keep sign-in and registration usable on short screens and while scrolling. */
+  .modal-backdrop {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .auth-modal {
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Decorative artwork must not compete with the Overview heading. */
+  .gersa-hero-orbit {
+    left: auto;
+    right: -100px;
+    top: 12px;
+    transform: scale(.52);
+    transform-origin: top right;
+    opacity: .18;
+    pointer-events: none;
+  }
+
+  .gersa-dream-script {
+    display: none;
+  }
+
+  /* Let the expanded assistant fit short mobile viewports. */
+  .ai-chat-dock:not(.chat-is-minimized) {
+    height: min(62dvh, 600px);
+    min-height: 0;
+    max-height: calc(100dvh - 24px);
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 420px) {
+  .gersa-hero-orbit {
+    display: none;
+  }
+
+  /* Give file names their own line; keep all existing actions available. */
+  .my-files-row:not(.my-files-folder-row) {
+    flex-wrap: wrap;
+    row-gap: 9px;
+  }
+
+  .my-files-row:not(.my-files-folder-row) .my-files-file-info {
+    flex: 1 1 calc(100% - 50px);
+  }
+
+  .my-files-row-actions {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+    margin-left: auto;
+  }
+
+  .my-files-row-actions button {
+    width: 38px;
+    height: 38px;
+  }
+
+  .my-files-row-actions button.my-files-download {
+    min-height: 38px;
+    padding: 0 12px;
+  }
+
+  .ai-chat-dock:not(.chat-is-minimized) {
+    height: min(58dvh, calc(100dvh - 24px));
+    min-height: 0;
+    max-height: calc(100dvh - 24px);
+  }
+}
