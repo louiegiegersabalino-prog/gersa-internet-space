@@ -236,3 +236,17 @@ See master blueprint Part 7.19 for the detailed findings, risk tiers, target arc
 - Tier 2 actions (send/publish/share/submit) require preview and per-action approval. Tier 3 actions (payments, permanent deletion, production deploy, migrations, secret/security changes) require strong verification and owner/admin authorization.
 - Recurring automations need explicit schedules/timezones, scope, spend ceilings, expiry, pause/stop controls, deduplication, and re-approval for material changes.
 - No live integration or external action was tested; no code, DB, credentials, or production settings were changed.
+
+
+## 2026-12-16 follow-up: Universal Files, Artifacts, and Content Lifecycle
+
+See master blueprint Part 7.20 for full source findings, target architecture, and release gates.
+
+- My Files uses a private Storage bucket, 50 MiB file limit, MIME allowlist, owner-scoped path policies, folder browsing, search/sort, download, image/video/PDF preview, and paginated listing (100 items per page).
+- The present allowlist is limited to JPEG/PNG/WebP/GIF, PDF/DOC/DOCX, and MP4/WEBM. It does not yet cover the full One Brain artifact range such as audio, code bundles, spreadsheets, and presentations.
+- File deletion is immediate and the UI says it cannot be recovered; no trash/restore was found.
+- Generated images are saved to private Storage after PNG/base64 validation, but the inspected flow does not create a universal artifact record linking prompt, provider/model, cost, job, conversation, and version.
+- Drama has scene-version schema, but the editor updates the current record and explicitly says it does not create a version snapshot.
+- Meta Video Generator is a manual third-party handoff; its UI says no automatic provider output download/import to My Files.
+- Target is a central artifact catalog plus immutable version history, job lineage, safe ingestion, metadata/content search, explicit revocable sharing, trash/restore, export/deletion, and media-specific pipelines.
+- Repository source/migration review only; production bucket and migration state not verified. No code, database, files, or production settings changed.
