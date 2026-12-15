@@ -13,6 +13,10 @@ describe("One Brain capability refinement", () => {
   it("routes direct Filipino drawing requests to image generation", () => expect(routeOneBrainIntent(input("creation", "Iguhit mo ang isang dragon."))).toMatchObject({ capability: "image_generation" }));
   it("routes video requests", () => expect(routeOneBrainIntent(input("creation", "Create a short video."))).toMatchObject({ capability: "video_generation" }));
   it("routes code requests", () => expect(routeOneBrainIntent(input("technical", "Write code for a React app."))).toMatchObject({ capability: "code_generation" }));
+  it("identifies audio requests as an explicit capability", () => expect(routeOneBrainIntent(input("creation", "Create a song with vocals."))).toMatchObject({ capability: "audio", needsClarification: false }));
+  it("identifies document file requests as an explicit capability", () => expect(routeOneBrainIntent(input("creation", "Generate a PDF report file."))).toMatchObject({ capability: "document_creation", needsClarification: false }));
+  it("identifies 3D requests as an explicit capability", () => expect(routeOneBrainIntent(input("creation", "Design a 3D model of a house."))).toMatchObject({ capability: "three_d_design", needsClarification: false }));
+  it("identifies automation requests as an explicit capability", () => expect(routeOneBrainIntent(input("technical", "Automate this workflow."))).toMatchObject({ capability: "automation", needsClarification: false }));
   it("keeps ordinary questions on conversation", () => expect(routeOneBrainIntent(input("question", "What is a database?"))).toMatchObject({ capability: "conversation" }));
   it("does not guess unknown intent", () => expect(routeOneBrainIntent(input("unknown", "Maybe the blue one."))).toMatchObject({ capability: null, needsClarification: true }));
 });
