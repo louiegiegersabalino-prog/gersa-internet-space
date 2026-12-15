@@ -70,7 +70,11 @@ export default function SelfAudit() {
             {loading === "runtime" ? <LoaderCircle className="self-audit-spin" size={17} /> : <RefreshCw size={17} />}
             Runtime Audit
           </button>
-          <button className="self-audit-run-button self-audit-secondary-button" onClick={() => runAudit("ai-consistency")} disabled={Boolean(loading)}>\n            {loading === "ai-consistency" ? <LoaderCircle className="self-audit-spin" size={17} /> : <Activity size={17} />}\n            AI Consistency Audit\n          </button>\n          <button className="self-audit-run-button self-audit-secondary-button" onClick={() => runAudit("code")} disabled={Boolean(loading)}>
+          <button className="self-audit-run-button self-audit-secondary-button" onClick={() => runAudit("ai-consistency")} disabled={Boolean(loading)}>
+            {loading === "ai-consistency" ? <LoaderCircle className="self-audit-spin" size={17} /> : <Activity size={17} />}
+            AI Consistency Audit
+          </button>
+          <button className="self-audit-run-button self-audit-secondary-button" onClick={() => runAudit("code")} disabled={Boolean(loading)}>
             {loading === "code" ? <LoaderCircle className="self-audit-spin" size={17} /> : <Code2 size={17} />}
             Code & Security Scan
           </button>
