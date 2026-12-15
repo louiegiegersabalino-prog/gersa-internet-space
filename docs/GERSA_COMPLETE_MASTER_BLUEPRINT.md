@@ -1534,3 +1534,119 @@ A vendor model catalog count is never a count of integrated GERSA models.
 **Architecture verdict:** The current modular-monolith/Pages Functions foundation is a sensible low-cost starting point. The largest architectural gap is not a need to rewrite everything or split microservices; it is the missing central One Brain orchestration and shared contracts for authorization, capabilities, artifacts, jobs, metering and governance. Build these as incremental internal modules while preserving existing routes as compatibility adapters until replacements are tested.
 
 **Change boundary:** source review and documentation only. No app code, SQL, data, secrets, runtime configuration, paid services, or deployment changed.
+
+## 7.13 Testing Strategy, Quality Gates, and Release Certification (2026-12-16)
+
+**Scope:** Read-only inspection of root package scripts, CI workflow, test directory, deployment script/tests, and repository search for browser E2E, RLS integration, mobile viewport, and provider failure/timeout tests. This audit did not execute the test suite or contact production services.
+
+### A. Current test foundation
+
+- Root `package.json` exposes `npm test` as `vitest run`; CI runs `npm ci`, `npm audit --audit-level=high`, `npm test`, and `npm run build` using Node 22.
+- The root `tests/` directory contains **24 test files** at the inspected main revision.
+- Existing coverage includes provider selector behavior, conversation history network recovery, creative/error safety, Drama Creator, Gemini engine and fallback routing, generated image storage, image endpoint, Input Engine v2/v3 (including English, Filipino, language switching, Taglish, metadata, schema and typo fixtures), dictionary lookup/storage, provider fallback, and Storage pagination.
+- Deployment helper has a dedicated test file covering URL extraction, branch/config validation, secret masking, Wrangler failures, successful HTTP verification and bounded retries.
+- Tests are meaningful unit/contract-level foundations; their presence does not prove live Supabase RLS, real provider behavior, mobile usability, production auth journeys, or payment correctness.
+
+### B. Gaps observed in current CI/source
+
+1. CI has no explicit lint, formatting, TypeScript typecheck, package-level build, Pages Functions compatibility validation, browser E2E, or visual/mobile viewport test step.
+2. No Playwright/Cypress E2E suite or test configuration was found in inspected repository search.
+3. No executable live Supabase RLS integration harness was found in inspected paths. Policy SQL review is not a substitute for testing with two distinct user identities.
+4. No verified end-to-end suite covers signup/login/session refresh, chat save/reload, file upload/download/delete, Drama project persistence, image generation, sign-out/account switch, and mobile navigation.
+5. No payment/wallet code exists in current runtime, so no real settlement test exists. Wallet acceptance must be built around a deterministic fake payment gateway and provider-cost simulator before any live gateway.
+6. No full failure matrix was found for provider timeout/cancellation, malformed output, fallback exhaustion, duplicate request IDs, partial persistence, quota exhaustion, or refund/release behavior.
+7. CI's `npm run build` is the Vite frontend build; it does not establish that all Pages Functions and bindings are compatible with the deployed Cloudflare runtime.
+8. The current CI workflow does not demonstrate that the exact deployed artifact passed an authenticated smoke test against a preview environment. Deployment HTTP verification only proves the returned URL answered HTTP, not that core user journeys work.
+9. No automated accessibility, performance budget, dependency-license review, secret scanning, or SBOM publication step was found in the inspected workflow.
+10. Test files and CI configuration were inspected but **not executed in this audit**. Do not report a passing test count or current green status without a fresh workflow result.
+
+### C. Required test pyramid
+
+| Layer | Required coverage | Run frequency |
+|---|---|---|
+| Static/source checks | Formatting/lint, TypeScript typecheck, dependency audit, secret scanning, license/SBOM policy | Every PR |
+| Unit tests | Pure functions, schemas, language/intent routing, pricing, authorization helpers, provider adapters with mocks | Every PR |
+| Contract tests | API request/response schemas, provider adapter contracts, capability registry, webhook signatures, job state transitions | Every PR |
+| Database/RLS integration | Migrations, constraints, ownership, cross-user denial, tenant isolation, transaction/idempotency | PR with DB changes; nightly |
+| Worker/runtime integration | Pages Functions build/compatibility, env bindings, auth middleware, timeout and error behavior | Every PR |
+| Browser E2E | Core member journeys, history, files, Studio, Drama, generated artifacts, account/session flows | Preview deployment |
+| Mobile/responsive | Supported viewport sizes, touch interactions, overflow, keyboard/input, upload, navigation | Preview + release |
+| Resilience/security | Provider outages, rate limits, malformed output, prompt injection, abuse, retry/cancel, secret leakage | PR + scheduled |
+| Production smoke | Health, auth, read-only core journeys, error/latency monitoring | After release; no destructive tests |
+| Restore/recovery | Backup restore drill, migration recovery, data integrity reconciliation | Scheduled and before major data releases |
+
+### D. Mandatory security and data-isolation test matrix
+
+Use at least two separate test users (A and B), and later two organizations (Org A and Org B). Assert both allowed and denied operations.
+
+- A cannot read, update, delete, download, or generate signed URLs for B's conversations, files, projects, memory, jobs, or usage records.
+- B cannot access A's resources by changing IDs, paths, query parameters, request body, or object metadata.
+- Anonymous, expired, malformed, revoked, and wrong-audience tokens are rejected.
+- Client-supplied `user_id`, `role`, `tenant_id`, balance, model price, and provider cost never override verified server context.
+- User cannot self-promote to admin or organization owner.
+- Assistant messages, financial ledger writes, webhook events, and privileged approvals cannot be forged through direct browser writes.
+- Storage policies enforce owner and tenant paths for list/read/insert/update/delete; MIME/size restrictions are enforced server-side where appropriate.
+- Search, embeddings, cache keys, background jobs, exports, and signed URLs preserve the same ownership boundary.
+- Deletion and export workflows cannot leak another user's data; backup restore must respect deleted-record retention rules.
+
+### E. One Brain and provider acceptance tests
+
+- Multilingual fixtures cover Filipino, English, Taglish/code-switching, Unicode scripts, dialect/variant labels where supported, spelling variation, ambiguous short messages, and unknown language.
+- Low-confidence interpretation triggers clarification or a safe default; it must not invent user intent.
+- Capability registry only exposes integrations with the correct status; catalog-only and manual-handoff models cannot be presented as directly executable.
+- Provider adapter contract tests normalize success, timeout, 429, 5xx, invalid credentials, unavailable model, malformed output, cancellation and fallback exhaustion.
+- Fallback response records the actual provider/model and actual billable usage; fallback must not silently bypass user policy or cost limits.
+- Context retrieval verifies ownership and excludes unrelated users/tenants; prompt-injection fixtures treat uploaded/retrieved text as untrusted data.
+- Output tests validate structured schemas, artifact references, provenance, uncertainty labels, and safe failure messages.
+- Retries use idempotency keys and bounded attempt/time/cost budgets.
+
+### F. Wallet and marketplace acceptance gates (future, not implemented)
+
+Before any real payment or charge:
+1. Simulate successful, failed, delayed, duplicate, out-of-order and forged payment webhooks.
+2. Verify webhook signatures and provider event identity server-side.
+3. Reserve credits atomically; concurrent requests cannot overspend the same balance.
+4. Duplicate client requests and provider retries cannot create duplicate reservations or ledger entries.
+5. Successful work settles exactly once using verified provider usage; failed/cancelled work releases or refunds according to policy.
+6. Reconcile wallet ledger, payment provider settlements, provider invoices/usage, refunds, fees, taxes and net margin.
+7. Test negative-balance prevention, chargeback, reversal, partial refund, stale price version and provider price change.
+8. Admin actions require server-authorized roles and produce immutable audit records.
+9. Keep tests entirely in sandbox/fake-gateway mode until legal/compliance review and owner approval authorize a live pilot.
+
+### G. Release gates and rollback policy
+
+**Gate 0 — Scope & safety:** approved change scope, threat/data impact, migration classification, cost estimate, rollback/restore plan.
+
+**Gate 1 — PR quality:** static checks, typecheck, unit/contract tests, dependency/security checks, build and changed-module coverage pass. No secrets in artifacts/logs.
+
+**Gate 2 — Preview validation:** exact candidate commit deployed to preview; authenticated E2E and mobile checks pass using test accounts and non-production data.
+
+**Gate 3 — Data/security validation:** RLS/Storage isolation, migration dry-run, backup verification, and cross-tenant tests pass for affected modules.
+
+**Gate 4 — Cost/provider validation:** actual provider/model and estimated maximum cost displayed; usage metering verified; no unapproved paid service activation.
+
+**Gate 5 — Release authorization:** explicit owner approval for production deployment, schema changes, payment activation, or paid infrastructure. CI green alone is not permission to perform these actions.
+
+**Gate 6 — Post-release smoke/monitoring:** verify login, read-only data access, chat, files and relevant changed journey; monitor error rate, latency, provider failures, quota/cost anomalies, and database health.
+
+**Rollback:** revert application artifact to last known-good commit when safe; database changes require a forward-fix or tested restore plan and must never be assumed reversible. Disable a faulty capability/provider route before destructive data operations. Preserve logs and incident evidence while minimizing personal content.
+
+### H. Quality metrics (set baselines before targets)
+
+Track:
+- PR check pass rate and flaky-test rate;
+- escaped defects and rollback frequency;
+- API p50/p95 latency, error rate, timeout rate and provider fallback rate;
+- successful output rate by capability/provider;
+- job completion/cancellation/retry rate;
+- storage upload/download/delete success;
+- cross-user/tenant isolation test results;
+- provider cost per successful task, estimated-vs-actual cost variance;
+- wallet reconciliation variance and duplicate-settlement count (once billing exists);
+- mobile journey completion and accessibility defects.
+
+Do not invent service-level objectives before collecting baseline traffic and provider behavior. Define target SLOs with the owner after observing real workload and budget.
+
+**Readiness verdict:** GERSA has a useful 24-file root test suite and CI audit/test/build gate. It still needs typechecking, Pages Functions runtime validation, RLS integration tests, browser E2E, mobile acceptance, resilience/failure matrix, and post-deploy authenticated smoke tests. Wallet and enterprise tests must be introduced before those features are enabled. No test suite was run as part of this documentation audit.
+
+**Change boundary:** documentation only. No tests were executed, no code or database changed, and no preview/production deployment was triggered.
