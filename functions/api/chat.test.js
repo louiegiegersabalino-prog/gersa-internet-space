@@ -86,6 +86,64 @@ describe("GERSA chat endpoint security and request handling", () => {
     expect(createProductionOneBrain).not.toHaveBeenCalled();
   });
 
+
+  it("loads only owner-scoped prior turns and preserves older repeated prompts", async () => {
+    const conversationId = "123e4567-e89b-42d3-a456-426614174000";
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({ id: "member-1" }))
+      .mockResolvedValueOnce(Response.json([{ id: conversationId }]))
+      .mockResolvedValueOnce(Response.json([
+        { role: "user", content: "Repeat this", created_at: "2026-12-15T10:03:00Z" },
+        { role: "assistant", content: "Earlier answer", created_at: "2026-12-15T10:02:00Z" },
+        { role: "user", content: "Repeat this", created_at: "2026-12-15T10:01:00Z" }
+      ]));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.mocked(enforceUsageLimit).mockResolvedValue(null);
+    const brain = {
+      process: vi.fn().mockResolvedValue({
+        status: "completed",
+        capability: "conversation",
+        version: "1",
+        output: { reply: { reply: "Answer", provider: "gemini" } }
+      })
+    };
+    vi.mocked(createProductionOneBrain).mockResolvedValue(brain);
+
+    const response = await onRequestPost({
+      request: request({ message: "Repeat this", conversationId }),
+      env
+    });
+
+    expect(response.status).toBe(200);
+    const history = brain.process.mock.calls[0][0].context.conversationHistory;
+    expect(history).toEqual([
+      { role: "user", content: "Repeat this" },
+      { role: "assistant", content: "Earlier answer" }
+    ]);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls[1][0]).toContain("ai_conversations");
+    expect(fetchMock.mock.calls[1][0]).toContain("user_id=eq.member-1");
+    expect(fetchMock.mock.calls[2][0]).toContain("ai_messages");
+    expect(fetchMock.mock.calls[2][0]).toContain("conversation_id=eq.");
+  });
+
+  it("returns 404 for a conversation not owned by the signed-in member", async () => {
+    const conversationId = "123e4567-e89b-42d3-a456-426614174000";
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({ id: "member-1" }))
+      .mockResolvedValueOnce(Response.json([]));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await onRequestPost({
+      request: request({ message: "Hello", conversationId }),
+      env
+    });
+
+    expect(response.status).toBe(404);
+    expect(enforceUsageLimit).not.toHaveBeenCalled();
+    expect(createProductionOneBrain).not.toHaveBeenCalled();
+  });
+
   it("does not accept an unsupported provider from the client", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
 
