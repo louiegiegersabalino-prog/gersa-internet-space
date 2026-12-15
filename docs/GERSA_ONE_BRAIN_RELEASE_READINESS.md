@@ -1,6 +1,6 @@
 # GERSA One Brain — Release Readiness and Capability Boundaries
 
-**Status:** Integrated in PR #87 review branch; not merged. The audited implementation commit `42a948dab7ee5e28d2dac758a86e6453e2342711` passed full CI run #49463476703. Subsequent documentation-only commits are subject to the latest branch CI before review.  
+**Status:** Integrated in PR #87 review branch; not merged. The latest implementation/documentation checkpoint `fc6258f0818c74feaa89417b78fd351726e933a4` passed the full GERSA tests, dependency inspection, and Vite build in CI run #49546473741. The Cloudflare Pages check also completed successfully; the dedicated Pages Preview build was skipped by workflow eligibility.  
 **Production status:** Not merged. No production deployment or database migration has been performed by this change.
 
 ## 1. Connected workflows in this branch
@@ -15,11 +15,17 @@
 | Generated image history | Private object-path references in chat messages | Requires the included Supabase migration before attachment metadata can persist in the database. Legacy text messages remain supported. |
 | Curated dictionary ingestion | Validated seed importer | Ingestion infrastructure only; no dictionary corpus is bundled and it is not a universal translation or language model. |
 
-## 2. Capabilities intentionally not represented as complete
+## 2. Conversation memory — connected, with explicit boundaries
+
+The chat endpoint now loads bounded conversation history from the existing Supabase `ai_conversations` and `ai_messages` tables after authenticating the member and verifying conversation ownership. The browser sends the active conversation ID and exact inserted message ID; the server does not accept a browser-supplied transcript. History is limited to the latest 12 rows, a 6,000-character per-message cap, and an 18,000-character aggregate cap. The current saved user turn is excluded by exact ID, role, and content match so the current prompt is appended only once. Prior turns are forwarded to the Gemini, Groq, OpenAI, and Anthropic text adapters. No new database migration is required for text conversation memory.
+
+**Remaining continuity boundary:** conversation history is currently passed to the standard text handler. The video prompt handler and image-generation handler do not yet use prior turns to resolve follow-up references such as “make that one shorter” or “change the image to blue.” Research also performs a standalone query and does not yet incorporate prior conversation context. This does not block ordinary text follow-up memory, but cross-capability follow-up continuity is not complete and must not be advertised as fully implemented.
+
+## 3. Capabilities intentionally not represented as complete
 
 The following do not have connected production handlers in this branch: native video rendering, audio generation/transcription, native document-file generation, 3D generation, automated external actions, and dedicated sketch/lettering engines. A text response or prompt is not the same as completing those media operations.
 
-## 3. Required runtime configuration
+## 4. Required runtime configuration
 
 Keep frontend build variables separate from Pages Functions runtime variables.
 
@@ -32,18 +38,18 @@ Keep frontend build variables separate from Pages Functions runtime variables.
 
 Never place service-role keys in browser variables or paste secrets into chat. Configure Preview and Production independently where the corresponding workflows are enabled.
 
-## 4. Reliability improvements included
+## 5. Reliability improvements included
 
 - A successful message insert is no longer treated as failed chat delivery solely because the best-effort conversation timestamp update fails.
 - Conversation loading uses request sequencing so an older response cannot replace a newer selection; starting a new chat invalidates pending history loads.
 - My Files listing uses request sequencing and effect cleanup so stale folder/category results cannot overwrite the current listing.
 - Regression tests cover these cases and the Research capability's configured/unconfigured behavior.
 
-## 5. Quotas and costs
+## 6. Quotas and costs
 
 This branch does not change the existing fixed one-hour request-count quotas, provider prices, billing, member balances, or credit policy. Research requires a separately configured Brave Search credential and may be subject to that provider's plan, limits, and charges. Check the current provider terms and price before enabling it. No unlimited-use promise is made.
 
-## 6. Validation and acceptance
+## 7. Validation and acceptance
 
 The repository CI workflow ran dependency installation, `npm audit --audit-level=high`, the full Vitest suite, and the Vite production build on implementation commit `42a948dab7ee5e28d2dac758a86e6453e2342711` in run #49463476703; all steps passed. A documentation-only audit commit `b4e00c2` also passed the same workflow in run #49467253438. The latest documentation reconciliation commit is being revalidated; the separate Pages preview-build workflow remains gated/skipped. Preview deployment and authenticated end-to-end acceptance remain separate checks.
 
@@ -54,7 +60,7 @@ Automated tests/build do not prove that an authenticated phone session, Supabase
 4. Research is tested only after the Brave key is configured and source limitations are displayed.
 5. A real-device mobile layout check is performed separately after the user supplies the requested screenshot.
 
-## 7. Rollout guardrails
+## 8. Rollout guardrails
 
 - This branch does not authorize applying migrations to Production.
 - This branch does not authorize merging or deploying to Production.
