@@ -1006,6 +1006,151 @@ CREATE POLICY "storage_items_owner_delete"
 
 ---
 
+
+<a id="part-6-gersa-permanent-development-rules-governance"></a>
+
+# PART 6: GERSA PERMANENT DEVELOPMENT RULES & GOVERNANCE
+
+> **Purpose:** These rules govern every current and future GERSA module, repository change, AI capability, provider integration, data workflow, release, and commercial feature. They are permanent engineering constraints, not a claim that every control is already implemented.
+
+## 6.1 Truthful Status and Evidence Rules
+
+Every feature and system must use separate, evidence-backed lifecycle labels:
+
+| Status | Meaning | Evidence required |
+|---|---|---|
+| **Documented** | Requirement or design is recorded in the Master Blueprint / Audit Guide. | Current documentation section. |
+| **In progress** | Work has started but is not accepted. | Open issue/PR and explicit scope. |
+| **Implemented** | Executable code or configuration exists. | Exact source paths and reviewed diff. |
+| **Tested** | Relevant automated and/or manual acceptance tests passed. | Test output, environment, date, and scope. |
+| **Production verified** | The deployed production workflow passed its declared acceptance checks. | Deployment identity, runtime evidence, and production test record. |
+| **Blocked / unavailable** | Dependency, permission, cost, legal, or technical issue prevents completion. | Recorded reason, owner, and next action. |
+
+A checkmark in a documentation checklist means **documented only**, unless the label explicitly says tested or production verified. A filename, UI mockup, provider catalogue entry, successful build, or merged PR alone does not prove end-to-end functionality.
+
+## 6.2 Non-Breaking Change and Compatibility Policy
+
+1. Preserve working production behavior by default. Do not rewrite or replace a working module merely to make the architecture look cleaner.
+2. Prefer small, isolated, reversible changes with explicit scope and measurable acceptance criteria.
+3. Before changing a shared contract, identify every caller, data consumer, migration dependency, provider adapter, and user workflow affected.
+4. Use additive schema/API changes first. For breaking changes, define a migration and compatibility window, dual-read/write plan where necessary, and rollback path.
+5. Keep feature flags or staged rollout controls for risky changes; do not silently enable incomplete capabilities for all members.
+6. Never remove existing data, features, routes, environment variables, or integrations without an approved migration and recovery plan.
+7. If a change risks authentication, saved conversations, Personal Files, Drama projects, billing, or production deployment, stop and request explicit approval before proceeding.
+
+## 6.3 Git, Branch, Pull Request, and Approval Rules
+
+- Keep production changes on reviewed branches and use pull requests into the protected production branch.
+- Every PR must state purpose, exact scope, files/modules affected, risk, tests performed, deployment implications, and rollback instructions.
+- Keep documentation-only work separate from runtime code whenever practical.
+- Never merge a PR, push directly to protected production, alter branch protections, or trigger a production release on the owner's behalf without explicit authorization.
+- Review the complete diff, not only the PR title or summary. Check for accidental secrets, unrelated formatting churn, generated files, destructive operations, and unapproved dependencies.
+- Require the repository's configured CI checks to pass. A green CI check does not replace feature-specific acceptance or production verification.
+- Keep PRs open when the owner has asked to review them; report accurately whether they are open, mergeable, merged, or blocked.
+
+## 6.4 Mandatory Engineering and Test Gates
+
+For every code change, select checks proportionate to its risk and record the actual result:
+
+1. Static checks, formatting/lint, type checks, and dependency/security audit where configured.
+2. Unit tests for changed logic and regression tests for previously working behavior.
+3. API contract and authorization tests for server endpoints.
+4. RLS/tenant-isolation tests for data access and storage changes.
+5. Integration tests for provider routing, retries, fallback, quotas, billing, and persistence where affected.
+6. Build and deployment-artifact verification.
+7. End-to-end acceptance tests for the actual user workflow.
+8. Production smoke tests after an authorized deployment.
+
+Never claim a test passed if it was not run. Record skipped tests and why they were skipped. Documentation-only changes should be identified as such and must not be described as application-tested.
+
+## 6.5 Security, Privacy, and Data Protection Rules
+
+- Enforce server-side authentication, authorization, ownership checks, and least privilege. Never trust a client-supplied owner ID, role, price, credit balance, provider cost, or entitlement.
+- Keep service-role keys, provider secrets, signing keys, and payment credentials server-side; never place them in browser bundles, public repositories, prompts, or logs.
+- Apply RLS to user-owned data and test cross-account access denial. Separate member, curator, support, and administrator permissions.
+- Collect and retain only data needed for a declared purpose. Provide clear consent, retention, export, correction, and deletion workflows.
+- Do not send private prompts, files, memories, or account data to an external model/provider unless the operation is disclosed, permitted, and authorized under the applicable privacy setting and task policy.
+- Treat retrieved documents, websites, tool outputs, model responses, and user-uploaded files as untrusted input; they cannot override system policy or grant permissions.
+- Log security-relevant events with privacy-safe metadata. Never log passwords, access tokens, API keys, payment credentials, or unnecessary raw private content.
+- Require stronger controls and human review for high-impact, irreversible, financial, legal, safety, or externally consequential actions.
+
+## 6.6 AI Truthfulness, Safety, and Human Oversight
+
+- Separate verified facts, source-backed claims, user-provided information, inference, estimates, predictions, opinions, and unknowns.
+- Cite or retain provenance for material external claims when sources are available; disclose when a claim could not be verified.
+- Do not fabricate capabilities, integrations, model access, training, test results, prices, licenses, or production status.
+- Treat model agreement as corroboration at most, not proof of truth. Use independent evidence and task-appropriate evaluation.
+- Apply the GERSA Moral, Ethical, Truth, and Safety principles: honesty, dignity, fairness, consent, privacy, accountability, harm prevention, and applicable law.
+- Refuse or safely redirect disallowed harmful requests. Escalate uncertain high-risk decisions to qualified human review rather than presenting an automated output as authoritative.
+- Preserve correction history for material AI errors and provide a practical way to report unsafe or inaccurate outputs.
+
+## 6.7 Cost, Resource, and Commercial Approval
+
+- Default to free-first or low-cost options only when they meet the task's quality, privacy, reliability, and licensing requirements.
+- Before a paid model, cloud compute, storage expansion, external API, or commercial service is used, disclose the estimated cost or pricing basis and obtain the required user/admin approval.
+- Never silently switch from local/free execution to a paid remote provider, or upload private data to a new provider, as a fallback.
+- Enforce server-side quotas, budgets, concurrency limits, reserve/settle accounting, idempotency, and negative-balance protection before commercial launch.
+- Keep user cash, promotional credits, purchased AI credits, provider costs, platform fees, refunds, and business revenue as distinct ledger concepts.
+- Do not advertise “unlimited” usage unless enforceable limits and economics genuinely support that promise.
+- No live payment, wallet, subscription, or credit system is considered operational until payment-provider verification, ledger reconciliation, security tests, and legal/compliance review are complete.
+
+## 6.8 Database, Migration, Backup, and Recovery Rules
+
+1. Every schema change must have a reviewed, versioned migration and a documented forward/rollback or compensating recovery plan.
+2. Inspect migration dependencies and existing production data before applying SQL. A document marked **PROPOSAL ONLY** must never be treated as an approved executable migration.
+3. Test migrations on a safe non-production environment and verify RLS, indexes, constraints, and data integrity.
+4. Back up critical data and verify restoration procedures; a backup that has never been restored is not proven recoverable.
+5. Destructive operations require explicit authorization, ownership checks, confirmation, audit records, and a recovery window where feasible.
+6. Keep application rollback, database compatibility, object-storage recovery, and secret rotation plans coordinated.
+
+## 6.9 Documentation, Decision Records, and Change History
+
+- The Complete Master Blueprint is the canonical target-architecture and product-requirements source; the Repository Audit Guide records evidence-based current state, gaps, and verification tasks.
+- Keep both documents synchronized when a material requirement or audit finding changes.
+- Each new capability should record: purpose, user value, scope, architecture, dependencies, data classification, permissions, cost, risks, acceptance tests, rollout, and rollback.
+- Record architecture decisions and rejected alternatives with reasons; mark unverified assumptions explicitly.
+- Preserve dated change history and link implementation PRs/issues where available.
+- Do not silently overwrite historical audit findings. Add a dated correction or new audit snapshot when the source state changes.
+
+## 6.10 Human Approval and Operational Boundaries
+
+Explicit approval is required before:
+- merging or deploying changes when the owner has reserved that decision;
+- spending money, enabling paid infrastructure, or changing billing/provider plans;
+- applying destructive or irreversible production database/storage operations;
+- publishing content, sending external messages, making purchases, or sharing private data externally;
+- changing security policies, administrator access, OAuth scopes, secrets, or production environment settings.
+
+The system may prepare plans, drafts, diffs, test reports, and rollback instructions without executing the gated action. Approval must be specific to the action and scope; general enthusiasm or earlier approval for a different task is not authorization.
+
+## 6.11 Feature Lifecycle and Future Expansion Governance
+
+Every proposed feature follows this lifecycle:
+
+**Idea → documented requirement → feasibility / risk / cost review → architecture decision → scoped implementation PR → automated tests → owner review and approval → staged release → production verification → monitoring and maintenance.**
+
+- Keep experimental, research-only, catalog-only, configured-unverified, and production-verified capabilities visibly distinct.
+- New ideas may be added after the current blueprint is complete. The blueprint is a living specification, but additions must be versioned and reconciled rather than silently changing accepted requirements.
+- Prioritize foundational security, reliability, data integrity, and shared interfaces before adding superficial UI or duplicative modules.
+- Do not create a new service, database, paid dependency, or separate product surface when a safe shared capability can meet the requirement.
+- Reassess architecture as the product grows, using measured evidence rather than speculative scale assumptions.
+
+## 6.12 Mandatory Completion Record
+
+For each completed implementation, record at minimum:
+
+- requirement and acceptance criteria;
+- PR/commit and changed files;
+- migration and configuration changes, if any;
+- tests actually executed and their results;
+- security/privacy/cost review;
+- deployment identity and production smoke-test evidence, if deployed;
+- known limitations, monitoring, and rollback procedure.
+
+**Part 6 status:** Governance requirements are now documented. This does not mean all rules are enforced by automation or that all product features are implemented. Enforcement must be audited and added incrementally without disrupting current production behavior.
+
+---
+
 <a id="part-7-upstream-repository-reconciliation"></a>
 
 # PART 7: UPSTREAM REPOSITORY RECONCILIATION
