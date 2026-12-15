@@ -66,6 +66,7 @@ export default function App() {
 
   const chatMessageScrollRef = useRef(null);
   const aiStudioConversationRef = useRef(null);
+  const conversationLoadRequestRef = useRef(0);
 
   useEffect(() => {
     if (!supabase) return;
@@ -85,6 +86,7 @@ export default function App() {
     let cancelled = false;
 
     async function restoreConversationHistory() {
+      conversationLoadRequestRef.current += 1;
       const userId = session?.user?.id;
       if (!supabase || !userId) {
         setConversations([]);
@@ -190,7 +192,18 @@ export default function App() {
       .update({ updated_at: updatedAt })
       .eq("id", conversationId)
       .eq("user_id", session.user.id);
-    if (conversationError) throw conversationError;
+
+    // The message insert is authoritative for chat delivery. A best-effort
+    // conversation timestamp failure must not prevent the AI request/reply.
+    if (conversationError) {
+      console.warn("[GERSA CHAT HISTORY]", {
+        code: typeof conversationError.code === "string"
+          ? conversationError.code.slice(0, 40)
+          : "CONVERSATION_TIMESTAMP_UPDATE_FAILED"
+      });
+      return;
+    }
+
     setConversations(current => {
       const updated = current.map(item =>
         item.id === conversationId ? { ...item, updated_at: updatedAt } : item
@@ -201,6 +214,7 @@ export default function App() {
 
   async function openConversation(conversationId) {
     if (!supabase || !session?.user?.id || chatBusy) return;
+    const requestId = ++conversationLoadRequestRef.current;
     setHistoryLoading(true);
     setHistoryError("");
     try {
@@ -210,24 +224,34 @@ export default function App() {
         .eq("conversation_id", conversationId)
         .eq("user_id", session.user.id)
         .order("created_at", { ascending: true });
+
+      if (requestId !== conversationLoadRequestRef.current) return;
       if (error) {
         setHistoryError("Hindi mabuksan ang conversation. Pakisubukan muli.");
       } else {
+        const messages = await hydrateChatMessages(data || [], supabase);
+        if (requestId !== conversationLoadRequestRef.current) return;
         setActiveConversationId(conversationId);
-        setChatMessages(await hydrateChatMessages(data || [], supabase));
+        setChatMessages(messages);
       }
     } catch {
-      setHistoryError("May problema sa connection habang binubuksan ang conversation. Pakisubukan muli.");
+      if (requestId === conversationLoadRequestRef.current) {
+        setHistoryError("May problema sa connection habang binubuksan ang conversation. Pakisubukan muli.");
+      }
     } finally {
-      setHistoryLoading(false);
+      if (requestId === conversationLoadRequestRef.current) {
+        setHistoryLoading(false);
+      }
     }
   }
 
   function startNewConversation() {
     if (chatBusy) return;
+    conversationLoadRequestRef.current += 1;
     setActiveConversationId(null);
     setChatMessages([]);
     setHistoryError("");
+    setHistoryLoading(false);
   }
 
   async function submitAuth(event) {
