@@ -328,7 +328,7 @@ async function runDatabasePolicyAudit() {
         if (!tables.has(name)) tables.set(name, { name, createdIn: file.path, rls: false, policies: [] });
       }
       for (const table of tables.values()) {
-        const escaped = table.name.replace(/[.*+?^${}()|[\]\\]/g, "\\export async function onRequestGet({ request, env }) {");
+        const escaped = table.name;
         if (new RegExp(`alter\\s+table\\s+(?:if\\s+exists\\s+)?(?:public\\.)?${escaped}\\s+enable\\s+row\\s+level\\s+security`, "i").test(file.text)) table.rls = true;
         const policyPattern = new RegExp(`create\\s+policy\\s+["']?[^"']*["']?\\s+on\\s+(?:public\\.)?${escaped}\\b`, "gi");
         let policy;
