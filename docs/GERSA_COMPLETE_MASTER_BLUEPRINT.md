@@ -2091,3 +2091,95 @@ GERSA has a useful single-provider router and several provider adapters, plus a 
 The current GERSA source demonstrates authenticated AI endpoints, private file operations, and a manual external video handoff. It does not yet establish a general agent tool framework, OAuth integration manager, delegated permission system, durable approval queue, scheduled automation engine, or external-action audit trail. The safe target is a server-enforced, least-privilege tool gateway with action-bound approvals and clear user control—not unrestricted autonomous browser or API access.
 
 **Verification boundary:** repository source inspection only. No external account, OAuth, browser automation, webhook, scheduled task, or live production action was tested. No application code, database migration, credential, or production setting was changed.
+
+
+## Part 7.20 — Universal Files, Digital Workspace, Artifacts, and Content Lifecycle
+
+### A. Current source findings
+
+- The current My Files workspace uses the private Supabase Storage bucket `gersa-personal-storage`, with a 50 MiB per-file limit and MIME allowlist for JPEG, PNG, WebP, GIF, PDF, DOC, DOCX, MP4, and WebM. Audio, source-code bundles, spreadsheets, presentations, and many other future One Brain artifact types are not in the current allowlist.
+- Storage policies in the reviewed migration make the bucket private and scope select/insert/update/delete to the authenticated user's UUID as the first object-path segment. This is a strong owner-isolation foundation in source; whether the migration is applied in production was not checked.
+- My Files supports category browsing, one-level folder navigation, filename search over the currently loaded listing, sorting by newest/name/size, upload, download, preview for images/video/PDF, and deletion.
+- The storage listing helper paginates in 100-item pages until a shorter page is returned. This avoids a fixed first-page-only listing, but it accumulates every matching object in browser memory and does not provide server-side search, metadata indexing, or cursor-based incremental UI loading.
+- File paths encode user ID, category, optional folder, timestamp, and sanitized filename. This path convention is not a complete artifact metadata/catalog system and does not provide stable user-facing IDs independent of object paths.
+- Upload validation checks a 50 MiB client-side limit and browser-provided MIME type. The bucket also has a server-side Storage size/MIME configuration in the migration; however, browser MIME values alone are not trustworthy content inspection. Future uploads should validate actual file signatures and safely process archives/documents server-side.
+- File deletion currently asks for browser confirmation and immediately removes the Storage object. The UI explicitly warns that it cannot be recovered. No trash, retention window, restore, legal hold, or soft-delete lifecycle was found in the inspected component.
+- Generated images are saved to the user's Images path through `saveGeneratedImage()`, which checks base64 decoding, PNG signature/IHDR, nonzero dimensions, and a 50 MiB limit before upload. The chat also holds a base64 data URL in message state for display. The inspected flow does not establish a durable artifact record linking the generated image to its originating conversation, prompt, provider/model, cost, or generation job.
+- Drama projects, episodes, characters, scenes, and scene-version snapshots have relational tables. Scene rows include image storage path and generation status; version rows can store script/prompt snapshots and image path. However, the editor's own UI states that editing updates the current record and does not create a new version-history record. A schema for versions is not proof that every edit creates a snapshot.
+- Meta Video Generator currently prepares/copies a prompt and opens a third-party provider site. Its own UI says the provider performs the generation and there is no automatic download or save into My Files. It is not a native GERSA media job or artifact-import pipeline.
+- Conversation history stores text content, role, provider, and timestamps. It is not a universal file/artifact catalog; the reviewed schema has no generic attachment/artifact relation.
+- No unified artifact table, versioned asset catalog, media-processing job queue, transcription/audio pipeline, document conversion/indexing pipeline, share-link permission service, or recycle-bin/restore workflow was established in the reviewed source.
+
+### B. Target: one artifact model for every creation type
+
+Create a central artifact catalog independent of physical object storage. Each artifact should have:
+- Stable artifact ID; owner and optional organization/tenant ID; project/conversation/job relationship.
+- Type and subtype (document, image, video, audio, code, dataset, sketch/design, presentation, spreadsheet, research packet, business asset, archive).
+- Display name, description, tags, folder/collection, MIME type, byte size, checksum, storage provider/bucket/key, and safe preview metadata.
+- Lifecycle state (draft, processing, ready, failed, archived, trashed, deleted) and visibility/sharing policy.
+- Created/updated timestamps, creator/source, parent artifact, and lineage links.
+- Provenance: originating prompt/request ID, provider/model/version, generation settings, input artifact references, output job ID, and quality/safety status where appropriate.
+- Version number, immutable version record, parent version, change summary, and restore pointer.
+- Retention classification, deletion deadline, legal-hold flag where legally required, and export/deletion status.
+
+Keep binary files in private object storage; keep searchable metadata and ownership relationships in a database. Do not store large base64 media payloads in chat rows or duplicate the same binary across versions without a deliberate storage policy.
+
+### C. Universal creation and import pipeline
+
+1. **Request intake:** One Brain classifies the desired output type, required inputs, permissions, quality needs, and expected cost.
+2. **Preflight:** check user quota/credits, storage capacity, file limits, model/tool capability, policy, and estimated processing time before paid work starts.
+3. **Job creation:** assign an immutable request/job ID and idempotency key; store the request, owner, project, and initial state.
+4. **Execution:** invoke the selected provider or internal generator using a normalized adapter; support cancellation and bounded retries.
+5. **Artifact ingestion:** validate actual file signature, MIME, size, checksum, malware/content policy, archive expansion limits, and safe filename; reject dangerous or malformed content.
+6. **Storage:** write to a private owner/tenant-scoped object key; avoid public buckets for private member content.
+7. **Catalog registration:** create artifact and version metadata, link the artifact to its job, conversation, and project, and store provider/provenance details.
+8. **Preview/index:** generate safe thumbnails/previews, extract document text where authorized, and index metadata/content with ACL-aware search.
+9. **Completion:** mark job and artifact ready only after storage and metadata registration succeed; if one step fails, retry or clean up partial objects safely.
+10. **User delivery:** show progress, preview, download, open, rename, move, duplicate, version history, and supported export actions.
+
+### D. File organization, search, and sharing
+
+- Support nested folders/collections, tags, favorites, recent items, project spaces, and saved searches without making object paths the only source of truth.
+- Provide server-side metadata search and pagination; content search must respect file permissions, tenant boundaries, retention, and user opt-out.
+- Use private, short-lived signed URLs for downloads/previews when appropriate; never expose service-role credentials or permanent public URLs for private content.
+- Sharing must be explicit and revocable: exact recipient, artifact/version, permission (view/download/edit), expiry, password or identity checks when needed, and access audit.
+- Do not let a share link silently grant access to a folder or future versions unless the owner explicitly selects that behavior.
+- Provide export of user data and a clear account-deletion workflow with dependency handling and a deletion receipt/status.
+- Design trash/restore with a visible retention period, restore permissions, and final purge policy. Explain when permanent deletion is irreversible.
+
+### E. Versioning, lineage, and collaboration
+
+- Every meaningful edit or regeneration should create an immutable version snapshot before replacing the current pointer.
+- Preserve the original prompt/input and generated output lineage, but allow users to delete sensitive prompts or disable retention according to the privacy policy.
+- Support compare, restore, duplicate-as-new, and branching for documents/designs/code where technically appropriate.
+- Use optimistic concurrency/version checks to prevent one tab or collaborator from silently overwriting newer work.
+- Collaboration and organization sharing require an explicit membership/role model; do not infer organization permissions from a personal user ID.
+- Drama scene version history should be wired into the editor workflow before claiming complete versioning.
+
+### F. Media-specific pipelines
+
+- Images: thumbnails, dimensions, color profile where useful, prompt/provider lineage, safe image preview, and derivative management.
+- Video: asynchronous render jobs, progress events, duration/resolution/codec metadata, poster frames, resumable upload/download, and cost-aware retention.
+- Audio: upload/recording, waveform/metadata, transcription, speech generation, language identification, speaker consent, and transcript-to-audio lineage.
+- Documents: preview, OCR where authorized, text extraction, document conversion, and safe download; protect against macro/embedded content and malicious files.
+- Code/data: syntax-aware preview, version diff, archive scanning, sandboxed execution only with explicit opt-in and strict resource/network limits.
+- Design/sketch/presentation/spreadsheet: preserve editable source where possible, plus exportable render/PDF/PNG formats; do not claim an image preview is an editable design source.
+- Archives: block path traversal, symlinks, zip bombs, excessive file counts, and unsafe nested extraction.
+
+### G. Acceptance and release gates
+
+- Ownership/RLS tests for cross-user and cross-tenant list, read, write, move, share, restore, export, and delete.
+- Upload tests for spoofed MIME, invalid signatures, oversized payloads, duplicate names, path traversal, archive bombs, partial uploads, and interrupted transfers.
+- Artifact lifecycle tests for job success/failure, orphan cleanup, idempotent ingestion, metadata consistency, version restore, and storage checksum verification.
+- Search tests for pagination, large libraries, Unicode/Taglish filenames, permission filtering, and deleted/expired content exclusion.
+- Sharing tests for exact scope, expiry, revocation, unauthorized recipients, signed URL expiry, and audit trail.
+- Privacy tests for retention, user export, account deletion, trash purge, prompt/data minimization, and provider-data lineage.
+- Media tests for preview safety, large files, resumable transfer, transcoding failures, and mobile playback.
+- Performance tests for libraries with large item counts, many versions, large media, and concurrent generation/import jobs.
+- Mobile and accessibility checks for upload progress, previews, version history, file actions, and recovery confirmation.
+
+### H. Readiness verdict
+
+GERSA already has a useful private Storage foundation, paginated object listing, common image/document/video upload and preview, generated-image saving, and structured Drama project/scene/version tables. It does not yet provide one universal artifact catalog or lifecycle. Important gaps include unsupported artifact types, immediate irreversible file deletion, no general restore/trash, no durable link between all generated outputs and their source jobs/conversations, incomplete scene version capture in the editor, and no automatic video-provider import. Build the catalog and lifecycle incrementally on top of private Storage rather than replacing the working storage foundation.
+
+**Verification boundary:** repository source and migration review only. Live Supabase migration state, production bucket configuration, real object contents, storage quotas, and provider import capabilities were not checked. No code, migration, file, credential, or production setting was changed.
