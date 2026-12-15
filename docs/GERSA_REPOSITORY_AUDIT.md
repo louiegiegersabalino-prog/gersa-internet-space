@@ -109,3 +109,17 @@ D. Add monetization only after unit economics and Philippine compliance review: 
 E. Prepare enterprise capabilities: tenant isolation, organization roles, retention/export/deletion, audit, service monitoring, recovery drills, licensing and privacy governance.
 
 The roadmap is planning only. Preserve current production behavior and require owner approval for migrations, secrets, payment activation, paid upgrades, and deployments.
+
+## 2026-12-16 follow-up: Data Governance, Privacy, and User Control
+
+See master blueprint Part 7.11 for evidence and the required governance design.
+
+- Private My Files storage and owner-folder policies exist; deletion is a direct Storage remove() operation with no trash/recovery.
+- Conversation data is persisted with owner-scoped RLS and database delete policies, but no user-facing conversation deletion/export/account deletion workflow was found in the inspected UI/API.
+- No executable retention/purge schedule or privacy notice/consent workflow was found in inspected paths.
+- Chat/generation routes send input to configured external providers; provider retention, training, regional processing, and contractual deletion terms remain unverified.
+- No complete organization/tenant membership and cross-tenant isolation model was found. Current schema is primarily user-owned.
+- No binding user-facing IP/licensing policy was found. Do not promise exclusive ownership or universal copyright protection.
+- Future work requires privacy notice, data inventory, export/deletion, retention, memory controls, enterprise tenant isolation, IP terms, and Philippine Data Privacy Act/NPC legal review.
+
+This is a source audit and documentation update only; no user data or production service was touched.
