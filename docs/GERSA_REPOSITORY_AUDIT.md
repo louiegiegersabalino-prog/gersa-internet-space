@@ -250,3 +250,17 @@ See master blueprint Part 7.20 for full source findings, target architecture, an
 - Meta Video Generator is a manual third-party handoff; its UI says no automatic provider output download/import to My Files.
 - Target is a central artifact catalog plus immutable version history, job lineage, safe ingestion, metadata/content search, explicit revocable sharing, trash/restore, export/deletion, and media-specific pipelines.
 - Repository source/migration review only; production bucket and migration state not verified. No code, database, files, or production settings changed.
+
+
+## 2026-12-16 follow-up: Notifications, Realtime Events, Collaboration, and Activity
+
+See master blueprint Part 7.21 for full findings, event architecture, notification categories, privacy rules, and acceptance gates.
+
+- The Bell icon in the workspace is disabled and explicitly says notifications are not available yet.
+- Existing in-page notices are transient UI feedback, not a durable inbox or push delivery.
+- Auth state listener is not a general Realtime subscription. No general Supabase Realtime event channel, inbox, event outbox, push service worker, email/SMS delivery pipeline, or collaboration activity feed was established in reviewed source.
+- Conversation history and Drama status fields provide useful persisted data but do not automatically create or deliver notifications.
+- Target: trusted server-side domain events, transactional outbox, idempotent event processor, durable per-user inbox, optional Realtime delivery, cursor-based catch-up, and opt-in external channels.
+- Financial/security notifications must originate from verified server-side events. Realtime payloads are hints, not authorization or source of truth.
+- Collaboration requires tenant membership, explicit sharing scopes, RLS, audit trail, and concurrency controls first.
+- Repository source/migration review only; no live push, Realtime, email, or collaboration test. No code, DB, credentials, or production settings changed.
