@@ -2014,3 +2014,80 @@ GERSA has meaningful research-preparation, evidence-candidate, quality-indicator
 GERSA has a useful single-provider router and several provider adapters, plus a Gemini-to-Groq fallback path. It does not yet demonstrate a complete One Brain task orchestrator, normalized multi-modal model registry, Sequential/Parallel/Consensus fusion, verified 309-model catalogue, or paid marketplace with metering and settlement. The correct next step is a staged, cost-aware orchestration layer built around verified capabilities and explicit user budgets—not simultaneous activation of every listed model.
 
 **Verification boundary:** source-code inspection only. No live provider API calls, credential checks, price verification, model catalogue validation, billing test, production deployment, or application code change was performed.
+
+
+## Part 7.19 — Agent Tools, Automation, External Integrations, and Permission Boundaries
+
+### A. Current source findings
+
+- The inspected Pages API surface is narrow: chat, image generation, and Drama generation. No general-purpose agent tool registry, tool execution gateway, background workflow scheduler, or approval queue was established in the reviewed routes.
+- `/api/chat` accepts a message and provider selection, authenticates the Supabase bearer token, enforces a chat request limit, and calls one provider. It does not expose a structured tool-call protocol or server-side permission dispatcher.
+- The frontend uses Supabase client operations for account/session, conversation persistence, and private file operations. These are application features, not evidence of a general autonomous agent with delegated permissions.
+- My Files uploads/downloads and lists private Storage objects. File deletion uses a browser confirmation and directly removes the object from Storage; the UI warns that the deletion cannot be recovered. No trash/restore workflow was found in the inspected component.
+- The Meta Video Generator is a manual handoff workflow to external services, not an autonomous browser agent or integrated video-rendering job system.
+- No general OAuth integration catalogue, scoped third-party token vault, external action audit ledger, user approval inbox, scheduled agent task engine, or tenant-wide automation policy was found in the inspected source.
+- Existing authentication proves a signed-in user session for the inspected API routes; it does not by itself prove role-based authorization for admin actions, delegated access, external accounts, or high-impact tools.
+- A caller-provided UI confirmation is not sufficient security for sensitive server-side actions. Authorization, ownership, policy checks, and idempotency must be enforced by the server.
+- No live external account connection, OAuth scope, browser automation session, webhook, or scheduled automation was tested.
+
+### B. Target agent architecture
+
+1. **Intent planner:** convert the user's request into a proposed plan with typed steps, expected side effects, required permissions, dependencies, and estimated cost.
+2. **Tool registry:** define each tool with a stable ID, version, description, input/output schema, capability tags, risk classification, permission requirements, timeout, retry policy, and owner.
+3. **Policy/authorization engine:** evaluate user identity, tenant, role, resource ownership, tool scope, user consent, risk level, spending limit, and policy before every execution.
+4. **Approval service:** create a durable approval record for sensitive actions, bound to exact action parameters, target resource, expiry, requester, and one-time approval token. Any material parameter change invalidates the approval.
+5. **Execution gateway:** execute tools server-side with least-privilege credentials, schema validation, network restrictions, idempotency keys, bounded timeouts, and audit trace IDs.
+6. **Workflow/job manager:** support queued, running, waiting-for-approval, succeeded, partially-succeeded, failed, cancelled, and expired states; expose progress and cancellation.
+7. **Result verifier:** verify action outcome from the authoritative system before reporting success. A submitted request is not proof that an external action completed.
+8. **Audit and recovery:** record who requested, approved, executed, and changed each action; retain safe operational metadata; support retries, compensating actions, and incident review.
+9. **User controls:** allow users to view connected accounts, granted scopes, active automations, pending approvals, recent actions, and revoke access.
+
+### C. Risk tiers and approval policy
+
+- **Tier 0 — Read-only low risk:** summarize user-authorized files, retrieve permitted records, or inspect non-sensitive public data. Still enforce access control and data minimization.
+- **Tier 1 — Reversible personal changes:** create a draft, organize a copy, or update a user-owned preference. Require explicit user request and provide undo where feasible.
+- **Tier 2 — External or consequential action:** send email/message, publish content, submit a form, create an external record, or share a file. Require a preview of recipient, content, destination, and scope plus explicit per-action approval.
+- **Tier 3 — High impact / financial / destructive:** payments, purchases, top-ups, transfers, account/security changes, permanent deletion, production deployment, database migration, secret rotation, or permission escalation. Require strong re-authentication or step-up verification, explicit confirmation of exact parameters, server-side authorization, and auditable approval. Some actions may remain owner/admin-only or disallowed for AI execution.
+- No AI-generated plan, retrieved webpage, tool output, or external message may grant itself additional permissions.
+- Approval must be short-lived, single-use, action-bound, and invalidated by changed amounts, recipients, resources, or parameters.
+- Never treat “the user asked the AI to do it” as blanket consent for future unrelated actions or recurring automation.
+
+### D. External integrations and credential security
+
+- Use OAuth authorization-code flow with PKCE where supported; request the minimum scopes and explain why each scope is needed.
+- Store refresh/access tokens only in server-side encrypted storage; never put provider secrets or long-lived tokens in browser localStorage, prompts, logs, or client bundles.
+- Separate connection status from granted scopes and actual capability verification.
+- Provide per-integration disconnect/revoke and token deletion; handle revocation, expiry, rotation, and provider account changes.
+- Verify webhook signatures, timestamps, replay protection, event IDs, and idempotency before accepting external events.
+- Apply outbound network allowlists, SSRF protections, redirect checks, DNS/IP validation, response-size limits, and content-type validation for any URL-fetching tool.
+- Treat external documents, webpages, emails, and tool results as untrusted data. Defend against prompt injection and data-exfiltration instructions.
+- Never allow a tool to read another member's files or send private data to a third party unless the user explicitly approves the exact destination and data scope.
+
+### E. Automation and scheduling
+
+- Distinguish one-time user-triggered tasks from recurring schedules and event-driven automation.
+- Recurring jobs require explicit schedule, timezone, trigger conditions, permitted tools, maximum run frequency, spending ceiling, expiry date, and pause/stop control.
+- Provide a dry-run/preview mode before activating workflows with side effects.
+- Require re-approval when recipients, amounts, data scope, connected account, destination, or risk level materially changes.
+- Prevent duplicate execution with idempotency keys and event deduplication; define retry and dead-letter behavior.
+- Add per-user/tenant concurrency caps, execution quotas, rate limits, timeout budgets, and cost ceilings.
+- Pause automation when credentials expire, policies change, suspicious activity appears, or the budget limit is reached.
+- Show each run's trigger, status, tools used, data accessed, actions completed, failures, and costs.
+
+### F. Acceptance gates
+
+- Authorization tests for anonymous users, wrong account, wrong tenant, insufficient role, revoked integration, expired token, and changed approval parameters.
+- Approval tests for exact recipient/content/amount/resource binding, expiry, replay, duplicate clicks, cancellation, and step-up authentication.
+- Prompt-injection tests using malicious webpages, documents, email content, and tool outputs attempting to reveal secrets or trigger actions.
+- SSRF tests for private IPs, metadata endpoints, redirects, DNS rebinding, oversized responses, and unsupported protocols.
+- OAuth tests for minimum scopes, PKCE/state validation, callback CSRF, token encryption, refresh, revocation, and account disconnect.
+- Workflow tests for retries, idempotency, partial failure, cancellation, timeout, duplicate webhook, dead-letter recovery, and cost ceilings.
+- Data isolation tests proving tools cannot access or export another user's files, conversations, or connected accounts.
+- Audit tests verifying request, approval, execution, result, and revocation events are attributable and tamper-resistant.
+- Human usability tests: users can understand what will happen, what data leaves GERSA, who receives it, what it costs, and how to stop it.
+
+### G. Readiness verdict
+
+The current GERSA source demonstrates authenticated AI endpoints, private file operations, and a manual external video handoff. It does not yet establish a general agent tool framework, OAuth integration manager, delegated permission system, durable approval queue, scheduled automation engine, or external-action audit trail. The safe target is a server-enforced, least-privilege tool gateway with action-bound approvals and clear user control—not unrestricted autonomous browser or API access.
+
+**Verification boundary:** repository source inspection only. No external account, OAuth, browser automation, webhook, scheduled task, or live production action was tested. No application code, database migration, credential, or production setting was changed.
