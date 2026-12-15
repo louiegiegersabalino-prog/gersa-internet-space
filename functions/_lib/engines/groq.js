@@ -79,7 +79,7 @@ async function requestGroqCompletion(body, apiKey) {
   return data;
 }
 
-export async function generateWithGroq({ message, env, jsonMode = false }) {
+export async function generateWithGroq({ message, env, jsonMode = false, conversationHistory = [] }) {
   if (!env.GROQ_API_KEY) {
     const error = new Error("Missing GROQ_API_KEY");
     error.code = "GROQ_API_KEY_MISSING";
@@ -109,6 +109,10 @@ export async function generateWithGroq({ message, env, jsonMode = false }) {
           ? `${GERSA_SYSTEM_INSTRUCTION}\nCURRENT DATE (UTC): ${new Date().toISOString().slice(0, 10)}. Use this date only as the current-date reference; do not infer live news or events without an active research source. Never state a different current date. API TASK OVERRIDE: You are generating a structured GERSA Drama Creator production package. Ignore conversational and free-form creative-writing behavior for this request. Return only the complete JSON object requested by the user. Do not add explanations, Markdown, or code fences. Every required project, episode, character, and scene field must be present.`
           : `${GERSA_SYSTEM_INSTRUCTION}\nCURRENT DATE (UTC): ${new Date().toISOString().slice(0, 10)}. Use this date only as the current-date reference; do not infer live news or events without an active research source. Never state a different current date.`
       },
+      ...(jsonMode ? [] : (Array.isArray(conversationHistory) ? conversationHistory : [])
+        .filter(item => ["user", "assistant"].includes(item?.role) && typeof item.content === "string")
+        .slice(-12)
+        .map(item => ({ role: item.role, content: item.content.slice(0, 6000) }))),
       {
         role: "user",
         content: message
