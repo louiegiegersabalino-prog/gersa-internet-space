@@ -93,9 +93,9 @@ describe("GERSA chat endpoint security and request handling", () => {
       .mockResolvedValueOnce(Response.json({ id: "member-1" }))
       .mockResolvedValueOnce(Response.json([{ id: conversationId }]))
       .mockResolvedValueOnce(Response.json([
-        { role: "user", content: "Repeat this", created_at: "2026-12-15T10:03:00Z" },
-        { role: "assistant", content: "Earlier answer", created_at: "2026-12-15T10:02:00Z" },
-        { role: "user", content: "Repeat this", created_at: "2026-12-15T10:01:00Z" }
+        { id: "223e4567-e89b-42d3-a456-426614174000", role: "user", content: "Repeat this", created_at: "2026-12-15T10:03:00Z" },
+        { id: "323e4567-e89b-42d3-a456-426614174000", role: "assistant", content: "Earlier answer", created_at: "2026-12-15T10:02:00Z" },
+        { id: "423e4567-e89b-42d3-a456-426614174000", role: "user", content: "Repeat this", created_at: "2026-12-15T10:01:00Z" }
       ]));
     vi.stubGlobal("fetch", fetchMock);
     vi.mocked(enforceUsageLimit).mockResolvedValue(null);
@@ -110,7 +110,7 @@ describe("GERSA chat endpoint security and request handling", () => {
     vi.mocked(createProductionOneBrain).mockResolvedValue(brain);
 
     const response = await onRequestPost({
-      request: request({ message: "Repeat this", conversationId }),
+      request: request({ message: "Repeat this", conversationId, messageId: "223e4567-e89b-42d3-a456-426614174000" }),
       env
     });
 
@@ -125,6 +125,22 @@ describe("GERSA chat endpoint security and request handling", () => {
     expect(fetchMock.mock.calls[1][0]).toContain("user_id=eq.member-1");
     expect(fetchMock.mock.calls[2][0]).toContain("ai_messages");
     expect(fetchMock.mock.calls[2][0]).toContain("conversation_id=eq.");
+  });
+
+  it("rejects a malformed saved-message ID before loading conversation history", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ id: "member-1" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await onRequestPost({
+      request: request({
+        message: "Hello",
+        conversationId: "123e4567-e89b-42d3-a456-426614174000",
+        messageId: "not-a-uuid"
+      }),
+      env
+    });
+    expect(response.status).toBe(400);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(enforceUsageLimit).not.toHaveBeenCalled();
   });
 
   it("returns 404 for a conversation not owned by the signed-in member", async () => {
