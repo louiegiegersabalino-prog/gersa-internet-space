@@ -168,6 +168,19 @@ describe("GERSA production One Brain composition", () => {
     });
   });
 
+  it("does not convert a failed research provider call into a completed answer", async () => {
+    const brain = await createProductionOneBrain({
+      provider: "groq",
+      env: { BRAVE_SEARCH_API_KEY: "test-brave-key" },
+      runEngineFn: vi.fn(),
+      runResearchPipelineFn: vi.fn(async () => { throw new Error("private search provider detail"); }),
+      understand: async () => understood("research", "Research renewable energy.")
+    });
+
+    await expect(brain.process({ message: "Research renewable energy." }))
+      .rejects.toThrow("private search provider detail");
+  });
+
   it("keeps research unavailable when Brave credentials are not configured", async () => {
     const brain = await createProductionOneBrain({
       provider: "groq",
