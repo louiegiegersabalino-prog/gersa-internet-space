@@ -1038,3 +1038,65 @@ See Master Blueprint Part 7.36. This follow-up captures the desired experience: 
 - [ ] Test reminders, recurrence, cancellation, sync conflicts, permissions, and action receipts.
 - [ ] Never claim an action happened unless the connected system confirms successful execution.
 **Current-state boundary:** target architecture; verify implementation and tests independently before marking operational.
+
+## Part 7.75–7.84 — Additional platform-wide audit gates
+
+### 7.75 Accessibility and assistive technology
+- [ ] Verify semantic structure, keyboard-only operation, focus visibility, contrast, zoom/reflow, captions, transcripts, and status announcements.
+- [ ] Test screen readers, switch/voice interaction, reduced motion, and accessible error recovery on supported devices.
+- [ ] Include disabled-user review and document unresolved barriers; automated scans alone are insufficient.
+- [ ] **Boundary:** no WCAG conformance claim without scoped, documented testing.
+
+### 7.76 Localization and regionalization
+- [ ] Test locale-aware dates, time zones, numbers, currencies, units, calendars, plural rules, and address formats.
+- [ ] Verify RTL/bidirectional text, script shaping, Unicode normalization, mixed-script input, and language preference persistence.
+- [ ] Maintain reviewed terminology and disclose weak or unsupported language coverage.
+- [ ] **Boundary:** do not claim complete global language coverage from a language selector or translation API.
+
+### 7.77 Data portability and interoperability
+- [ ] Define versioned schemas and documented export/import formats for core user-owned records.
+- [ ] Validate imports, malware/size risks, ownership, duplicates, conflicts, dry runs, rollback, and partial failures.
+- [ ] Verify export completeness, provenance preservation, tenant isolation, and deletion behavior.
+- [ ] **Boundary:** no universal portability claim without round-trip tests.
+
+### 7.78 Backup and disaster recovery
+- [ ] Classify critical data and define recovery time/recovery point objectives.
+- [ ] Verify encryption, access separation, backup coverage, retention, and credential isolation.
+- [ ] Perform isolated restore drills and document dependency order and reconciliation.
+- [ ] **Boundary:** backup job success is not proof of recoverability; require restore evidence.
+
+### 7.79 Incident response and vulnerability disclosure
+- [ ] Define severity, incident ownership, escalation, evidence preservation, and response playbooks.
+- [ ] Test response to credential exposure, account takeover, data leakage, malicious uploads, dependency compromise, and payment abuse.
+- [ ] Verify revocation/rotation, notification assessment, responsible disclosure, and post-incident corrective actions.
+- [ ] **Boundary:** do not claim active monitoring or incident readiness without operational evidence.
+
+### 7.80 Governance, risk, and compliance
+- [ ] Maintain jurisdiction-specific obligation and risk registers with accountable owners and review dates.
+- [ ] Map requirements to controls, product behavior, tests, disclosures, and evidence.
+- [ ] Review high-risk features, consent, appeal routes, human review, and policy version lifecycle.
+- [ ] **Boundary:** a planned checklist is not legal advice, certification, or proof of compliance.
+
+### 7.81 Software supply-chain security
+- [ ] Review and pin dependencies; scan vulnerabilities and secrets; maintain lockfiles.
+- [ ] Record build provenance and generate SBOMs where feasible.
+- [ ] Protect CI credentials and require review for privileged workflow/release changes.
+- [ ] **Boundary:** assess repository, CI, artifact, and deployment evidence before claiming assurance.
+
+### 7.82 Sustainable computing and resource efficiency
+- [ ] Measure model/feature resource use where reliable provider data exists.
+- [ ] Reduce unnecessary calls, retries, oversized context, and wasteful storage without violating user settings.
+- [ ] Verify lifecycle cleanup and local/cloud trade-offs for privacy, bandwidth, and battery.
+- [ ] **Boundary:** publish environmental claims only with scope, methodology, and substantiation.
+
+### 7.83 Developer ecosystem and extensions
+- [ ] Define signed manifests, permission scopes, isolation, quotas, and revocation.
+- [ ] Review extension identity, security, privacy, pricing, licensing, and elevated-risk capabilities.
+- [ ] Test staged rollout, permission-change consent, emergency disablement, and uninstall cleanup.
+- [ ] **Boundary:** catalog presence is not integration verification or marketplace certification.
+
+### 7.84 Partner APIs and webhooks
+- [ ] Define versioned contracts, scoped authentication, rate limits, idempotency, and deprecation policy.
+- [ ] Verify webhook signatures, replay protection, retry/dead-letter behavior, and delivery receipts.
+- [ ] Test sandbox isolation, credential revocation, consent, partner outages, and data minimization.
+- [ ] **Boundary:** each partner integration needs separate implementation, authorization, and verification.
