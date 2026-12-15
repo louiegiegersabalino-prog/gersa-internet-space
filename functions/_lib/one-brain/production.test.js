@@ -44,6 +44,21 @@ describe("GERSA production One Brain composition", () => {
     expect(runEngineFn.mock.calls[0][0].message).toContain("https://www.meta.ai/");
     expect(result.output.reply.reply).toContain("VIDEO PROMPT");
   });
+  it("reports image generation unavailable when the Workers AI binding is missing", async () => {
+    const runEngineFn = vi.fn();
+    const brain = await createProductionOneBrain({
+      provider: "gemini",
+      env: {},
+      runEngineFn,
+      understand: async () => understood("creation", "Generate an image of a mountain.")
+    });
+
+    const result = await brain.process({ message: "Generate an image of a mountain." });
+    expect(result.status).toBe("capability_unavailable");
+    expect(result.capability).toBe("image_generation");
+    expect(runEngineFn).not.toHaveBeenCalled();
+  });
+
   it("routes image requests to authenticated Workers AI generation", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json([{ allowed: true, retry_after_seconds: 0 }])));
     const aiRun = vi.fn(async () => ({ image: "aGVsbG8=" }));
