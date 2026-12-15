@@ -13,6 +13,12 @@ describe("Input Understanding intent phrase specificity", () => {
     expect(result.needs_user_clarification).toBe(false);
   });
 
+  it("prefers a specific schedule request over the generic creation verb", () => {
+    const result = createIntentAnalyzer().analyze("Create a schedule", current);
+    expect(result.primary_intent).toBe("planning");
+    expect(result.needs_user_clarification).toBe(false);
+  });
+
   it("continues to identify an unambiguous Filipino planning request", () => {
     const result = createIntentAnalyzer().analyze("Gumawa ng plano", current);
     expect(result.primary_intent).toBe("planning");
