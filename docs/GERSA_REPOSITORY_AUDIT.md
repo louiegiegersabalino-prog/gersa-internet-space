@@ -208,3 +208,17 @@ See master blueprint Part 7.17 for source findings, truth-status contract, memor
 - It requires provenance for material claims, explicit uncertainty and contradiction handling, user memory controls, ACL-enforced retrieval, prompt-injection defenses, reviewer authorization, and isolated migration validation.
 
 Source and migration inspection only; no live DB verification, migration execution, production integration, or code change was performed.
+
+
+## 2026-12-16 follow-up: AI Orchestration, Provider Fusion, and Model Marketplace
+
+See master blueprint Part 7.18 for the full source findings, target architecture, fusion modes, billing gates, and acceptance criteria.
+
+- Current text routing selects one provider from a fixed allowlist; it is not a multi-model orchestration engine.
+- Provider adapters exist for Gemini, Groq, OpenAI, and Anthropic, but source presence does not prove live credentials, account access, current model availability, or successful production use.
+- Gemini fallback to Groq exists. A configured fallback may apply even after a user-selected provider fails; the future UX must disclose actual provider/model and obtain budget/entitlement approval before charging.
+- Image generation uses a separate Workers AI route; Drama uses the shared router with JSON mode.
+- No verified 309-model GERSA registry, complete multi-AI fusion, paid marketplace, per-model metering, or wallet settlement was established.
+- Target design defines single/auto, sequential, parallel, consensus/adjudication, specialist routing, normalized adapters, cost ceilings, idempotent settlement, and separate member/admin dashboards.
+- Catalogue entries must be labeled catalog-only, integration-in-progress, configured-unverified, verified-tested, temporarily unavailable, or retired. Only verified-tested entries can be offered as ready for paid use.
+- No live provider, price, credential, marketplace, or billing verification was performed; no application code changed.
