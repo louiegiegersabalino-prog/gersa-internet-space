@@ -420,3 +420,36 @@ Established 23 functional categories for the owner's 309-AI Cloudflare catalogue
 Defined One Brain's workflow: understand → plan → retrieve → create → verify → deliver, with traceability, privacy, permissions, model provenance, cost controls, and independent evidence checks.
 
 **Inventory limitation:** prior context confirms screenshot batches covering catalogue sequence ranges 1–309 and examples including GPT, Gemini, Claude, Meta, Qwen, Llama, Seedance, Veo, and Whisper. The exact complete 309-row list is not available in the retrieved source content now. The categories are a classification framework; individual model-to-category assignments remain pending re-ingestion and official capability verification. No runtime code, database, provider credentials, paid services, or production settings changed. No tests/build were run.
+
+
+
+## Yugto 32 — Offline PWA and Local Intelligence Audit Checklist
+
+### Purpose
+Audit and plan a genuine offline experience for GERSA One Brain without confusing cached web pages with offline AI inference. This stage documents requirements only; it does not assert that offline functionality exists.
+
+### Audit checklist
+1. **Current baseline:** inspect Vite/React entry points, router, auth/session lifecycle, build output, Cloudflare Pages headers, manifest, service-worker registration, current caches, and browser support. Record exact file evidence and whether each item exists.
+2. **PWA shell:** verify HTTPS, manifest fields/icons/scope, service-worker lifecycle, versioned precache, update behavior, offline fallback, and cache recovery.
+3. **Cache safety:** classify every cacheable resource. Exclude secrets, auth tokens, private API responses, payment data, and tenant-specific content unless a reviewed design explicitly permits protected local persistence.
+4. **Local data:** assess IndexedDB/OPFS support, quota handling, encryption/key lifecycle, data export/deletion, shared-device risk, and local storage UI.
+5. **Local inference:** compare browser WebGPU, WASM/CPU, and optional companion-runtime candidates. Verify model license, source integrity, quantization, memory/storage footprint, modality/language coverage, speed, thermal/battery effects, and supported device matrix.
+6. **Offline knowledge:** establish approved downloadable knowledge packs, provenance/freshness labels, user-controlled memory, and honest handling of live-data questions.
+7. **MOES routing:** specify local/remote selection, capability checks, privacy policy, user consent, entitlement, price estimate, budget, fallback, and verification.
+8. **Jobs and sync:** define durable queue states, idempotency, authentication refresh, conflict handling, retry, cancellation, paid-job approval, and audit trail.
+9. **Safety and governance:** ensure offline mode retains safety/authorization policy, local-data controls, human-review gates, and truthful capability disclosure.
+10. **Verification:** run airplane-mode, restart, upgrade, storage-exhaustion, unsupported-device, reconnect, duplicate-job, conflict, privacy, accessibility, and performance tests on representative devices.
+
+### Required deliverables before implementation
+- Evidence-based current-state inventory with exact source paths.
+- Architecture decision record for browser inference versus companion runtime.
+- Supported device tiers and minimum resource targets.
+- Approved local model shortlist with license and provenance.
+- Data/cache classification and threat model.
+- Offline job/sync state machine and paid-operation authorization rules.
+- Test matrix, acceptance thresholds, rollback plan, and staged implementation PR plan.
+
+### Acceptance rule
+Do not label GERSA “offline AI ready” until the application shell, local data persistence, at least one legally usable local model on declared supported devices, offline knowledge provenance, safe reconnect/sync, privacy controls, and airplane-mode acceptance tests have all passed. A shell-only PWA must be labeled **offline app shell**, not offline AI.
+
+**Status:** planning/audit requirements only. No app code, database migration, provider credential, paid model, or production setting was changed. No tests/build or device benchmark was run as part of this documentation update.
