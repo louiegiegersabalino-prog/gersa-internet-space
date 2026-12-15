@@ -106,7 +106,9 @@ function calculateConfidence(
     return 0.1;
   }
 
-  const evidenceStrength = Math.min(total, 8) * 0.06;
+  // Lexical overlap is weak evidence; avoid presenting a few matched words
+  // as near-certain language identification.
+  const evidenceStrength = Math.min(total, 8) * 0.045;
 
   if (detectedLanguage === "Taglish") {
     const balance = Math.min(
@@ -115,8 +117,8 @@ function calculateConfidence(
     ) / Math.max(scores.filipino, scores.english);
 
     return Math.min(
-      0.95,
-      0.50 + evidenceStrength + balance * 0.15
+      0.75,
+      0.35 + evidenceStrength + balance * 0.15
     );
   }
 
@@ -133,8 +135,8 @@ function calculateConfidence(
   const dominance = (dominant - weaker) / total;
 
   return Math.min(
-    0.95,
-    0.50 + evidenceStrength + dominance * 0.20
+    0.75,
+    0.35 + evidenceStrength + dominance * 0.15
   );
 }
 
@@ -192,7 +194,7 @@ function detectLanguage(input: string): {
 
 export class LanguageAnalyzer implements PipelineAnalyzer {
   readonly name = "language-analyzer";
-  readonly version = "3.0.0";
+  readonly version = "3.0.1";
   readonly feature = "language_detection" as const;
 
   analyze(
