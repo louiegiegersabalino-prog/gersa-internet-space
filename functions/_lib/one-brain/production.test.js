@@ -17,8 +17,30 @@ describe("GERSA production One Brain composition", () => {
     expect(result.status).toBe("completed");
     expect(result.capability).toBe("conversation");
     expect(result.output.reply.reply).toBe("Hello from engine");
-    expect(runEngineFn).toHaveBeenCalledWith({ provider: "gemini", message: "Hello", env: {} });
+    expect(runEngineFn).toHaveBeenCalledWith({ provider: "gemini", message: "Hello", env: {}, conversationHistory: [] });
   });
+  it("forwards trusted conversation history to the selected text engine", async () => {
+    const runEngineFn = vi.fn(async () => ({ reply: "Follow-up answer", provider: "gemini" }));
+    const conversationHistory = [
+      { role: "user", content: "My project is GERSA." },
+      { role: "assistant", content: "I understand." }
+    ];
+    const brain = await createProductionOneBrain({
+      provider: "gemini", env: {}, runEngineFn,
+      understand: async () => understood("question", "What is my project?")
+    });
+    await brain.process({
+      message: "What is my project?",
+      context: { conversationHistory }
+    });
+    expect(runEngineFn).toHaveBeenCalledWith({
+      provider: "gemini",
+      message: "What is my project?",
+      env: {},
+      conversationHistory
+    });
+  });
+
   it("routes code generation to the existing text engine", async () => {
     const runEngineFn = vi.fn(async () => ({ reply: "const answer = 42;", provider: "groq" }));
     const brain = await createProductionOneBrain({
