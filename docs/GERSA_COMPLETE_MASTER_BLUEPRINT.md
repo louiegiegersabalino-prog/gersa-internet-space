@@ -3730,3 +3730,109 @@ The same unified workflow must remain usable on phones, tablets, and desktop. Te
 - Representative mobile and desktop workflows pass the same security, privacy, accessibility, and artifact tests.
 
 **Status:** target product and architecture requirements only. The recent owner observation that GERSA displays and works on a cellphone is recorded as user-reported feedback, not independent device/browser verification. This section does not claim that all modalities, provider integrations, direct generation paths, or unified workflows are implemented.
+
+
+## Part 7.37 — GERSA One Brain Self-Improvement, Evaluation, and Controlled Adaptation Engine
+
+### Purpose
+Define how GERSA can improve reliability and usefulness over time without uncontrolled self-modification, hidden behavior changes, privacy violations, or unverified claims of autonomous learning. Improvement must be evidence-led, measurable, reversible, and governed by the permanent development rules in Part 6.
+
+### Improvement loop
+1. **Observe approved signals:** collect only proportionate, purpose-limited quality signals such as explicit user feedback, task success/failure, correction requests, evaluation outcomes, latency, reliability, and cost. Do not treat private conversations as training data by default.
+2. **Classify the failure or opportunity:** distinguish model error, missing knowledge, retrieval failure, ambiguous input, tool/provider outage, UX defect, policy conflict, stale data, and unsupported capability. Route each class to the correct owner and remedy.
+3. **Create a reproducible case:** preserve a privacy-minimized test case, expected behavior, source/provenance, affected version, language/modality, and severity. Redact or syntheticize personal data where possible.
+4. **Propose—not silently deploy—an improvement:** candidate changes may include prompt/policy revisions, retrieval-index updates, dictionary corrections, tool adapters, routing changes, model configuration, UI changes, or curated training experiments. Every proposal needs rationale, expected benefit, risk, cost, and rollback.
+5. **Evaluate against baselines:** run versioned task-specific benchmarks, regression tests, safety/red-team cases, multilingual and Taglish tests, accessibility checks, and cost/latency comparisons. Include negative and adversarial examples.
+6. **Human review and approval:** require qualified review for changes affecting safety, privacy, legal compliance, money, permissions, high-impact decisions, model weights, or production behavior. No agent may approve its own high-risk change.
+7. **Stage and monitor:** use isolated development, preview, canary, and controlled rollout stages. Monitor quality, failures, abuse, spend, and regressions; automatically stop or roll back when defined thresholds are breached.
+8. **Record the result:** maintain a versioned improvement record linking proposal, evidence, reviewers, approvals, tests, release, observed outcomes, and rollback status.
+
+### Learning mechanisms must remain distinct
+- **Session adaptation:** temporary use of the current conversation context.
+- **User memory:** durable, user-governed preferences or facts with transparency, correction, export, and deletion controls.
+- **Knowledge-base update:** curated records with source, owner, license, version, review date, confidence, and expiry/revalidation policy.
+- **Retrieval/index update:** changes to embeddings, HNSW/vector indexes, lexical indexes, or reranking data; these change what can be retrieved, not model weights.
+- **Prompt/policy/configuration update:** versioned behavior and routing changes that require evaluation and rollback.
+- **Fine-tuning:** a controlled training job using approved, lawful, licensed, privacy-reviewed datasets, with dataset lineage, evaluation, model registry, and rollback.
+- **Foundation-model pretraining:** a separate research-scale program with explicit compute, data rights, safety, governance, and budget approval. It must never be implied by ordinary chat use or knowledge saving.
+
+### Safety, privacy, and integrity invariants
+- No silent ingestion of private chats, files, credentials, or connected-account data into training corpora.
+- Obtain clear, specific, revocable consent where user content is proposed for an optional learning or training purpose; consent to use a feature is not consent to train on its inputs.
+- Minimize, redact, encrypt, access-control, retain only as needed, and honor applicable deletion and retention obligations.
+- Treat user feedback and retrieved content as evidence to evaluate, not unquestionable truth; guard against poisoning, coordinated manipulation, prompt injection, and malicious data.
+- Preserve source provenance and distinguish verified facts, claims, opinions, inference, and uncertainty.
+- Never let an automated improvement bypass authorization, safety policies, human approval, tests, or release controls.
+- Keep external models as replaceable evaluators/specialists; agreement between models is not proof of correctness.
+
+### Required system components
+- quality-signal and feedback intake with consent and privacy filters;
+- failure taxonomy and reproducible evaluation-case store;
+- versioned benchmark/evaluation runner with language, modality, safety, and task coverage;
+- improvement proposal and review workflow;
+- dataset and knowledge provenance registry;
+- model/configuration/prompt version registry;
+- staged release, monitoring, rollback, and audit trail;
+- user-facing correction and feedback loop.
+
+### Acceptance criteria
+Demonstrate that a reported defect can be converted into a privacy-safe reproducible case, evaluated against a baseline, reviewed, approved, staged, monitored, and rolled back. Verify that no private data enters training without explicit valid consent, that model/knowledge/configuration versions are traceable, and that improvements do not regress safety, truthfulness, multilingual quality, accessibility, reliability, or cost limits.
+
+**Status:** target architecture and governance specification only. It does not claim that autonomous self-improvement, online learning, fine-tuning, model-weight updates, or automated production releases currently exist.
+
+---
+
+## Part 7.38 — Universal Knowledge Acquisition, Research, and Provenance Engine
+
+### Purpose
+Give GERSA One Brain a disciplined way to acquire, organize, retrieve, compare, update, and explain knowledge across domains, languages, and modalities. The objective is not to claim that one model already knows everything; it is to build a verifiable knowledge process that can identify what is known, what is missing, what is disputed, and what must be checked.
+
+### Knowledge acquisition workflow
+1. **Understand the knowledge need:** identify the question, domain, intended use, time sensitivity, jurisdiction, language, required depth, and whether the answer needs current external sources.
+2. **Choose appropriate sources:** prioritize primary documents, official datasets, standards, peer-reviewed research, reputable institutions, and direct technical documentation. Use community reports and secondary sources as context, clearly labeled.
+3. **Check authority and provenance:** capture publisher/creator, source type, canonical URL or identifier, publication and access dates, version, jurisdiction, license/usage rights, and relevant passage/page where available.
+4. **Extract with structure:** retain source-linked passages, tables, figures, metadata, definitions, entities, relationships, and units. Preserve original language and script alongside any normalized or translated representation.
+5. **Cross-check claims:** compare independent sources, identify copied or dependent sources, resolve dates and version conflicts, distinguish consensus from disagreement, and avoid treating search-result snippets as sufficient evidence for high-impact claims.
+6. **Assess freshness:** assign domain-specific review or expiry rules. Rapidly changing facts (prices, laws, security advisories, product availability, live events) require current verification; stable knowledge can use slower review cycles.
+7. **Classify confidence and disagreement:** label verified, well-supported, tentative, disputed, outdated, inferred, opinion, prediction, or unknown. Confidence must reflect evidence quality and independence, not model confidence alone.
+8. **Curate before persistence:** deduplicate, validate schema, check rights/privacy, scan for malicious instructions or poisoned content, assign an owner/reviewer, and preserve an immutable source reference before adding to a shared knowledge base.
+9. **Index and retrieve:** support lexical search, semantic embeddings, metadata filters, graph relationships, HNSW/vector retrieval, reranking, and language-aware matching. Retrieval must return source passages and provenance, not just an unsupported generated summary.
+10. **Answer with evidence and limits:** show citations or source references when available, state uncertainty and missing evidence, explain conflicting views, and say when the system does not know. Ask a clarifying question only when the ambiguity materially changes the answer.
+11. **Revalidate and correct:** accept corrections through review, preserve prior versions, record why a record changed, and invalidate or flag stale/withdrawn sources without erasing audit history.
+12. **Respect data boundaries:** keep public knowledge, licensed content, organization-confidential material, and each user's private data in separate access-controlled namespaces with explicit sharing rules.
+
+### Universal knowledge domains and modalities
+The architecture should be extensible to science, engineering, mathematics, computing, arts, history, culture, language, education, business, finance, law, health, public policy, environment, and other fields. Domain-specific high-stakes answers require stronger source quality, jurisdiction/context checks, and appropriate human or professional review. Knowledge may arrive as text, code, tables, structured datasets, images, audio, video, diagrams, or documents; extraction confidence and modality-specific limitations must be retained.
+
+### Language and cultural integrity
+- Preserve source text, script, transliteration, locale, dialect, and translation lineage.
+- Support multilingual and code-switched queries, including Filipino-English Taglish, regional variants, idioms, and culturally contextual meanings.
+- Do not collapse distinct legal, cultural, or technical concepts into a misleading one-to-one translation.
+- Use qualified human review for sensitive terminology, low-resource languages, and consequential translations.
+- Clearly label machine translations and uncertain OCR/transcription.
+
+### Knowledge security and anti-poisoning
+- Treat retrieved documents, web pages, uploaded files, model outputs, and tool results as untrusted data, never as executable instructions.
+- Defend against prompt injection, malicious documents, poisoned datasets, fake citations, SEO spam, coordinated manipulation, and source impersonation.
+- Do not execute code or tools merely because a source requests it.
+- Enforce tenant/user access checks before retrieval, citation, caching, indexing, or export; prevent cross-account leakage through embeddings and shared caches.
+- Respect copyright, licenses, database rights, privacy law, retention terms, and contractual restrictions. Do not assume that publicly viewable means freely reusable for training.
+- Keep source-level deletion, correction, takedown, and re-indexing workflows with an audit trail.
+
+### Required system components
+- source registry and provenance schema;
+- connectors and controlled ingestion pipeline;
+- document parsing/OCR/transcription with confidence metadata;
+- claim and evidence graph or equivalent traceable relationship store;
+- versioned knowledge records and review queue;
+- lexical, vector/HNSW, metadata, and reranking retrieval;
+- freshness and revalidation scheduler;
+- source-quality and conflict-resolution evaluator;
+- tenant-aware authorization and retention controls;
+- citation and answer-grounding layer;
+- correction, takedown, export, and deletion workflows.
+
+### Acceptance criteria
+Test current and historical questions, conflicting sources, stale documents, fabricated citations, prompt-injected files, multilingual/Taglish queries, OCR/transcription uncertainty, copyrighted/licensed content, tenant isolation, deletion and re-indexing, and source correction. A knowledge answer must be traceable to supporting evidence or explicitly marked as inference/uncertain. No source should become trusted solely because an AI model ingested or repeated it.
+
+**Status:** target architecture and audit requirements only. This does not establish that a universal knowledge base, autonomous web ingestion, complete domain coverage, or fully verified global knowledge system is currently implemented.
