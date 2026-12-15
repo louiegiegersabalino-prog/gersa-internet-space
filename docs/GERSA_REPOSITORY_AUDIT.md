@@ -1191,11 +1191,12 @@ See Master Blueprint Part 7.36. This follow-up captures the desired experience: 
 - [ ] Log policy/evidence/reviewer outcomes with data minimization.
 - [ ] **Boundary:** no autonomous high-impact decision authority or compliance certification by default.
 
-### 7.99 Child and teen safety
-- [ ] Verify age-appropriate defaults, proportionate age assurance, privacy, and jurisdictional rules.
-- [ ] Test exploitation reporting, blocking, escalation, guardian controls, and shared-device edge cases.
-- [ ] Prevent manipulative profiling and unauthorized use of children's data for training.
-- [ ] **Boundary:** do not claim age verification, parental controls, or child-safety certification until tested.
+### 7.99 Proportionate minor-safety protections for creative tools
+- [ ] Confirm benign child/teen depictions remain allowed in family, school, sports, educational, fantasy, cartoon, anime, and ordinary fictional video/image/story contexts.
+- [ ] Block sexual exploitation or sexualization of minors, grooming, coercion, trafficking, abuse, and content facilitating harm; do not allow age ambiguity to bypass safeguards.
+- [ ] Permit non-graphic educational, journalistic, prevention, and support discussion where it does not depict or facilitate abuse.
+- [ ] Test false positives and false negatives across Video Generator, image generation, Drama Studio, writing, and audio; refusals should explain the unsafe element and offer safe alternatives.
+- [ ] **Boundary:** no blanket ban based solely on a minor's presence; no live moderation change or certification is claimed by this documentation update.
 
 ### 7.100 Emergency and service continuity
 - [ ] Define incident severity, incident command, escalation, user communications, and post-incident review.
