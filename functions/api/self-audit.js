@@ -276,7 +276,8 @@ export async function onRequestGet({ request, env }) {
         console.error("[GERSA AI CONSISTENCY AUDIT ERROR]", { name: error?.name || "Error" });
         return json({ error: "The AI consistency audit could not complete. Please try again later." }, 503);
       }
-    }\n    if (scope === "code") {
+    }
+    if (scope === "code") {
       try {
         return json(await runRepositoryCodeAudit());
       } catch (error) {
