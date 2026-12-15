@@ -56,6 +56,13 @@ describe("GERSA Input Engine v3 - Language Analyzer", () => {
     expect(result.language.is_multilingual).toBe(true);
   });
 
+  it("recognizes the informal Filipino greeting spelling used in chat", () => {
+    const result = analyze("Ka musta ka?");
+
+    expect(result.language.detected_language).toBe("Filipino");
+    expect(result.language.languages_detected).toEqual(["Filipino"]);
+  });
+
   it("handles Filipino informal expressions", () => {
     const result = analyze("Sige tuloy natin ito");
 
