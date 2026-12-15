@@ -19,7 +19,8 @@ import type {
 } from "../../types/schema.js";
 
 const FILIPINO_SIGNALS = new Set([
-  "ako", "ikaw", "siya", "kami", "tayo", "kayo", "sila",
+  "ako", "ikaw", "ka", "siya", "kami", "tayo", "kayo", "sila",
+  "musta", "kamusta", "kumusta",
   "ko", "mo", "natin", "namin", "ninyo",
   "ang", "ng", "mga", "sa", "kay", "kina",
   "hindi", "oo", "opo", "po", "ba",
