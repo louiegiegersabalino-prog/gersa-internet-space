@@ -43,7 +43,7 @@ function phraseSpecificity(text: string, phrases: readonly string[]): number {
   for (const phrase of phrases) {
     const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     if (new RegExp("(^|[^\\p{L}\\p{N}])" + escaped + "($|[^\\p{L}\\p{N}])", "iu").test(text)) {
-      score += phrase.trim().split(/\\s+/u).length;
+      score += phrase.trim().split(/\s+/u).length;
     }
   }
   return score;
