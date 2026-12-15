@@ -2183,3 +2183,88 @@ Keep binary files in private object storage; keep searchable metadata and owners
 GERSA already has a useful private Storage foundation, paginated object listing, common image/document/video upload and preview, generated-image saving, and structured Drama project/scene/version tables. It does not yet provide one universal artifact catalog or lifecycle. Important gaps include unsupported artifact types, immediate irreversible file deletion, no general restore/trash, no durable link between all generated outputs and their source jobs/conversations, incomplete scene version capture in the editor, and no automatic video-provider import. Build the catalog and lifecycle incrementally on top of private Storage rather than replacing the working storage foundation.
 
 **Verification boundary:** repository source and migration review only. Live Supabase migration state, production bucket configuration, real object contents, storage quotas, and provider import capabilities were not checked. No code, migration, file, credential, or production setting was changed.
+
+
+## Part 7.21 — Notifications, Realtime Events, Collaboration, and User Activity
+
+### A. Current source findings
+
+- The main workspace imports a Bell icon, but the rendered control is disabled and its accessible label/title explicitly says notifications are not available yet. This is a visible placeholder, not a notification feature.
+- The inspected frontend has transient notices for local operation results and chat errors. These are in-page status messages, not a durable inbox, push notification, or cross-device event history.
+- Supabase Auth state changes are subscribed to through `onAuthStateChange`; this is an authentication lifecycle listener, not a general Realtime event subscription.
+- Conversation history is persisted in `ai_conversations` and `ai_messages`, loaded for the signed-in owner, and ordered by timestamps. No notification event is created when a new message, image, file, or project status is saved in the inspected flow.
+- Drama schema includes project/episode/scene status fields and timestamp triggers. These provide status data but do not by themselves notify the user or deliver live progress.
+- The inspected migrations contain no general notification inbox, event outbox, delivery attempts, user notification preferences, device subscriptions, or collaboration membership/activity tables.
+- No Supabase Realtime channel for database changes, broadcast, or presence was found in the inspected App and component paths.
+- No web push service worker, browser push subscription flow, email/SMS delivery provider, notification scheduler, or webhook-to-notification pipeline was established in the reviewed source.
+- ConversationSidebar displays recent conversations and count; it is not a shared project activity feed or multi-user collaboration system.
+- No live notification delivery, mobile push, email/SMS, or cross-user collaboration test was performed.
+
+### B. Target event-driven architecture
+
+1. **Domain event:** a trusted server-side action emits a typed event such as generation.started, generation.completed, generation.failed, artifact.ready, artifact.deleted, approval.required, payment.succeeded, refund.issued, project.updated, or security.alert.
+2. **Transactional outbox:** write the business state change and event record in the same database transaction where possible. Do not rely on a browser tab remaining open to emit critical events.
+3. **Event processor:** validate event schema, ownership/tenant, idempotency key, event version, and recipient policy; deduplicate and route events.
+4. **Notification inbox:** persist user-visible notifications with stable ID, recipient, category, severity, title/body key, safe deep link, created/read timestamps, expiry, and source event ID.
+5. **Delivery adapters:** deliver through in-app inbox first; optionally add email, web push, or other channels only after consent, configuration, provider verification, and cost review.
+6. **Realtime transport:** publish safe notification/invalidation events to authorized user or tenant channels. Realtime messages are hints to refresh authoritative data, not the sole source of truth.
+7. **Client reconciliation:** reconnect, fetch missed events from the inbox using a cursor, deduplicate, and recover from offline/suspended mobile states.
+8. **Observability:** track processing delay, retries, delivery outcome, dead-letter events, provider failures, and notification volume without logging sensitive payloads.
+
+### C. Notification categories and priority
+
+- **AI generation:** queued, started, progress milestone, completed, failed, cancelled, partial result, and retry needed. Avoid sending a notification for every token or tiny progress increment.
+- **Files and artifacts:** upload completed/failed, artifact ready, processing failed, share invitation, share revoked, restore completed, and permanent deletion confirmation.
+- **Projects/collaboration:** project invitation, role change, comment/mention, assignment, edit conflict, scene/episode status, and collaborator activity where collaboration is enabled.
+- **Wallet/marketplace:** top-up pending/confirmed/failed, credit reservation, successful deduction, refund/reversal, low balance, spending limit reached, and model availability/price changes. Financial events must be generated only from verified server-side ledger/payment events.
+- **Approvals and agent actions:** pending approval, approval expiry, action completed/failed, integration revoked, and automation paused.
+- **Security/account:** new sign-in or suspicious activity, password/security changes, session revocation, data export/deletion status. Avoid exposing sensitive account details in lock-screen previews.
+- Provide severity levels (info, success, warning, critical) and grouping/digest rules to reduce notification fatigue. Critical financial/security events must not be silently suppressed by ordinary category preferences.
+
+### D. Delivery, preferences, and reliability
+
+- Provide a durable in-app inbox with unread count, read/unread, mark-all-read, archive/dismiss, filters, search, and deep links that re-check authorization at destination.
+- Allow per-category and per-channel preferences, quiet hours/timezone, digest frequency, and explicit opt-in for browser push or external delivery.
+- Keep essential account/security and legally required notices separate from optional marketing notifications.
+- Use an outbox and idempotent delivery key to prevent duplicates; delivery retries must use bounded exponential backoff and dead-letter handling.
+- Track provider acceptance separately from actual user receipt; never claim a push/email was delivered merely because an API request was accepted.
+- Handle expired tokens, unsubscribed addresses, revoked permission, invalid devices, and channel outages gracefully.
+- Use cursors and bounded page sizes for inbox history; avoid fetching an unlimited activity feed into mobile memory.
+- Notification payloads should contain only the minimum necessary information. Do not include private prompts, document contents, access tokens, payment secrets, or sensitive personal data in push payloads.
+- All deep links must validate current ownership/role and resource visibility; knowing an artifact ID or notification ID must not grant access.
+
+### E. Collaboration and presence boundaries
+
+- Treat personal workspaces as private by default. Sharing requires explicit recipient, resource/version scope, permission, and expiry/revocation policy.
+- Introduce organization/tenant membership and role assignments before enabling team-wide feeds or shared projects. A user profile alone is not an organization membership.
+- Use Realtime presence only for ephemeral collaboration indicators (e.g. currently viewing/editing); do not use presence as an authorization mechanism or permanent activity record.
+- Use optimistic concurrency/version checks for simultaneous edits and clear conflict resolution; do not silently overwrite collaborators' changes.
+- Keep audit events distinct from user-facing notifications. Audit logs should be access-controlled and tamper-resistant; notifications may be dismissed but must not erase required audit evidence.
+- Allow users to mute non-critical project activity without disabling essential security or billing records.
+
+### F. Privacy, safety, and accessibility
+
+- Enforce RLS/tenant isolation for inbox reads, updates, preferences, device registrations, and event-derived data.
+- Prevent one member from subscribing to another member's Realtime channel or guessing another user's event stream.
+- Treat event payloads and external provider callbacks as untrusted until signature/authentication, schema, timestamp, replay, and ownership checks pass.
+- Avoid notification content that leaks confidential filenames, message previews, or financial amounts on shared devices unless the user opts in.
+- Provide keyboard and screen-reader announcements for new notifications without stealing focus; support reduced motion and accessible unread indicators.
+- Support Taglish and Unicode names/content; do not break text, timestamps, or deep links on mobile.
+- Provide controls to export/delete personal notification data according to retention policy while preserving legally required financial/security audit records where applicable.
+
+### G. Acceptance and release gates
+
+- Event correctness tests for each domain event, transaction/outbox atomicity, event schema versioning, deduplication, ordering, and replay.
+- Inbox RLS tests for anonymous, wrong-user, wrong-tenant, revoked-member, and unauthorized resource access.
+- Realtime tests for authorized subscriptions, reconnect, offline catch-up, missed events, duplicate messages, and channel revocation.
+- Delivery tests for retries, backoff, dead-letter recovery, expired push tokens, provider outages, opt-out, quiet hours, and digest grouping.
+- Financial/security notification tests proving only verified ledger/payment/auth events can trigger high-priority notices.
+- Privacy tests for lock-screen payload minimization, deep-link authorization, retention, deletion, and no secret/prompt leakage.
+- Load tests for event bursts, high-volume generation jobs, large inboxes, and many concurrent tenant channels.
+- Accessibility/mobile tests for unread count, keyboard navigation, screen-reader announcements, focus behavior, and notification permission prompts.
+
+### H. Readiness verdict
+
+GERSA currently has a disabled Notifications placeholder, transient operation notices, persisted conversation history, and Drama status fields. These are useful starting points but do not constitute a notification inbox, Realtime event pipeline, push/email delivery system, or multi-user collaboration layer. The recommended path is a server-generated domain event + transactional outbox + durable per-user inbox, with Realtime as an optional delivery accelerator and strict RLS. Add collaboration only after tenant membership and resource-sharing authorization are defined.
+
+**Verification boundary:** repository source and migration review only. Live Supabase Realtime configuration, production database state, push/email provider accounts, mobile push delivery, and cross-user collaboration were not tested. No code, database migration, credentials, or production settings were changed.
