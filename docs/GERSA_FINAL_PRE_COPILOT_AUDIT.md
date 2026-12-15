@@ -2,7 +2,8 @@
 
 **Audit date:** 2026-12-15  
 **Audited PR:** #87 — Connect GERSA One Brain core to the live chat endpoint  
-**Audited head at review:** `42a948dab7ee5e28d2dac758a86e6453e2342711`  
+**Implementation head inspected:** `42a948dab7ee5e28d2dac758a86e6453e2342711`  
+**Latest documentation/PR head at audit refresh:** `835693d05999a2a61294766647670d1da03731ab`  
 **Base:** `main`  
 **Disposition:** Ready for independent Copilot review; not approved for production release.
 
@@ -10,7 +11,7 @@
 
 The implementation and its changed-file surface were inspected across the One Brain core, production composition, intent router, Input Understanding V3 adapter, chat/image/drama APIs, provider adapters, quota enforcement, Supabase configuration, storage helpers, My Files, drama persistence, Meta Video handoff, migrations, tests, Wrangler configuration, and release-readiness documentation.
 
-The latest GitHub Actions run observed during this audit was `49463476703` for the audited head. The `GERSA tests and build` job completed successfully. The separate Pages preview-build workflow was skipped by its gate. This is automated validation, not proof of authenticated end-to-end behavior.
+The implementation code was inspected at `42a948dab7ee5e28d2dac758a86e6453e2342711`; subsequent commits on `835693d05999a2a61294766647670d1da03731ab` updated audit/release documentation. The latest GitHub Actions run for the current PR head is `49467552405`; `GERSA tests and build` completed successfully, including dependency installation, vulnerability audit, tests, and production build. The separate Pages preview-build workflow run `49467552305` was skipped by its gate. Cloudflare's deployment bot separately reported a successful Preview deployment for commit `835693d` at `https://e7b30d92.gersa-internet-space.pages.dev` and the branch Preview at `https://feat-gersa-one-brain-live-co.gersa-internet-space.pages.dev`. An unauthenticated inspection attempt returned `login_required` for both URLs, so the signed-in experience and runtime behavior remain unverified. Automated CI and a successful deployment are not proof of authenticated end-to-end behavior.
 
 ## Verified implementation
 
@@ -53,7 +54,7 @@ This is not a reason to claim the current workflows are broken. It is a material
 - Verify the required Gemini/Groq provider keys and fallback configuration without exposing their values.
 - Configure `BRAVE_SEARCH_API_KEY` only if Research is intended to be enabled; verify its provider plan/cost first.
 - Apply `supabase/migrations/20261214000100_add_chat_message_attachments.sql` to an approved non-production/test Supabase project, then test generated-image chat history reopening. The legacy text-only fallback exists until this migration is applied.
-- Test sign-in, chat, conversation restore/switch, image generation, My Files preview/download/delete, research, and Drama Creator on the deployed Preview using an authenticated account.
+- Complete authenticated Preview acceptance for sign-in, chat, conversation restore/switch, image generation, My Files preview/download/delete, research, and Drama Creator. The Preview deployment exists, but unauthenticated inspection returned `login_required`; a signed-in session is still required to validate the application.
 - Test third-party Meta/Runway handoff manually and verify current pricing/availability before generation.
 - Complete the separate real-device mobile layout review when the user can provide the requested phone screenshot. PR #88 remains separate and must not be mixed into this One Brain PR.
 
