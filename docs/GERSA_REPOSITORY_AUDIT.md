@@ -411,3 +411,12 @@ Added the owner's 309-AI collection as a target GERSA One Brain Multi-AI Intelli
 Defined canonical model metadata, provenance-preserving ingestion, duplicate reconciliation, lifecycle states (`catalog_only`, `integration_in_progress`, `configured_unverified`, `verified_tested`, `temporarily_unavailable`, `retired`), task/capability-based routing, optional manual selection, cost/consent controls, member usage dashboard, privileged admin model operations, and acceptance gates.
 
 **Current-state boundary:** the exact original 309 entries have not been reconciled in this update. Existing source review found only a limited set of provider adapters; the 309-model catalogue is not implemented or verified as an operational marketplace. No app, database, credentials, paid service, or production setting was changed. No tests/build were run.
+
+
+## Yugto 31 — Functional Classification of the 309-AI Catalogue
+
+Established 23 functional categories for the owner's 309-AI Cloudflare catalogue: general language, reasoning, coding, research/evidence, image generation, image editing, vision, video generation, video understanding, speech-to-text, text-to-speech/voice, audio understanding, music/sound generation, embeddings, reranking, multilingual/translation, document/OCR, classification/extraction, small/low-cost models, domain specialists, safety/moderation, multimodal/real-time, and supporting utilities.
+
+Defined One Brain's workflow: understand → plan → retrieve → create → verify → deliver, with traceability, privacy, permissions, model provenance, cost controls, and independent evidence checks.
+
+**Inventory limitation:** prior context confirms screenshot batches covering catalogue sequence ranges 1–309 and examples including GPT, Gemini, Claude, Meta, Qwen, Llama, Seedance, Veo, and Whisper. The exact complete 309-row list is not available in the retrieved source content now. The categories are a classification framework; individual model-to-category assignments remain pending re-ingestion and official capability verification. No runtime code, database, provider credentials, paid services, or production settings changed. No tests/build were run.
