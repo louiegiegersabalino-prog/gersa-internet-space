@@ -502,3 +502,23 @@ See master blueprint Part 7.35 for the canonical job envelope, MOES step plannin
 - Add queue fairness, concurrency limits, backpressure, cancellation, and privacy-safe operational telemetry.
 
 **Current-state boundary:** this is a target architecture and audit checklist addition, not evidence that a universal job queue, artifact lineage, approval service, or unified billing integration currently exists. No runtime code, database, secrets, paid services, or production settings changed. No tests/build were run for this Markdown-only update.
+
+
+## 2026-12-16 follow-up: Permanent Development Rules and Governance
+
+The Master Blueprint now contains Part 6, defining permanent rules for truthful status reporting, non-breaking changes, Git/PR approval, mandatory test gates, security/privacy, AI truthfulness and safety, cost approval, migration/backup/recovery, synchronized documentation, human approval, feature lifecycle, and completion records.
+
+### Audit checklist
+- [ ] Confirm protected-branch rules and required CI checks match the actual GitHub repository settings.
+- [ ] Confirm PR review/merge permissions and production deployment gates are enforced, not merely documented.
+- [ ] Map each governance rule to an automated check, manual review, or currently unenforced requirement.
+- [ ] Verify test commands and required suites against the current package scripts and CI workflow.
+- [ ] Verify secrets are absent from client bundles, source control, logs, and browser storage.
+- [ ] Test RLS and authorization boundaries, including cross-account access denial and privileged-role separation.
+- [ ] Verify paid-provider fallback, budget, and private-data transfer require the correct consent and approval.
+- [ ] Inspect migration status and confirm proposal-only SQL cannot be applied accidentally.
+- [ ] Verify backup restore, rollback, and incident recovery procedures with safe test evidence.
+- [ ] Confirm every material feature has acceptance criteria, provenance, owner approval gates, and a completion record.
+- [ ] Keep documentation checkmarks distinct from implementation, testing, and production verification.
+
+**Current-state boundary:** Part 6 is documented target governance. This update did not independently verify GitHub settings, enforce new CI rules, change branch protection, execute tests, alter runtime code, apply migrations, or deploy production. Each enforcement item remains subject to repository and live-environment audit.
