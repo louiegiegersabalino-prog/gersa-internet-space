@@ -3836,3 +3836,55 @@ The architecture should be extensible to science, engineering, mathematics, comp
 Test current and historical questions, conflicting sources, stale documents, fabricated citations, prompt-injected files, multilingual/Taglish queries, OCR/transcription uncertainty, copyrighted/licensed content, tenant isolation, deletion and re-indexing, and source correction. A knowledge answer must be traceable to supporting evidence or explicitly marked as inference/uncertain. No source should become trusted solely because an AI model ingested or repeated it.
 
 **Status:** target architecture and audit requirements only. This does not establish that a universal knowledge base, autonomous web ingestion, complete domain coverage, or fully verified global knowledge system is currently implemented.
+
+
+## Part 7.39 — Offline Web AI and Local-First Browser Runtime
+
+### Objective
+Provide an optional browser-based local AI mode that can be hosted as static files on HTTPS-capable hosting (including Cloudflare Pages, GitHub Pages, or cPanel), without requiring a server-side inference API key for local inference. This is a deployment option and a possible GERSA client runtime—not a replacement for the existing authenticated GERSA cloud application, Supabase services, or provider-backed One Brain.
+
+### Architecture
+1. **Static application shell:** serve versioned HTML, JavaScript modules, styles, icons, manifest, and service worker over HTTPS. A small file count is not a security, reliability, or offline-readiness guarantee; production builds should use a dependency lockfile, pinned versions, integrity controls, and a reproducible build.
+2. **PWA service worker:** cache same-origin application shell and explicitly selected static assets using versioned cache names, install/activate lifecycle, safe cache cleanup, and clear update behavior. Use a network-aware strategy appropriate to each resource; do not assume one generic cache-first handler is correct for every request.
+3. **Local inference runtime:** evaluate WebLLM/MLC WebGPU and other compatible browser runtimes behind a common local-model adapter. Keep runtime code and model artifacts separate from the service-worker app-shell cache unless the chosen runtime's documented storage mechanism specifically requires otherwise.
+4. **Model storage and lifecycle:** download models only after clear user consent and a storage/device preflight. Show exact model ID, quantization, source, license, estimated download size, runtime memory/VRAM estimate, progress, pause/cancel where supported, integrity status, cache availability, update, and delete controls. Verify the actual library version's model cache mechanism; do not assume all model weights are stored by the service worker or that a model is permanently retained.
+5. **Device capability detection:** check secure context, WebGPU availability/adapter, browser/runtime compatibility, memory/storage estimates where exposed, and device performance. Treat estimates as advisory, handle adapter/device loss, and provide a clear unsupported-device path. Never promise that every phone can run a selected model.
+6. **Model catalogue:** use only model identifiers confirmed against the selected WebLLM release's built-in model configuration or a verified custom-model configuration. Recheck model ID, quantization, runtime library compatibility, license, artifact URL, and resource requirements before listing it as selectable. Model catalogue examples and estimated memory values can change between releases.
+7. **Offline readiness gate:** do not show “Offline AI ready” until the application shell is available offline, the selected model is fully downloaded and loadable, required runtime assets are available, inference succeeds in airplane mode, and a reload/restart test succeeds. “App shell cached,” “model downloaded,” and “offline inference verified” are separate states.
+8. **Unified One Brain routing:** when online, MOES may choose a verified cloud specialist subject to privacy, consent, entitlement, and budget. When offline, route only to a compatible installed local model and local tools. Never silently send private content to cloud or incur paid remote usage when local execution fails. Explain reduced capability and stale knowledge limitations.
+9. **Conversation and local data:** provide user-controlled local conversation storage, clear/export/delete controls, storage quota and eviction handling, and optional authenticated sync when online. Do not cache access tokens, service-role keys, payment data, private API responses, or other secrets in the service-worker cache.
+10. **Static hosting compatibility:** document deployment base paths, MIME types, HTTPS, service-worker scope, SPA fallback behavior, cache headers, and cross-origin CORS requirements. GitHub Pages project sites and subpath deployments must not assume the site is hosted at root. cPanel and Cloudflare Pages deployments must use correct output directories and headers.
+11. **Privacy and security:** local inference should remain on-device for the inference operation, but first-time model/runtime downloads still require network access. Disclose network requests, model source, telemetry (if any), storage, and deletion behavior. Treat downloaded models and runtime packages as supply-chain dependencies; verify sources and versions.
+12. **Accessibility and mobile UX:** provide download size warnings, progress, storage warnings, battery/thermal cautions, cancel/retry, screen-reader labels, touch-friendly controls, and a fallback explanation for browsers without compatible WebGPU.
+13. **Cost and fairness:** static hosting may avoid inference API charges for local inference but does not eliminate bandwidth, storage, device-resource, support, or optional cloud costs. Do not advertise unlimited or universally free usage without measured hosting terms and a cost model.
+
+### Prototype review: three-file example
+The proposed index.html, sw.js, and manifest.json are useful as a learning prototype, not production-ready GERSA code. Required corrections before adoption:
+- The stated “about 400 MB” model size is not a safe fixed estimate. Official WebLLM model listings currently show Qwen2.5-0.5B-Instruct-q4f16_1-MLC at an estimated 945 MB VRAM requirement; VRAM is not the same as download size. Model files, runtime library, and memory requirements must be measured separately for the pinned release.
+- A service worker caching only the esm.run entry URL does not prove that all transitive JavaScript modules, WASM binaries, model libraries, and model weight shards are cached. Cross-origin cache behavior and CORS/opaque response limitations must be tested. Prefer a pinned, bundled same-origin runtime where practical, or document and test every required cross-origin dependency.
+- The model download/cache mechanism is runtime-version-specific. Do not claim that adding the model ID to the service-worker asset list downloads or preserves the model. Verify the selected WebLLM release's documented browser storage behavior and cache persistence.
+- Do not use cache.addAll() with cross-origin no-cors assets as a guaranteed install strategy; an opaque/status-0 response can make precaching fail. Handle optional assets individually and fail gracefully.
+- The sample lacks robust error handling, generation locking, streaming/cancel support, storage checks, quota handling, model-cache inspection, conversation persistence, and recovery from WebGPU/device loss.
+- The sample's keypress handler is not a complete mobile/accessible interaction strategy; use form submission and semantic controls.
+- A browser may evict site storage, and private browsing, low storage, browser settings, or OS memory pressure can prevent persistence or inference. Offline readiness must be revalidated, not assumed.
+- WebGPU support is browser-, OS-, and device-dependent. Do not categorically exclude or promise support for a platform based only on brand name; test the declared browser/device matrix.
+- The Qwen2.5-0.5B model is a small local assistant candidate, not equivalent to GERSA One Brain's cloud models or a universal knowledge engine. Disclose quality, language, context, and tool-use limitations.
+
+### Delivery stages
+- **Stage A — feasibility audit:** pin WebLLM/runtime versions; confirm supported model IDs, licensing, storage behavior, WebGPU requirements, artifact sizes, and browser matrix.
+- **Stage B — isolated prototype:** build a separate static demo; do not replace or modify the production GERSA site. Test first-load download, model load, inference, offline reload, airplane-mode generation, cache eviction, and recovery.
+- **Stage C — GERSA adapter:** integrate a local model adapter behind MOES capability routing with explicit local/cloud labels, user consent, budget rules, and privacy boundary.
+- **Stage D — PWA hardening:** add versioned service worker, safe caching, update lifecycle, storage management, accessible progress, diagnostics, and deployment guides for Cloudflare Pages/GitHub Pages/cPanel.
+- **Stage E — device acceptance:** test representative Android phones, desktop browsers, and supported Apple devices; publish verified device/browser/model combinations and limitations.
+- **Stage F — controlled release:** release behind an opt-in feature flag, retain cloud fallback only with explicit authorization, monitor errors without collecting private prompts unnecessarily, and provide rollback.
+
+### Acceptance criteria
+- Fresh install and first model download complete with accurate size/progress and no API key.
+- Model source, license, model ID, quantization, runtime version, and resource requirements are visible.
+- After download, app shell and model can be loaded and inference completed with network disabled, including after page reload and browser restart on each declared supported device.
+- Storage eviction, quota exhaustion, unsupported WebGPU, adapter loss, corrupt/incomplete downloads, runtime update, and model deletion are handled without false-ready status.
+- Network inspection confirms no prompt/content upload during local-only inference; first-time downloads and any optional telemetry are disclosed.
+- Local/cloud routing never silently changes execution location, privacy boundary, or paid status.
+- Deployment succeeds under root and subpath hosting with correct service-worker scope and update behavior.
+
+**Status:** target architecture and prototype review only. No WebLLM package, model, service worker, PWA manifest, app code, hosting configuration, or production deployment was added or changed by this documentation section. Offline AI is not currently claimed as implemented or verified.
