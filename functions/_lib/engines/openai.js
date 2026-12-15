@@ -1,5 +1,5 @@
 
-export async function generateWithOpenAI({ message, env }) {
+export async function generateWithOpenAI({ message, env, conversationHistory = [] }) {
   if (!env.OPENAI_API_KEY) {
     throw new Error("Missing OPENAI_API_KEY");
   }
@@ -17,6 +17,10 @@ export async function generateWithOpenAI({ message, env }) {
       body: JSON.stringify({
         model,
         messages: [
+          ...(Array.isArray(conversationHistory) ? conversationHistory : [])
+            .filter(item => ["user", "assistant"].includes(item?.role) && typeof item.content === "string")
+            .slice(-12)
+            .map(item => ({ role: item.role, content: item.content.slice(0, 6000) })),
           {
             role: "user",
             content: message
