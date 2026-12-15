@@ -17,8 +17,15 @@ export async function createProductionOneBrain({
   const inputUnderstanding = understand ??
     await createBaselineInputUnderstanding({ execution_environment: "edge" });
 
-  const textHandler = async ({ message }) => {
-    const response = await runEngineFn({ provider, message, env });
+  const textHandler = async ({ message, context }) => {
+    const response = await runEngineFn({
+      provider,
+      message,
+      env,
+      conversationHistory: Array.isArray(context?.conversationHistory)
+        ? context.conversationHistory
+        : []
+    });
     return { reply: response, provider: response?.provider ?? provider };
   };
 
