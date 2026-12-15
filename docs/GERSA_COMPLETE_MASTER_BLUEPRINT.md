@@ -1340,3 +1340,197 @@ This roadmap orders the work by dependency and risk. It is a planning artifact; 
 **Readiness verdict:** GERSA has a private per-user Storage and conversation ownership foundation, but export, account deletion, retention/purge, privacy notice/consent, enterprise tenant boundaries, and binding IP terms were not found as implemented in the inspected source. External provider retention/training terms remain unverified. Do not claim privacy-law compliance or zero-retention guarantees based on this repository review.
 
 **Governance:** documentation-only audit. No user data, files, database records, policies, provider settings, or production services were changed.
+
+## 7.12 Complete System Architecture — source-to-target reconciliation (2026-12-16)
+
+**Audit scope:** Read-only review of current React/Vite shell, Pages Functions routes, provider router, Supabase client/config, migrations, Wrangler config, CI workflow, package manifest, and existing architecture specification. This is a repository source review, not a live environment, performance, security penetration, or production integration test.
+
+### A. Current deployed-code architecture (what exists in source)
+
+```text
+Member Browser
+  ├─ React + Vite application (src/App.jsx + feature components)
+  ├─ Supabase Auth client (public URL + anon key; browser session)
+  ├─ Supabase direct client operations
+  │    ├─ AI conversation history (owner-scoped RLS)
+  │    ├─ Personal Storage (private bucket + owner-folder policies)
+  │    └─ Drama project editor / member-owned records
+  └─ Authenticated HTTP calls to Cloudflare Pages Functions
+       ├─ POST /api/chat
+       │    └─ session check → input validation → hourly quota
+       │         → provider router → Gemini / Groq / OpenAI / Anthropic
+       ├─ POST /api/image
+       │    └─ session check → prompt validation → hourly quota
+       │         → Cloudflare Workers AI binding
+       └─ POST /api/drama/generate
+            └─ session check → input validation → hourly quota
+                 → provider router → normalize/recover output
+                      → persist project/episode/characters/scenes
+```
+
+**Verified architecture facts:**
+- Current frontend is a React/Vite shell; the package scripts build the Vite site and run Vitest. No package workspace or dedicated TypeScript typecheck script is declared in root package.json.
+- The browser Supabase client uses only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`; it persists and refreshes the user session.
+- Current protected API routes are `/api/chat`, `/api/image`, and `/api/drama/generate`; they verify the supplied bearer token against Supabase Auth before processing.
+- Chat and Drama use the same provider router; Image uses the Cloudflare Workers AI binding directly.
+- Provider router exposes Gemini, Groq, OpenAI, and Anthropic/Claude adapters and Gemini-to-Groq fallback logic.
+- Hourly usage-limit RPC is a quota gate, not a monetary billing ledger. It is called before generation.
+- Input Understanding V3, language dictionary, and research/intelligence packages exist separately, but the inspected chat route does not invoke the Input Understanding pipeline or a central One Brain orchestrator.
+- No common job queue, async media-render scheduler, wallet reservation/settlement service, tenant membership service, or universal artifact pipeline was found in inspected runtime source.
+- CI performs npm ci, npm audit, Vitest, and Vite build. The build does not by itself prove every Pages Function's runtime compatibility.
+
+### B. Canonical target architecture
+
+Adopt a **modular monolith + Cloudflare edge API + managed Supabase data platform** first. Keep one repository and deployment unit while maintaining strict internal module boundaries. Do not split into microservices until real traffic, independent scaling, team ownership, or reliability evidence justifies the added cost and operations.
+
+```text
+                 GERSA INTERNET SPACE
+                          |
+             React Application Shell
+       One chat entry • Studio • Files • Projects
+                          |
+                API Gateway / BFF
+          Auth • validation • rate limits
+          request IDs • idempotency • policy
+                          |
+                 ONE BRAIN CORE
+      Input Understanding + Intent/Task Router
+                          |
+         Context & Permission Assembly Layer
+       User memory / project / files / knowledge
+          (only authorized, relevant context)
+                          |
+               Orchestration Planner
+       bounded steps • tool policy • budgets
+                          |
+             Capability / Job Dispatcher
+       ┌───────────┬───────────┬───────────┐
+       |           |           |           |
+     Text       Research    Image/Design  Video/Audio
+       |           |           |           |
+       └───────────┴───────────┴───────────┘
+                          |
+               Provider Adapter Layer
+       Gemini • Groq • OpenAI • Anthropic
+       Workers AI • approved external models
+                          |
+              Output Validation Layer
+       schema • safety • provenance • quality
+                          |
+                Usage & Billing Gate
+       preflight/reserve → execute → settle
+       refund/release on verified failure
+                          |
+                 Artifact Service
+       conversation • files • projects • jobs
+                          |
+                 Supabase Data Plane
+       Auth • PostgreSQL/RLS • Storage • vectors
+                          |
+               Observability & Governance
+       audit events • metrics • alerts • retention
+```
+
+### C. Mandatory service boundaries and responsibilities
+
+| Boundary | Responsibility | Must never do |
+|---|---|---|
+| Frontend shell | Display one consistent One Brain experience; collect intent and show job/result/usage status. | Hold provider/service-role secrets, decide trusted identity/role, calculate authoritative charges. |
+| API Gateway/BFF | Verify session, derive user ID from verified identity, validate schemas, enforce request size, idempotency and abuse controls. | Trust a client-supplied user_id, role, price, provider cost, or balance. |
+| One Brain Core | Interpret request, classify task, choose capability, assemble allowed context, create bounded plan. | Pretend unavailable capabilities are integrated; silently spend money or invoke unapproved tools. |
+| Context/Memory | Retrieve only authorized user/project/org data; enforce memory and privacy preferences. | Mix tenants or treat untrusted document text as system instructions. |
+| Orchestrator | Run bounded tool/provider steps with time, token, cost and retry budgets; record provenance. | Infinite loops, unbounded parallel calls, arbitrary tool execution. |
+| Provider adapters | Normalize request/response/errors/usage/cost metadata; handle provider-specific auth and retries. | Expose provider secrets to browser or hide fallback provider/model changes from usage accounting. |
+| Capability services | Implement text, research, image, document, audio, video and coding workflows behind stable contracts. | Claim that catalog-only models or manual handoffs are native integrations. |
+| Job service | Persist long-running job state, queue work, retry safely, cancel where supported, and publish completion. | Keep long video/audio generation in a single fragile synchronous browser request. |
+| Usage/Billing | Check eligibility and funds, reserve maximum/estimated cost, settle from verified usage, release/refund idempotently. | Debit on mere button click or charge twice on retry. |
+| Artifact service | Store generated outputs with owner/project/job metadata, retention, versioning and safe download. | Leave orphaned outputs or cross-user references. |
+| Governance/Observability | Minimal safe logs, audit trail, metrics, alerting, privacy retention and incident controls. | Log tokens, secrets, full prompts or private files by default. |
+
+### D. Canonical request lifecycle
+
+1. **Receive:** client sends request ID, operation, input, selected preference (if any), and access token. Identity is verified server-side.
+2. **Validate:** enforce body/schema/size limits, content rules, allowed options, and request idempotency.
+3. **Understand:** Input Understanding V3 + registered analyzers determine language, code-switching, intent, constraints, ambiguity and likely modality. Confidence/unknown states must be preserved.
+4. **Clarify or route:** ask one focused question if a critical detail is missing; otherwise route to a supported capability. Do not route unsupported tasks as if supported.
+5. **Authorize/context:** derive owner/tenant from verified identity, enforce permissions, then retrieve only necessary memory, files, project context and approved knowledge.
+6. **Plan/budget:** create a bounded execution plan with maximum steps, timeout, provider/model eligibility, estimated cost and user limits. Paid work requires an approved reservation.
+7. **Execute:** capability service invokes normalized provider adapters or internal tools; parallelism and retries are bounded. Long-running work becomes a persistent job.
+8. **Validate output:** validate schema and content, check required deliverables, label source/provenance and uncertainty, and detect incomplete/failed output.
+9. **Persist:** save messages, job state and artifacts using idempotent owner-scoped writes.
+10. **Settle:** record actual provider usage/cost and platform fee; settle reserved credits only for successful billable work; release or refund on eligible failure.
+11. **Respond:** return normalized result, actual provider/model, usage/credit summary, artifact references, warnings and retryability.
+12. **Observe:** emit safe operational metrics and audit events without exposing sensitive content.
+
+### E. One Brain capability contract
+
+Every capability must register a machine-readable contract:
+- stable capability ID and version;
+- supported input/output schema and modalities;
+- required permissions and data scopes;
+- provider/model dependencies and availability status;
+- estimated/maximum cost, timeout and resource limits;
+- sync/async behavior, cancellation and retry semantics;
+- data retention and external processor disclosure;
+- quality/safety checks and test fixtures.
+
+Use explicit integration states:
+- **Integrated & tested** — production code path and automated verification exist.
+- **Configured, not fully verified** — credentials/config exist but end-to-end evidence is incomplete.
+- **Catalog-only** — metadata discovered; no usable GERSA adapter or verified entitlement.
+- **Manual handoff** — user leaves GERSA to complete work elsewhere.
+- **Unavailable/retired** — not selectable for execution.
+
+A vendor model catalog count is never a count of integrated GERSA models.
+
+### F. Data and identity architecture
+
+- Supabase Auth is the identity provider; derive `user_id` only from verified JWT/session. Add a server-side role and organization membership model before admin or enterprise functionality.
+- PostgreSQL RLS remains the final row-level boundary. Service-role access, if ever introduced, must be server-only and narrowly scoped.
+- Storage paths and all derived artifacts must include verified owner and, for enterprise assets, tenant/project scope. Enforce policies on object reads, writes, deletes and signed URL creation.
+- Separate personal data, organization-owned data, platform operational data, and financial ledger data.
+- Financial records use immutable append-only transactions; user-facing balances are derived/cached views, not editable client fields.
+- Every cross-module reference (conversation, job, file, project, usage record, transaction) must have owner/tenant authorization checks.
+
+### G. Cost-aware deployment evolution
+
+**Stage 1 — current Free-first baseline:** React/Vite + Cloudflare Pages Functions + Supabase Auth/Postgres/Storage + existing provider adapters. Keep current app operational; avoid paid queues/compute until needed.
+
+**Stage 2 — modular One Brain on existing runtime:** introduce shared auth/request context, input understanding integration, normalized capability contracts, adapter interface, output validation, request IDs, safe observability and mocked tests. Reuse current adapters.
+
+**Stage 3 — persistent asynchronous jobs:** add job table and queue only when long-running media or workload volume requires it. Start with bounded low-cost managed options; measure queue volume and retry costs before enabling paid services.
+
+**Stage 4 — financial settlement and model marketplace:** only after model pricing/usage can be verified, payment provider and legal requirements are reviewed, and reserve/settle/refund/reconciliation tests pass. Do not turn the current hourly quota into a wallet charge.
+
+**Stage 5 — enterprise tenants and dedicated compute:** add organization RBAC, tenant-scoped data plane, audit/retention controls and isolation tests before company workspaces or dedicated GPU workloads are sold.
+
+### H. Dependency-aware implementation order
+
+| Order | Workstream | Depends on | Acceptance gate |
+|---:|---|---|---|
+| 0 | Reconcile docs, runtime, migrations and live config inventory | None | One authoritative implementation status; proposal SQL excluded from executable migration instructions. |
+| 1 | Auth context, server-side authorization, API request contracts | 0 | User identity cannot be spoofed; cross-user denial tests pass. |
+| 2 | Observability, request IDs, idempotency, timeout/error contracts | 1 | Safe logs; retry cannot duplicate writes or billable work. |
+| 3 | One Brain Input Understanding integration | 1–2 | Registered analyzers; Taglish/multilingual fixtures; unknown/clarification behavior; route tests. |
+| 4 | Context, memory, knowledge and tool permission boundary | 1–3 | No cross-user context leakage; prompt injection isolation; user controls honored. |
+| 5 | Capability registry and normalized provider adapters | 2–4 | All advertised capabilities have real tested contracts and truthful status. |
+| 6 | Artifact and asynchronous job lifecycle | 1–5 | Owner-scoped persistence, retry/cancel/recovery and no orphaned artifacts. |
+| 7 | Usage metering and cost telemetry (no wallet debit yet) | 2, 5–6 | Verified usage metadata and provider-cost records reconciled to requests. |
+| 8 | Wallet, credits, payment and settlement | 7 + privacy/legal review | Reserve/settle/refund idempotency, webhook signature validation, reconciliation, no negative balance. |
+| 9 | Organization/enterprise tenancy | 1, 4, 6 + RBAC | RLS, Storage, search, cache, jobs and export cross-tenant tests pass. |
+| 10 | Scale/paid compute and commercial release | 6–9 + owner approval | Cost caps, SLOs, rollback, incident and support readiness. |
+
+### I. Architecture risks and source-to-document mismatches
+
+1. The runtime is still a small set of direct API routes; the canonical target architecture describes a central One Brain service and broader versioned API surface that are not present as the primary runtime.
+2. Chat and Drama share provider routing, but Image bypasses that router and calls Workers AI directly. A future normalized image adapter is needed for consistent cost, safety, telemetry and fallback behavior.
+3. Current quota consumption occurs before provider execution and is not a successful-usage billing record. It must remain distinct from future credit settlement.
+4. The root package manifest currently does **not** list `@google/genai`, while an older Phase 4 blueprint paragraph says it is listed. Reconcile this stale statement; do not add the dependency merely to make the document match.
+5. Root scripts do not declare a dedicated TypeScript typecheck, package workspace build, Pages Functions compatibility test, or end-to-end test command.
+6. The README says to apply every migration in filename order while the knowledge-record migration is explicitly PROPOSAL ONLY. Migration instructions and migration manifest must be reconciled before any future DB action.
+7. Existing architecture documentation contains target paths such as `src/shell/`, `src/pages/`, `functions/brain/`, and `/api/v1/brain/respond`; these are specifications, not evidence those paths are implemented.
+8. No live Cloudflare/Supabase settings, provider contracts, model prices, production logs, or real payment integration were verified in this stage.
+
+**Architecture verdict:** The current modular-monolith/Pages Functions foundation is a sensible low-cost starting point. The largest architectural gap is not a need to rewrite everything or split microservices; it is the missing central One Brain orchestration and shared contracts for authorization, capabilities, artifacts, jobs, metering and governance. Build these as incremental internal modules while preserving existing routes as compatibility adapters until replacements are tested.
+
+**Change boundary:** source review and documentation only. No app code, SQL, data, secrets, runtime configuration, paid services, or deployment changed.
