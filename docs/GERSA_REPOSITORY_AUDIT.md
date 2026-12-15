@@ -1192,11 +1192,13 @@ See Master Blueprint Part 7.36. This follow-up captures the desired experience: 
 - [ ] **Boundary:** no autonomous high-impact decision authority or compliance certification by default.
 
 ### 7.99 Proportionate minor-safety protections for creative tools
+- [ ] Verify broad lawful genre coverage in video generation: action, adventure, fantasy, science fiction, horror, thriller, mystery, crime fiction, war fiction, comedy, drama, animation/anime, documentary-style, educational, and legally appropriate mature themes.
 - [ ] Confirm benign child/teen depictions remain allowed in family, school, sports, educational, fantasy, cartoon, anime, and ordinary fictional video/image/story contexts.
 - [ ] Block sexual exploitation or sexualization of minors, grooming, coercion, trafficking, abuse, and content facilitating harm; do not allow age ambiguity to bypass safeguards.
 - [ ] Permit non-graphic educational, journalistic, prevention, and support discussion where it does not depict or facilitate abuse.
-- [ ] Test false positives and false negatives across Video Generator, image generation, Drama Studio, writing, and audio; refusals should explain the unsafe element and offer safe alternatives.
-- [ ] **Boundary:** no blanket ban based solely on a minor's presence; no live moderation change or certification is claimed by this documentation update.
+- [ ] Use the least restrictive effective safeguard; explain the specific unsafe element and preserve safe creative intent through alternatives.
+- [ ] Test false positives and false negatives across benign minor depictions, intense but lawful fictional genres, and prohibited prompts; track unnecessary refusals as a quality defect.
+- [ ] **Boundary:** no blanket ban based solely on a minor's presence or a lawful genre; no live moderation change or certification is claimed by this documentation update.
 
 ### 7.100 Emergency and service continuity
 - [ ] Define incident severity, incident command, escalation, user communications, and post-incident review.
