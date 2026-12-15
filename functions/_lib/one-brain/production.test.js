@@ -143,6 +143,64 @@ describe("GERSA production One Brain composition", () => {
     expect(result.capability).toBe("research");
   });
 
+  it("uses prior turns to resolve a video follow-up without another model call", async () => {
+    const runEngineFn = vi.fn(async () => ({ reply: "VIDEO PROMPT", provider: "groq" }));
+    const brain = await createProductionOneBrain({
+      provider: "groq", env: {}, runEngineFn,
+      understand: async () => understood("creation", "Gawin mo namang video iyon.")
+    });
+    await brain.process({
+      message: "Gawin mo namang video iyon.",
+      context: { conversationHistory: [{ role: "user", content: "Gumawa ng kuwento tungkol sa isang batang astronaut sa Mars." }] }
+    });
+    expect(runEngineFn).toHaveBeenCalledTimes(1);
+    expect(runEngineFn.mock.calls[0][0].message).toContain("batang astronaut sa Mars");
+    expect(runEngineFn.mock.calls[0][0].message).toContain("Gawin mo namang video iyon.");
+  });
+
+  it("uses prior turns to resolve an image follow-up while remaining a new image generation", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json([{ allowed: true, retry_after_seconds: 0 }])));
+    let generatedPrompt = "";
+    const aiRun = vi.fn(async (_model, options) => {
+      const form = await new Response(options.multipart.body, {
+        headers: { "Content-Type": options.multipart.contentType }
+      }).formData();
+      generatedPrompt = form.get("prompt");
+      return { image: "aGVsbG8=" };
+    });
+    const brain = await createProductionOneBrain({
+      provider: "gemini", env: { AI: { run: aiRun } }, token: "session-token",
+      supabaseUrl: "https://example.supabase.co", anonKey: "public-anon-key",
+      understand: async () => understood("creation", "Gawin mo itong mas makulay.")
+    });
+    const result = await brain.process({
+      message: "Gawin mo itong mas makulay.",
+      context: { conversationHistory: [{ role: "user", content: "Gumawa ng larawan ng isang maliit na bahay sa tabi ng lawa." }] }
+    });
+    expect(result.status).toBe("completed");
+    expect(generatedPrompt).toContain("maliit na bahay sa tabi ng lawa");
+    expect(generatedPrompt).toContain("new text-to-image generation");
+    expect(generatedPrompt).toContain("Gawin mo itong mas makulay.");
+  });
+
+  it("adds prior user context to a research follow-up query within the search limit", async () => {
+    const runResearchPipelineFn = vi.fn(async ({ query }) => ({
+      query, retrievedAt: "2026-12-15T00:00:00.000Z", sources: [], claimCandidates: []
+    }));
+    const brain = await createProductionOneBrain({
+      provider: "groq", env: { BRAVE_SEARCH_API_KEY: "test-brave-key" },
+      runEngineFn: vi.fn(), runResearchPipelineFn,
+      understand: async () => understood("research", "Paano naman sa Pilipinas?")
+    });
+    await brain.process({
+      message: "Paano naman sa Pilipinas?",
+      context: { conversationHistory: [{ role: "user", content: "Research the current adoption of solar energy in Southeast Asia." }] }
+    });
+    const query = runResearchPipelineFn.mock.calls[0][0].query;
+    expect(query).toContain("solar energy in Southeast Asia");
+    expect(query).toContain("Paano naman sa Pilipinas?");
+    expect(query.length).toBeLessThanOrEqual(400);
+  });
   it("requires runtime environment", async () => {
     await expect(createProductionOneBrain()).rejects.toThrow(/environment/);
   });
