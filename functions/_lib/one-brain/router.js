@@ -36,23 +36,23 @@ export function resolveOneBrainCapability(understanding) {
   // Return their real capability IDs so the core reports capability_unavailable
   // instead of silently treating the request as generic text work.
   if (hasAny(text, [
-    /\\b(generate|create|make|compose|record|produce)\\s+(?:me\\s+)?(?:an?\\s+)?(?:audio|music|song|voice|sound|podcast|soundtrack)\\b/,
-    /\\b(gumawa|bumuo|lumikha)\\s+(?:ka\\s+)?(?:ng\\s+)?(?:audio|musika|kanta|boses|tunog|podcast)\\b/
+    /\b(generate|create|make|compose|record|produce)\s+(?:me\s+)?(?:an?\s+)?(?:audio|music|song|voice|sound|podcast|soundtrack)\b/,
+    /\b(gumawa|bumuo|lumikha)\s+(?:ka\s+)?(?:ng\s+)?(?:audio|musika|kanta|boses|tunog|podcast)\b/
   ])) return "audio";
 
   if (hasAny(text, [
-    /\\b(create|generate|make|export|produce)\\s+(?:me\\s+)?(?:a\\s+)?(?:pdf|docx|document|spreadsheet|presentation|powerpoint|report file)\\b/,
-    /\\b(gumawa|i-export|ihanda)\\s+(?:mo\\s+)?(?:ako\\s+)?(?:ng\\s+)?(?:pdf|dokumento|document|spreadsheet|presentation|presentasyon)\\b/
+    /\b(create|generate|make|export|produce)\s+(?:me\s+)?(?:a\s+)?(?:pdf|docx|document|spreadsheet|presentation|powerpoint|report file)\b/,
+    /\b(gumawa|i-export|ihanda)\s+(?:mo\s+)?(?:ako\s+)?(?:ng\s+)?(?:pdf|dokumento|document|spreadsheet|presentation|presentasyon)\b/
   ])) return "document_creation";
 
   if (hasAny(text, [
-    /\\b(create|design|model|generate|build)\\s+(?:a\\s+)?(?:3d|three[- ]dimensional)\\b/,
-    /\\b(gumawa|magdisenyo)\\s+(?:ka\\s+)?(?:ng\\s+)?(?:3d|three[- ]dimensional)\\b/
+    /\b(create|design|model|generate|build)\s+(?:a\s+)?(?:3d|three[- ]dimensional)\b/,
+    /\b(gumawa|magdisenyo)\s+(?:ka\s+)?(?:ng\s+)?(?:3d|three[- ]dimensional)\b/
   ])) return "three_d_design";
 
   if (hasAny(text, [
-    /\\b(automate|run an automation|set up an automated workflow|connect my apps)\\b/,
-    /\\b(i-automate|i-automatik|awtomatikong patakbuhin)\\b/
+    /\b(automate|run an automation|set up an automated workflow|connect my apps)\b/,
+    /\b(i-automate|i-automatik|awtomatikong patakbuhin)\b/
   ])) return "automation";
 
   if (["creation", "modification", "technical", "troubleshooting"].includes(intent)) {
