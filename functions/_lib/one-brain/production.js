@@ -3,13 +3,15 @@ import { generateImageForAuthenticatedUser } from "../image-generation.js";
 import { createOneBrain } from "./core.js";
 import { createCapabilityRegistry } from "./capability-registry.js";
 import { createBaselineInputUnderstanding } from "./input-understanding.js";
+import { runResearchPipeline } from "../intelligence/orchestrator.js";
 
 /**
  * Connects One Brain to existing text/image engines and a text-only video
  * prompt workflow. Video rendering remains a manual handoff to a provider.
  */
 export async function createProductionOneBrain({
-  provider, env, token, supabaseUrl, anonKey, understand, runEngineFn = runEngine
+  provider, env, token, supabaseUrl, anonKey, understand, runEngineFn = runEngine,
+  runResearchPipelineFn = runResearchPipeline
 } = {}) {
   if (!env || typeof env !== "object") throw new TypeError("A runtime environment is required.");
   const inputUnderstanding = understand ??
@@ -49,6 +51,38 @@ export async function createProductionOneBrain({
     };
   };
 
+  const researchHandler = async ({ message }) => {
+    const packet = await runResearchPipelineFn({ query: message, env, count: 5 });
+    const sourceLines = packet.sources.map((source, index) => [
+      `${index + 1}. ${source.title || "Untitled source"}`,
+      source.url,
+      source.description ? source.description.slice(0, 700) : ""
+    ].filter(Boolean).join("\n")).join("\n\n");
+
+    const reply = packet.sources.length
+      ? [
+          "Paunang web research ito mula sa Brave Search.",
+          "Mga search-result lead ang nasa ibaba, hindi pa independently verified na facts.",
+          "",
+          sourceLines,
+          "",
+          "Paalala: metadata at search snippets lamang ang nasuri. Hindi pa nababasa o na-verify nang buo ang bawat webpage; suriin ang original sources bago gamitin ang claims bilang tiyak na impormasyon."
+        ].join("\n")
+      : "Walang nahanap na search-result lead para sa query na ito. Hindi ako mag-iimbento ng sources o claims.";
+
+    return {
+      reply: { reply, provider: "brave-search" },
+      provider: "brave-search",
+      research: {
+        query: packet.query,
+        retrievedAt: packet.retrievedAt,
+        resultCount: packet.sources.length,
+        reviewRequired: true,
+        claimCandidates: packet.claimCandidates.length
+      }
+    };
+  };
+
   const capabilities = createCapabilityRegistry([
     { id: "conversation", execute: textHandler },
     { id: "creative", execute: textHandler },
@@ -58,7 +92,10 @@ export async function createProductionOneBrain({
     { id: "decision_support", execute: textHandler },
     { id: "code_generation", execute: textHandler },
     { id: "image_generation", execute: imageHandler },
-    { id: "video_generation", execute: videoPromptHandler }
+    { id: "video_generation", execute: videoPromptHandler },
+    ...(typeof env.BRAVE_SEARCH_API_KEY === "string" && env.BRAVE_SEARCH_API_KEY.trim()
+      ? [{ id: "research", execute: researchHandler }]
+      : [])
   ]);
   return createOneBrain({ understand: inputUnderstanding, capabilities });
 }
