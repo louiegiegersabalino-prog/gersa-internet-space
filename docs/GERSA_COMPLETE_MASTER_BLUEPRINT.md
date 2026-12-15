@@ -2561,3 +2561,78 @@ GERSA currently has a small set of authenticated Pages generation endpoints and 
 GERSA has useful starting points: selected provider/API error logs, Drama stage diagnostics, CI dependency/test/build checks, and a deployment script that verifies a Pages URL responds successfully. It does not yet establish a unified observability platform, request tracing, operational metrics, provider health dashboard, alert routing, status page, incident runbooks, service-level objectives, or verified backup/restore operations in the reviewed repository. The recommended order is to standardize request IDs and structured redacted logs first, then metrics and provider health, then actionable alerts/runbooks, and finally separate member usage and admin operations dashboards.
 
 **Verification boundary:** source/workflow review only. No production logs, Cloudflare analytics, Supabase metrics, provider dashboards, alert destinations, backup state, restore drill, or live health checks were accessed. No code, database migration, secrets, paid service, or production setting was changed.
+
+
+## Part 7.25 — AI Quality Assurance, Evaluation, Benchmarking, and Continuous Improvement
+
+### A. Source findings
+
+Reviewed:
+- `functions/_lib/intelligence/quality.js` and `quality.test.js`
+- `functions/_lib/intelligence/claims.js`, `verification.js`, `synthesis.js`, `source-reliability.js`, and their tests
+- `functions/_lib/intelligence/review.js` and `review.test.js`
+- `tests/gersa-input-engine-v3-taglish.test.mjs`
+- `functions/api/chat.js`
+- `package.json` and the recursive repository test-file inventory
+
+Findings:
+- The repository has focused Vitest coverage for research claims, evidence review, source metadata, research-quality indicators, answer synthesis, and Input Understanding V3 language/Taglish behavior.
+- The research-quality assessor checks claim citation coverage, explicit verified status, recorded contradictions, hostname diversity, and publication-date freshness. Its own comments correctly call the confidence label a qualitative workflow heuristic, not a probability, publisher credibility score, source independence proof, or truth guarantee.
+- A “high” label can be produced by fully cited claims marked verified across at least two hostnames with valid, non-stale dates and no recorded contradiction. Hostname diversity does not prove independent ownership/reporting; the code warns about this limitation.
+- Claim extraction is sentence segmentation. Candidate evidence matching is lexical shared-term matching and explicitly returns `lexical_candidate`, `undetermined`, and `reviewRequired: true`; it is not semantic entailment or automated fact verification.
+- Explicit review tests correctly keep claims unverified without a reviewed decision, prevent a verified status when reviewed evidence contradicts, and reject invalid or duplicate decisions.
+- Taglish tests cover a useful set of Filipino/English mixed-language patterns, negation, particles, empty input, token counts, and bounded confidence. These tests do not establish broad dialect, regional, script, code-switch-span, or worldwide language quality.
+- The chat route still validates a message and calls one selected provider through `runEngine()`; the reviewed route does not invoke the research-quality/review pipeline or a unified model-evaluation harness.
+- `package.json` exposes `npm test`, `npm run build`, and development scripts. No dedicated benchmark command, model evaluation runner, release-quality scorecard, provider-vs-provider evaluation dataset, or continuous production feedback/evaluation pipeline was established in the reviewed source.
+- Existing unit tests are evidence of tested code paths, not proof of answer accuracy, safe production behavior, or model quality. The tests were inspected, not executed during this audit.
+
+### B. Required quality dimensions
+
+Every modality must have its own task-appropriate evaluation; do not collapse all quality into one score:
+1. Factuality and source-grounded correctness, including abstention when evidence is insufficient.
+2. Instruction following, completeness, relevance, and clarity.
+3. Language understanding: Filipino, Taglish, English, validated Philippine languages, dialect/register variation, scripts, transliteration, Unicode, and code-switching.
+4. Coding: correctness, test pass rate, security, maintainability, and reproducibility.
+5. Research: citation correctness, claim-level evidence, source freshness, conflict handling, and uncertainty.
+6. Image/video/audio/design: task adherence, artifact validity, technical quality, rights/safety checks, and user acceptance.
+7. Reliability: latency, timeout, fallback, malformed response, retry behavior, and service availability.
+8. Cost efficiency: actual provider/model, tokens or modality units, estimated vs confirmed cost, and quality per peso.
+9. Privacy and safety: data leakage, prompt injection, authorization boundaries, unsafe output, and tenant isolation.
+
+### C. Evaluation architecture
+
+- Build a versioned, permissioned evaluation dataset with task ID, language/locale, difficulty, expected behavior, reference answer or rubric, source/provenance, licensing, sensitivity label, and reviewer status.
+- Keep private customer conversations out of training/evaluation datasets by default. Use opt-in, minimization, de-identification, retention limits, and access controls before any reuse.
+- Create deterministic regression tests for parsers, routing, schema validation, tool permissions, billing idempotency, storage and security boundaries.
+- Create model evaluation runs with fixed prompts, fixed task sets, provider/model/version, settings, timestamps, and repeatable sampling where supported.
+- Use blinded human review for subjective tasks and calibrated automated graders only as supporting signals. Validate grader agreement against human ratings; graders must not be treated as ground truth.
+- Compare providers on identical tasks, stratified by language, modality, difficulty, and risk. Report sample size and confidence intervals where statistically appropriate; do not rank models from tiny or biased samples.
+- Store evaluation run metadata and aggregate results separately from customer content. Preserve evaluator version and dataset version so regressions can be reproduced.
+- Add canary/shadow evaluation and rollback gates for model, prompt, routing, or pipeline changes. Never silently switch a user's paid model or incur parallel evaluation costs without policy and consent.
+- Collect explicit user feedback as a signal, not as an automatic truth label; detect abuse, duplicates, and selection bias.
+
+### D. Scorecards and reporting
+
+- Member view: clear generation status, selected/actual provider and model where safe, citations where relevant, uncertainty/limitations, and an optional feedback control. Do not expose internal evaluation datasets or other users' data.
+- Admin quality view: aggregate quality by task/language/model/version, failure categories, abstention rate, citation validity, regression trends, human-review agreement, latency, and cost per successful task.
+- Separate quality, safety, reliability, and cost scorecards. Avoid a single opaque “AI IQ” score.
+- Display sample size, evaluation date, benchmark version, known limitations, and whether results are offline tests, human-reviewed samples, or live operational measurements.
+- Do not advertise “best AI,” worldwide language mastery, guaranteed accuracy, or a benchmark rank unless independently reproducible evidence supports the exact claim.
+
+### E. Release gates and acceptance tests
+
+- Run unit/schema/contract tests and explicit TypeScript validation for packages that are intended to ship.
+- Add fixed regression cases for Filipino/Taglish, ambiguity, spelling variation, code-switching, Unicode, refusal/abstention, and unsupported-language disclosure.
+- Verify research claims never become verified from lexical overlap alone; citations resolve to the correct source and claim; stale/contradictory evidence remains visible.
+- Evaluate factuality against reviewed references and test calibrated abstention on unanswerable or under-specified questions.
+- Compare provider outputs on identical task sets, with model/version and settings pinned; measure quality, latency, failure rate, and cost together.
+- Test prompt injection, secret leakage, cross-user/tenant retrieval, unsafe tool execution, and sensitive-data retention.
+- Add modality-specific artifact checks: valid image dimensions/format, video/audio decode and duration, document extraction fidelity, and code execution in a sandbox.
+- Require human review for high-impact claims and subjective benchmark rubrics; require a documented owner approval for production model/routing changes.
+- Block release on critical security/privacy regressions, invalid citations, unauthorized tool actions, billing mismatch, or material quality regression in critical language/task slices.
+
+### F. Readiness verdict
+
+GERSA has a useful foundation of targeted tests and conservative research-review components. It does not yet establish a complete AI quality evaluation platform, benchmark corpus, provider comparison harness, human-rating operations, production quality telemetry, or model-release scorecard. The highest-priority next steps are a versioned multilingual regression set, deterministic evaluation runner, provider comparison on identical tasks, privacy-safe feedback, and explicit release gates. Keep all claims proportional to measured evidence.
+
+**Verification boundary:** repository source and test inspection only. Tests/benchmarks were not run; no live model comparison, human evaluation campaign, production feedback inspection, dataset licensing review, or provider cost measurement was performed. No application code, database, credentials, paid service, or production configuration changed.
