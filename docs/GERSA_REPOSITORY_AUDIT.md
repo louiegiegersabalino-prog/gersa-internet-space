@@ -522,3 +522,22 @@ The Master Blueprint now contains Part 6, defining permanent rules for truthful 
 - [ ] Keep documentation checkmarks distinct from implementation, testing, and production verification.
 
 **Current-state boundary:** Part 6 is documented target governance. This update did not independently verify GitHub settings, enforce new CI rules, change branch protection, execute tests, alter runtime code, apply migrations, or deploy production. Each enforcement item remains subject to repository and live-environment audit.
+
+
+## 2026-12-16 follow-up: Unified One Brain Interface, Direct Multimodal Generation, and Capability Truthfulness
+
+See Master Blueprint Part 7.36. This follow-up captures the desired experience: one GERSA conversation that detects the requested task and produces the actual supported deliverable, rather than routinely handing users prompts to copy into other generators.
+
+### Audit checklist
+- [ ] Map the main assistant and AI Studio entry points; identify duplicate or disconnected modality workflows and propose a non-breaking consolidation path.
+- [ ] Inventory each modality adapter (text, research, code, image, video, audio, document, diagram/design) with exact endpoint, provider/model, configuration, permissions, limits, cost, and evidence of successful end-to-end execution.
+- [ ] Verify whether an explicit image-generation request invokes a real image-generation endpoint and returns an actual image in the same conversation; distinguish this from prompt generation or a static UI placeholder.
+- [ ] Verify the capability registry reports configured, verified, unavailable, unsupported, paid, and consent-required states accurately.
+- [ ] Confirm external provider branding is described as the current engine/adapter, not as the identity or entirety of GERSA One Brain.
+- [ ] Test provider fallback for task compatibility, privacy, consent, budget, provenance, duplicate prevention, and truthful user disclosure.
+- [ ] Trace generated media and documents to stable artifacts and Personal Files; test preview, download, save confirmation, versioning, access isolation, and deletion.
+- [ ] Test mobile layouts and touch interactions on declared phones/tablets and browsers; include uploads, downloads, previews, long-running jobs, background/foreground recovery, accessibility, and responsive breakpoints.
+- [ ] Record the owner's report that GERSA is working on a cellphone as observational feedback only; do not mark the full mobile acceptance matrix passed without test evidence.
+- [ ] Ensure one conversation history and consistent progress, cancellation, retries, failure states, and cost/approval prompts across modalities.
+
+**Current-state boundary:** this is a documentation and audit-plan addition. The cellphone usability statement is user-reported, not independently device-tested. No application code, database, provider configuration, credentials, paid services, or production settings changed. No tests/build or mobile device tests were run for this Markdown-only update.
