@@ -14,7 +14,7 @@ describe("Input Understanding intent phrase specificity", () => {
   });
 
   it("continues to identify an unambiguous Filipino planning request", () => {
-    const result = createIntentAnalyzer().analyze("Gumawa tayo ng plano", current);
+    const result = createIntentAnalyzer().analyze("Gumawa ng plano", current);
     expect(result.primary_intent).toBe("planning");
     expect(result.needs_user_clarification).toBe(false);
   });
