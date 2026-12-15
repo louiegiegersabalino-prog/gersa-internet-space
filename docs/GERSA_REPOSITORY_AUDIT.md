@@ -97,3 +97,15 @@ See master blueprint Part 7.9 for detailed source evidence and release gates.
 - No production deployment, database query, backup, or restore test was performed.
 
 **Next stage:** consolidate cross-stage risks into a prioritized implementation roadmap and a pre-implementation acceptance checklist.
+
+## 2026-12-16 follow-up: Consolidated implementation roadmap
+
+Master blueprint Part 7.10 consolidates the staged roadmap:
+
+A. Resolve migration safety, backup/restore, production configuration, conversation integrity, and trusted admin roles.
+B. Harden existing app: timeouts, session handling, RLS tests, Worker/Pages CI, smoke tests, mobile tests, monitoring, incident response.
+C. Integrate One Brain with registered analyzers, authenticated review, evidence discipline, normalized provider adapters, verified model registry, and truthful modality routing.
+D. Add monetization only after unit economics and Philippine compliance review: cash/credit ledgers, signed payment webhooks, idempotent reservations/settlement, refunds, dashboards, and reconciliation.
+E. Prepare enterprise capabilities: tenant isolation, organization roles, retention/export/deletion, audit, service monitoring, recovery drills, licensing and privacy governance.
+
+The roadmap is planning only. Preserve current production behavior and require owner approval for migrations, secrets, payment activation, paid upgrades, and deployments.
