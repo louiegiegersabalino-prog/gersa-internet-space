@@ -264,3 +264,18 @@ See master blueprint Part 7.21 for full findings, event architecture, notificati
 - Financial/security notifications must originate from verified server-side events. Realtime payloads are hints, not authorization or source of truth.
 - Collaboration requires tenant membership, explicit sharing scopes, RLS, audit trail, and concurrency controls first.
 - Repository source/migration review only; no live push, Realtime, email, or collaboration test. No code, DB, credentials, or production settings changed.
+
+
+## 2026-12-16 follow-up: Identity, Organization, Roles, Membership, and Enterprise Administration
+
+See master blueprint Part 7.22 for full findings and target architecture.
+
+- Reviewed source shows Supabase Auth and user-scoped personal records. UI labels the signed-in user “GERSA Member”.
+- No organization, tenant, membership, invitation, role-assignment, subscription-entitlement, or admin-provisioning migration was found in the inspected migration set.
+- No executable platform-admin/organization-admin authorization path was found in the reviewed App and API routes. Do not mistake hidden UI, user metadata, or a role label for authorization.
+- Conversation and Drama records are scoped to user_id; Storage paths are scoped to the authenticated user's UUID. These are personal-workspace patterns, not team sharing.
+- Conversation message insert RLS currently permits the owner to insert both user and assistant role rows; future assistant writes should be controlled by a trusted server path.
+- The usage-limit SECURITY DEFINER function derives the user from auth.uid(), uses an empty search_path, and revokes direct table access. This is a useful database security pattern, not an admin system.
+- Target design: canonical server-controlled profiles; platform roles separate from tenant roles; explicit organization memberships; membership-aware RLS across database, Storage, Realtime, search, jobs, and caches; versioned subscription entitlements; scoped admin consoles; strong reauthentication; immutable privileged-action audit logs.
+- Preserve personal workspaces. Do not infer tenants from email domains or trust client-supplied tenant IDs/user metadata. Plan additive migrations with dry runs, backups, rollback and cross-tenant tests.
+- Source/migration review only; no live role, Auth setting, database grant, tenant, Cloudflare secret, or production setting verified. No code or DB changes.
