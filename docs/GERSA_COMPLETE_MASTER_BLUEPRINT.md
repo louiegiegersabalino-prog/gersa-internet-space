@@ -3154,3 +3154,53 @@ Only `verified_tested` models may be offered as ready-to-use paid or production 
 ### H. Current-state boundary
 
 This is a target requirement for the 309-entry catalogue. The exact 309 source entries have not been re-ingested or reconciled in this documentation update, and no claim is made that all 309 are connected, configured, licensed, priced, tested, or available. Existing source audit findings still indicate that the current provider router is limited to its implemented adapters and is not a 309-model marketplace. No application code, database, credentials, paid services, or production settings are changed by this documentation entry.
+
+
+## Part 7.32 — 309-AI Functional Specialization Map for GERSA One Brain
+
+### Classification rule
+
+Classify the 309 catalogue entries by the work they perform, not merely by provider or brand. One model may have multiple verified capabilities; assign one primary category and optional secondary tags. Do not force a model into a category based only on its name. Use its official model card/API documentation and controlled tests. The categories below are functional groups, not claims that every group or every model is currently integrated.
+
+### Functional groups and value to One Brain
+
+1. **General-purpose language and conversation models** — understand instructions, explain, draft, summarize, converse, and coordinate broad tasks. Benefit: primary language specialists for everyday One Brain requests.
+2. **Advanced reasoning and problem-solving models** — multi-step analysis, mathematics, logic, planning, structured decisions, and complex question decomposition. Benefit: deeper analysis and independent review; reasoning output still needs evidence checks.
+3. **Coding and software engineering models** — code generation, explanation, debugging, refactoring, tests, SQL, API design, and repository assistance. Benefit: software development and GERSA maintenance.
+4. **Research, search, and evidence-analysis models/tools** — search/query planning, document analysis, source extraction, claim comparison, and synthesis. Benefit: gather and organize evidence; source quality and citations must be checked separately.
+5. **Image generation models** — create images, illustrations, concepts, assets, and visual compositions from prompts. Benefit: visual content creation for members and GERSA projects.
+6. **Image editing and transformation models** — edit, inpaint, outpaint, remove/replace elements, restyle, upscale, and variations. Benefit: revise existing assets rather than regenerate everything.
+7. **Vision and image-understanding models** — interpret screenshots, photos, diagrams, charts, documents, and visual scenes. Benefit: visual question answering, UI inspection, and image-based workflows.
+8. **Video generation models** — generate clips or shots from text or images. Benefit: video production pipeline; track duration, resolution, consistency, watermark, licensing, and per-second cost.
+9. **Video understanding and processing models** — summarize/analyze clips, detect scenes, extract events, captions, and temporal information. Benefit: review and organize video content; do not confuse analysis with video generation.
+10. **Speech-to-text and audio transcription models** — convert speech/audio into text, potentially with timestamps and speaker labels. Benefit: meeting notes, subtitles, voice input, and searchable transcripts.
+11. **Text-to-speech and voice generation models** — synthesize spoken output, narration, and supported voice styles. Benefit: accessibility, narration, and character dialogue; require voice consent and rights checks.
+12. **Audio understanding and sound-analysis models** — classify, describe, transcribe, or inspect audio and sound events. Benefit: understand user-supplied audio and support media workflows.
+13. **Music and sound-generation models** — create music, sound effects, or audio compositions where explicitly supported. Benefit: soundtrack and audio asset creation, subject to copyright and commercial-use terms.
+14. **Embeddings and semantic-vector models** — convert text, images, or other supported inputs into vectors. Benefit: semantic retrieval for GERSA Memory, Knowledge Base, and Personal Files; embeddings are not answers or truth verification.
+15. **Reranking and relevance models** — reorder retrieved passages/results by relevance to a query. Benefit: improve retrieval precision before One Brain composes an answer.
+16. **Translation, multilingual, and language-specialist models** — translation, multilingual understanding, transliteration, language identification, and supported dialect tasks. Benefit: global language access; test Taglish, Filipino, regional variants, scripts, and cultural nuance rather than assuming broad language claims.
+17. **Document and OCR extraction models** — read scanned pages, tables, forms, and structured document content. Benefit: turn user-authorized files into searchable, usable information while preserving page/source references.
+18. **Classification, extraction, and structured-output models** — classify intents, detect entities, extract fields, and produce schema-constrained data. Benefit: reliable routing and workflow automation when outputs are validated.
+19. **Small, fast, and low-cost models** — lightweight models optimized for latency or lower cost. Benefit: routine classification, short summaries, and simple tasks where quality is sufficient; benchmark before routing.
+20. **Specialist scientific, mathematical, and domain models** — models specialized for fields such as science, math, medicine, finance, law, or engineering, only where exact capability is documented. Benefit: domain assistance with stronger task fit; high-impact outputs require trusted sources and qualified human review.
+21. **Safety, moderation, and guard models** — detect policy risks, unsafe content, prompt injection, and sensitive data exposure. Benefit: additional protection around inputs, tool calls, and outputs; not a replacement for GERSA policy enforcement.
+22. **Multimodal and real-time models** — accept or produce combinations of text, image, audio, or video, including supported live interaction. Benefit: fewer handoffs for cross-media tasks; verify exact input/output modalities and streaming limits.
+23. **Model utilities and supporting components** — tokenization, preprocessing, enhancement, segmentation, format conversion, and other narrowly scoped components where present in the catalogue. Benefit: specialized pipeline steps rather than standalone conversational intelligence.
+
+### How One Brain combines these groups
+
+- **Understand:** language, vision, OCR, audio transcription, and classification specialists interpret the request and attachments.
+- **Plan:** general-purpose and reasoning models help form a task plan, with deterministic GERSA rules controlling permissions and workflow.
+- **Retrieve:** embeddings, search/evidence tools, and rerankers locate relevant user-authorized memory, files, and knowledge.
+- **Create:** coding, image, video, speech, music, and document specialists produce the requested artifact.
+- **Verify:** evidence-analysis, vision/document checks, tests, and safety components inspect results. A model's confidence or agreement with another model is not proof.
+- **Deliver:** GERSA records provenance, selected model/version, fallback, source references, artifact status, usage, and cost before responding.
+
+### Model record fields required for classification
+
+For each original catalogue item, preserve its exact display name and model ID, provider, official description/source, primary category, secondary capability tags, accepted inputs, produced outputs, languages, context/size limits, hosting/API route, region, license, data terms, pricing basis, last-checked date, test evidence, and lifecycle state. Keep the original catalogue sequence number so every entry can be traced back to the owner's screenshots.
+
+### Current inventory limitation
+
+The retrieved prior context confirms the Cloudflare AI Models Catalog was shared in batches (1–144, 145–216, 217–240, 241–264, 265–288, and 289–309), and examples include GPT, Gemini, Claude, Meta, Qwen, Llama, Seedance, Veo, and Whisper. However, the complete exact 309-row list is not present in the currently retrievable source material. Therefore this section defines the classification framework only; it does not pretend to assign every exact model name. The original entries must be re-ingested and individually mapped before the catalogue is called complete.
