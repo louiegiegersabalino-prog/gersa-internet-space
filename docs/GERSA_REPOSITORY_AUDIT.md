@@ -279,3 +279,16 @@ See master blueprint Part 7.22 for full findings and target architecture.
 - Target design: canonical server-controlled profiles; platform roles separate from tenant roles; explicit organization memberships; membership-aware RLS across database, Storage, Realtime, search, jobs, and caches; versioned subscription entitlements; scoped admin consoles; strong reauthentication; immutable privileged-action audit logs.
 - Preserve personal workspaces. Do not infer tenants from email domains or trust client-supplied tenant IDs/user metadata. Plan additive migrations with dry runs, backups, rollback and cross-tenant tests.
 - Source/migration review only; no live role, Auth setting, database grant, tenant, Cloudflare secret, or production setting verified. No code or DB changes.
+
+
+## 2026-12-16 follow-up: Public API Platform, Developer Portal, API Keys, Webhooks, and External Integrations
+
+See master blueprint Part 7.23 for full findings and target architecture.
+
+- Reviewed Pages source exposes three authenticated POST generation routes: Chat, Image, and Drama. They use Supabase bearer-token authentication and route-specific request/response contracts.
+- No versioned public API surface, OpenAPI specification, developer portal, SDK, machine-client identity, API-key issuance/hash/rotation/revocation, per-key scopes, or per-organization API dashboard was found in reviewed source.
+- Existing hourly usage limits are per authenticated user/action, not per API key, tenant, concurrency tier, or monetary spend cap.
+- No general inbound/outbound webhook pipeline, signed delivery, retry/dead-letter system, OAuth connector manager, or third-party developer integration catalogue was found in reviewed source.
+- Target: versioned API contracts; separate human and machine identities; reveal-once high-entropy API keys stored as hashes; scoped tenant-bound authorization; layered rate/concurrency/spend limits; idempotent billing; signed/replay-protected webhooks; OAuth PKCE; developer docs/SDKs and sandbox/live separation.
+- Do not embed long-lived API keys in browser code, trust client-supplied tenant IDs, expose secrets in logs, or let API clients bypass UI safety, budget, or entitlement controls.
+- Repository source review only; no live API gateway, key, OAuth client, webhook, or integration tested. No code, DB, credentials, or production settings changed.
