@@ -338,3 +338,17 @@ See master blueprint Part 7.26 for the detailed findings, security boundaries, r
 - Target red-team coverage: prompt injection across prompts/files/web/OCR, jailbreaks, cross-user/tenant exfiltration, tool/approval abuse, API exhaustion, malicious uploads, unsafe outputs, fallback/billing replay, and multilingual safety.
 - Target operations: kill switches, key/session revocation, incident severity/runbooks, abuse reporting, evidence preservation, quarantine, and privacy/legal escalation.
 - Source/workflow inspection only. No penetration test, production WAF/header/secret review, red-team execution, provider moderation test, or incident drill was performed. No code, DB, credentials, paid service, or production settings changed.
+
+
+## 2026-12-16 follow-up: Legal, Privacy, Compliance, IP, and Business Governance
+
+See master blueprint Part 7.27 for findings, Philippine legal assessment checklist, policy set, data-governance controls, launch gates, and official references.
+
+- No dedicated public Privacy Notice, Terms, Acceptable Use, AI disclosure, cookie notice, DPA, enterprise agreement, refund policy, or copyright/IP policy was found in the inspected repository inventory.
+- README is technical setup guidance, not a user-facing privacy notice or contract. Existing RLS/private Storage do not by themselves establish lawful basis, transparency, retention, data-subject rights, processor contracts, or compliance.
+- AI inputs are sent to external providers; a complete subprocessor register, provider retention/training terms, processing-region inventory, cross-border assessment, and deletion propagation process were not established.
+- No public export/deletion workflow, privacy request intake, policy-version acceptance ledger, DPO contact, or retention/purge schedule was established in reviewed paths.
+- Wallet/payment code was not found. Future credits' legal classification depends on actual funds flow, redeemability, transferability, and merchant acceptance—not product labels.
+- Assess RA 10173/NPC rules, RA 11967/DTI IRR, BSP payment/e-money rules where relevant, IP Code and AI-output claims, and business/tax/consumer obligations with Philippine professionals.
+- NPC registration applicability is fact-dependent. IPOPHL's September 17, 2026 AI-related works guidance was announced as a draft/proposal, not final binding law at publication.
+- No legal opinion, entity/tax/NPC check, provider contract review, payment due diligence, or production privacy inspection was performed. No code, DB, credentials, paid service, or production settings changed.
