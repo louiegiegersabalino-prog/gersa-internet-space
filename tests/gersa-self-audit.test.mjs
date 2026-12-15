@@ -84,3 +84,35 @@ describe("GERSA Self-Audit runtime endpoint", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });
+
+
+describe("GERSA Self-Audit AI consistency scope", () => {
+  it("checks shared routing, conversation context, and provider identity without calling AI providers", async () => {
+    const files = {
+      "functions/api/chat.js": 'import { runEngine } from "../_lib/engines/index.js"; const message = body.message;',
+      "functions/api/drama/generate.js": 'import { runEngine } from "../../_lib/engines/index.js";',
+      "functions/_lib/engines/index.js": 'const ENGINES = { gemini, groq, openai, anthropic };',
+      "functions/_lib/engines/gemini.js": 'const GERSA_SYSTEM_INSTRUCTION = "GERSA";',
+      "functions/_lib/engines/groq.js": 'const GERSA_SYSTEM_INSTRUCTION = "GERSA";',
+      "functions/_lib/engines/openai.js": 'export async function generateWithOpenAI() {}',
+      "functions/_lib/engines/anthropic.js": 'export async function generateWithAnthropic() {}',
+      "src/components/DramaCreator.jsx": 'fetch("/api/drama/generate")'
+    };
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ id: "member-1" }));
+    for (const path of [
+      "functions/api/chat.js", "functions/api/drama/generate.js", "functions/_lib/engines/index.js",
+      "functions/_lib/engines/gemini.js", "functions/_lib/engines/groq.js",
+      "functions/_lib/engines/openai.js", "functions/_lib/engines/anthropic.js", "src/components/DramaCreator.jsx"
+    ]) fetchMock.mockResolvedValueOnce(new Response(files[path], { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await onRequestGet({ request: authRequest("ai-consistency"), env });
+    const result = await response.json();
+    expect(response.status).toBe(200);
+    expect(result.mode).toBe("read-only-ai-consistency");
+    expect(result.checks.find(item => item.id === "shared-engine-router").status).toBe("pass");
+    expect(result.checks.find(item => item.id === "conversation-context").status).toBe("warning");
+    expect(result.checks.find(item => item.id === "provider-identity-policy").detail).toContain("openai, anthropic");
+    expect(fetchMock).toHaveBeenCalledTimes(9);
+  });
+});
