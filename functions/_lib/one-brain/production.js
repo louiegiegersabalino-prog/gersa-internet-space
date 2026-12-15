@@ -141,7 +141,13 @@ export async function createProductionOneBrain({
     { id: "decision_support", execute: textHandler },
     { id: "code_generation", execute: textHandler },
     ...(env.AI && typeof env.AI.run === "function"
-      ? [{ id: "image_generation", execute: imageHandler }]
+      ? [
+          { id: "image_generation", execute: imageHandler },
+          // These are distinct user intents, but share the connected image engine.
+          { id: "sketching", execute: imageHandler },
+          { id: "drawing", execute: imageHandler },
+          { id: "lettering", execute: imageHandler }
+        ]
       : []),
     { id: "video_generation", execute: videoPromptHandler },
     ...(typeof env.BRAVE_SEARCH_API_KEY === "string" && env.BRAVE_SEARCH_API_KEY.trim()
