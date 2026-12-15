@@ -25,7 +25,7 @@ const SOURCE_SCAN_PRIORITY = [
   "functions/_lib/engines/openai.js",
   "functions/_lib/engines/anthropic.js",
   "functions/_lib/intelligence/orchestrator.js",
-  "functions/_lib/supabase-config.js",
+  "functions/api/_lib/supabase-config.js",
   "src/lib/supabase.js"
 ];
 
