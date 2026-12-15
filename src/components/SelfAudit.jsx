@@ -43,9 +43,10 @@ export default function SelfAudit() {
   }
 
   const isCodeReport = report?.mode === "read-only-source-code";
+  const isAIReport = report?.mode === "read-only-ai-consistency";
   const overallLabel = isCodeReport
     ? report.overall_status === "healthy" ? "No flagged patterns found" : report.overall_status === "partial" ? "Partial scan completed" : "Findings need review"
-    : report?.overall_status === "healthy" ? "Runtime checks passed" : report?.overall_status === "attention" ? "Some checks need attention" : "Audit not run";
+    : isAIReport ? report.overall_status === "healthy" ? "AI architecture checks passed" : report.overall_status === "partial" ? "Partial AI audit completed" : "AI consistency needs attention" : report?.overall_status === "healthy" ? "Runtime checks passed" : report?.overall_status === "attention" ? "Some checks need attention" : "Audit not run";
 
   return (
     <section className="self-audit-page">
@@ -54,13 +55,13 @@ export default function SelfAudit() {
         <div>
           <div className="section-kicker">GERSA ONE BRAIN · SYSTEM INTELLIGENCE</div>
           <h1>GERSA Self-Audit</h1>
-          <p>Read-only checks for GERSA runtime and tracked source code. No automatic repairs.</p>
+          <p>Read-only checks for GERSA runtime, source code, and AI architecture. No automatic repairs.</p>
         </div>
       </header>
 
       <article className="self-audit-summary">
         <div className="self-audit-summary-copy">
-          <span className="self-audit-eyebrow"><Activity size={15} /> {isCodeReport ? "CODE & SECURITY AUDIT" : "SYSTEM HEALTH"}</span>
+          <span className="self-audit-eyebrow"><Activity size={15} /> {isCodeReport ? "CODE & SECURITY AUDIT" : isAIReport ? "AI CONSISTENCY AUDIT" : "SYSTEM HEALTH"}</span>
           <h2>{overallLabel}</h2>
           <p>{report?.generated_at ? `Last checked: ${new Date(report.generated_at).toLocaleString()}` : "Choose an audit to inspect the current GERSA system."}</p>
         </div>
@@ -122,7 +123,7 @@ export default function SelfAudit() {
       {!report && !loading && !error && (
         <article className="self-audit-empty">
           <ClipboardCheck size={34} /><h2>Ready to inspect GERSA</h2>
-          <p>Runtime checks inspect server configuration. Code & Security Scan inspects a bounded set of tracked public source files. Neither action uses AI generation credits or changes data.</p>
+          <p>Runtime Audit checks server configuration. Code & Security Scan inspects tracked public source files. AI Consistency Audit checks shared routing, conversation context, and provider identity. These checks do not use AI generation credits or change data.</p>
         </article>
       )}
     </section>
