@@ -4026,3 +4026,75 @@ Enable safe exploration of “what if” scenarios for systems, workflows, busin
 - **E — controlled release:** publish limitations, model lineage, safety review, cost, and rollback controls.
 
 **Status:** target architecture only. No live digital twin, physical-system control, validated simulator, or predictive guarantee is claimed as implemented.
+
+
+## Part 7.45 — Advanced Mathematics, Logic, and Formal Verification Engine
+Objective: deliver reliable mathematical assistance through explicit problem definitions, appropriate methods, deterministic computation where available, and independent validation.
+1. Normalize variables, units, domains, assumptions, constraints, precision, and whether a task is symbolic, numeric, statistical, logical, or proof-oriented.
+2. Select suitable deterministic arithmetic, symbolic algebra, numerical solvers, statistical packages, or proof assistants only when available and verified.
+3. Check dimensions, signs, ranges, limiting cases, input domains, and invariants.
+4. Disclose floating-point limits, conditioning, convergence, tolerances, approximation error, and solver/version details.
+5. Distinguish intuitive explanation, checked derivation, computer-assisted proof, and formally verified proof; formal claims require reproducible proof artifacts and a trusted checker.
+6. Validate by substitution, alternate methods, edge cases, and trusted references where appropriate.
+7. Distinguish correlation and causation; report statistical assumptions, uncertainty, sample/data limitations, and avoid false precision.
+8. Explain at the user's level and preserve mathematical meaning across languages and notation.
+9. Flag calculations affecting structural, electrical, medical, financial, or other high-impact decisions for qualified review and applicable standards.
+10. Evaluate arithmetic, algebra, calculus, probability, statistics, optimization, logic, units, multilingual notation, and adversarial word problems.
+**Status:** target architecture only; no symbolic engine, solver suite, theorem prover, or formal verification pipeline is claimed integrated without separate implementation and tests.
+
+## Part 7.46 — Engineering Design, Analysis, and Standards-Aware Assistant
+Objective: assist engineering exploration while making standards, assumptions, tolerances, safety factors, and professional review explicit.
+1. Identify discipline and jurisdiction; cover civil, structural, mechanical, electrical, electronics, chemical, industrial, software, and environmental domains only where supported.
+2. Capture operating conditions, loads, materials, geometry, environment, constraints, interfaces, service life, maintainability, budget, and acceptance criteria.
+3. Verify standards and editions against authoritative publishers/regulators, including jurisdiction, effective date, scope, and access limits; never invent clauses or claim compliance from memory.
+4. Separate concept sketches, preliminary calculations, detailed design, simulation, prototype, inspection, certification, and as-built records.
+5. Record units, assumptions, boundary conditions, material properties, load cases, safety factors, solver versions, mesh/convergence checks, and uncertainty.
+6. Identify failure modes, severity, likelihood, detectability, mitigations, and residual risks using suitable methods such as FMEA.
+7. Treat AI designs/calculations as advisory; require qualified licensed review for safety-critical designs, permits, construction, electrical installations, pressure systems, and regulated equipment.
+8. Trace requirements to decisions, calculations, drawings, revisions, tests, approvals, and maintenance records.
+9. Respect drawings, trade secrets, client data, export controls, and licenses.
+10. Evaluate unit correctness, standards citations, assumptions, reproducibility, hazard identification, and refusal to certify unsupported designs.
+**Status:** target architecture only; no engineering license, code compliance, certification, or safe-to-build guarantee is implied.
+
+## Part 7.47 — Robotics, Physical AI, and Embodied Systems Safety
+Objective: define a safe path for One Brain to understand, simulate, and assist physical systems without unrestricted control of real-world machines.
+1. Separate documentation/Q&A, simulation, perception, motion planning, teleoperation, and autonomous actuation as distinct capabilities.
+2. Record platform, firmware, sensors, actuators, payload, workspace, speed/force limits, battery, communications, emergency-stop design, and manufacturer constraints.
+3. Test in a versioned simulator/digital twin before hardware trials; document sim-to-real gaps.
+4. Enforce workspace boundaries, speed/force limits, collision zones, watchdogs, safe states, emergency stops, and independent hardware interlocks.
+5. Require operator authorization, visible control ownership/mode, immediate override, and dead-man controls where appropriate. A language model must not bypass a certified controller.
+6. Use typed, bounded, allow-listed commands; reject ambiguous, malformed, stale, replayed, or out-of-range commands; confirm hazardous actions.
+7. Authenticate devices, rotate credentials, encrypt communication, segment networks, sign firmware/updates, and minimize sensor-data retention.
+8. Assess crush, pinch, cut, heat, electrical, chemical, unexpected restart, sensor failure, network loss, and power failure hazards.
+9. Define stop, isolate, recover, inspect, report, and reauthorize procedures.
+10. Evaluate bench/simulation/controlled physical tests, adversarial sensors, latency/loss, and independent safety review.
+**Status:** target architecture only; no robot control, hardware integration, autonomous physical action, or safety certification is claimed.
+
+## Part 7.48 — Workflow Automation, Scheduling, and Reliable Execution Engine
+Objective: coordinate repeatable digital workflows across GERSA and approved services with explicit permissions and reliable execution state.
+1. Represent triggers, inputs, steps, dependencies, conditions, outputs, timeouts, and completion criteria as versioned workflows.
+2. Distinguish user-triggered, scheduled, event-triggered, and condition-triggered automation; show time zone, frequency, and stop conditions.
+3. Scope connectors/credentials to the minimum account, resource, and action; never reuse sessions or tokens beyond authorization.
+4. Classify read-only, reversible write, external communication, financial, destructive, and physical actions; require risk-based confirmation/approval.
+5. Use durable state, idempotency, deduplication, bounded retries/backoff, deadlines, cancellation, checkpoints, and partial-failure recovery.
+6. Keep secrets only in approved server-side secret storage, never browser bundles, logs, prompts, artifacts, or workflow definitions.
+7. Preview recipients, destinations, amounts, files, and changes; obtain approval before sending, purchasing, publishing, deleting, or modifying external records when required.
+8. Show queued/running/waiting approval/succeeded/failed/cancelled states, timestamps, safe errors, and action receipts.
+9. Estimate paid usage; enforce quotas/budgets and stop before paid execution without authorization or sufficient balance.
+10. Prevent loops, trigger storms, privilege escalation, prompt-injection actions, and uncontrolled agent delegation.
+11. Test duplicate events, races, retries, outages, expired credentials, partial completion, cancellation, timezone/DST, and recovery.
+**Status:** target architecture only; individual APIs/buttons do not establish a universal durable automation engine.
+
+## Part 7.49 — Real-World Systems, IoT, and Infrastructure Integration
+Objective: define a governed layer for approved sensors, devices, facilities, and infrastructure, initially for monitoring and decision support rather than direct control.
+1. Maintain an asset registry: identity, owner, privacy-appropriate location, manufacturer/model, firmware, network zone, capabilities, maintenance, and data classification.
+2. Evaluate protocols/adapters (e.g. MQTT, HTTPS APIs, OPC UA, vendor gateways) individually; never claim universal compatibility.
+3. Require device identity, mutual authentication where supported, least privilege, key/certificate lifecycle, and signed firmware/secure boot where available.
+4. Validate schemas, timestamps, units, sequence numbers, quality flags, freshness, replay, missing values, and outliers.
+5. Start with read-only telemetry and alerts; isolate actuation in separate services/security zones with independent safety interlocks.
+6. Handle intermittent connectivity, buffering, backpressure, duplicates, out-of-order events, clock drift, offline operation, and safe resynchronization.
+7. Minimize location/occupancy/person-linked data; segment networks, encrypt, patch devices, monitor anomalies, and define retention/deletion.
+8. Provide alert severity, evidence, acknowledgement, escalation, maintenance windows, and incident runbooks.
+9. Require threat modeling, vendor review, sandbox testing, staged rollout, rollback, and owner approval before production connections.
+10. Test stale/spoofed telemetry, compromised credentials, network partitions, firmware mismatch, clock drift, overload, and fail-safe behavior.
+**Status:** target architecture only; no live IoT, industrial, building, utility, or infrastructure integration is claimed implemented or safe for operational control.
