@@ -352,3 +352,20 @@ See master blueprint Part 7.27 for findings, Philippine legal assessment checkli
 - Assess RA 10173/NPC rules, RA 11967/DTI IRR, BSP payment/e-money rules where relevant, IP Code and AI-output claims, and business/tax/consumer obligations with Philippine professionals.
 - NPC registration applicability is fact-dependent. IPOPHL's September 17, 2026 AI-related works guidance was announced as a draft/proposal, not final binding law at publication.
 - No legal opinion, entity/tax/NPC check, provider contract review, payment due diligence, or production privacy inspection was performed. No code, DB, credentials, paid service, or production settings changed.
+
+
+## 2026-12-16 follow-up: Business Model, Monetization, Subscriptions, Credits, and Financial Sustainability
+
+See master blueprint Part 7.28 for source findings, monetization structure, cost engine, wallet/payment ledger, dashboards, marketplace entitlement rules, launch gates, and acceptance tests.
+
+- No wallet, AI credit ledger, payment order/webhook, GCash/Maya integration, subscription, paid entitlement, invoice, refund, settlement, provider-cost ledger, or finance dashboard was found in the inspected repository tree.
+- Existing `ai_usage_windows` is an hourly request quota, not a monetary wallet or billable usage ledger.
+- Chat/Image/Drama responses do not establish a customer charge, provider cost, price version, settlement ID, or refund reference.
+- Chat/Drama use a shared provider router; Image uses Workers AI directly. Fallback can change the actual provider, so any future bill must disclose and price the actual provider/model.
+- No central verified model-price/capability catalogue or subscription billing processor was found. A 309-model vendor catalogue target is not proof of 309 GERSA integrations.
+- Target hybrid model: basic/free workspace with fair-use limits; optional subscription for defined workspace entitlements; separate metered AI credits/pay-as-you-go for variable-cost usage; opt-in verified marketplace; enterprise contracts.
+- Keep cash balance, purchased credits, promotional credits, and subscription allowances distinct. Do not assume 1 credit = ₱1 or claim unlimited use.
+- Reserve a pre-authorized budget before paid provider work; settle after successful generation using actual usage where available; release reservation or refund on failure; use idempotency and immutable/reconcilable ledger.
+- Top-ups are not automatically earned revenue/profit. Assess unspent balances as liabilities/deferred balances with accounting and legal advice. Infrastructure growth fund should use verified net operating surplus, not gross deposits.
+- Separate member usage/transaction dashboard from server-authorized admin financial dashboard. Apply tenant isolation, finance audit logs, spend limits, reconciliation, and dual approval for sensitive operations.
+- No live provider pricing, gateway, bank settlement, taxes, demand, or margin was measured. No code, DB, credentials, paid service, or production settings changed.
