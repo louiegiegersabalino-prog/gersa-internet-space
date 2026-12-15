@@ -3204,3 +3204,131 @@ For each original catalogue item, preserve its exact display name and model ID, 
 ### Current inventory limitation
 
 The retrieved prior context confirms the Cloudflare AI Models Catalog was shared in batches (1–144, 145–216, 217–240, 241–264, 265–288, and 289–309), and examples include GPT, Gemini, Claude, Meta, Qwen, Llama, Seedance, Veo, and Whisper. However, the complete exact 309-row list is not present in the currently retrievable source material. Therefore this section defines the classification framework only; it does not pretend to assign every exact model name. The original entries must be re-ingested and individually mapped before the catalogue is called complete.
+
+
+
+## Part 7.33 — GERSA Independent Offline Intelligence, PWA, and Local Runtime Architecture
+
+### 7.33.1 Purpose and product promise
+
+GERSA One Brain must remain useful when a device temporarily or permanently loses internet access. Offline operation is a first-class architecture target, not a claim that every online provider model or every feature can run without a network. The user should continue to reach one familiar One Brain interface; the system should select the best available local capability, explain reduced capability when necessary, preserve authorized local work, and synchronize safely when connectivity returns.
+
+The offline promise is capability-tiered:
+- **Offline shell:** the installed/cached application opens and provides navigation, saved local documents, settings, and an honest offline status.
+- **Offline assistant:** a compatible on-device model can answer supported prompts using locally available knowledge and permitted local context.
+- **Offline workspace:** supported local drafting, coding assistance, document processing, and queued jobs remain available within device limits.
+- **Hybrid continuity:** when connectivity returns, One Brain may offer or automatically perform only policy-authorized synchronization and remote delegation, subject to user consent, privacy, entitlement, and cost controls.
+
+Never imply that all 309 catalogue entries run offline. A hosted model can run locally only if compatible weights/runtime are available, the license permits it, and the device can support it. The local model library is a separately curated subset.
+
+### 7.33.2 Central orchestration
+
+The **GERSA Multi-AI Orchestration & Execution System (MOES)** is the operational coordinator under One Brain. It owns:
+- a versioned registry for local and remote models, tools, capabilities, constraints, license, provider, price, privacy terms, and verification state;
+- task classification and capability-based routing;
+- device capability checks (available memory/storage, runtime support, model size, power/performance profile);
+- local-first, remote-first, and hybrid routing policies, with user/admin policy and per-task overrides;
+- job scheduling, cancellation, progress, retry, offline queueing, and idempotency;
+- provider adapters, local runtime adapters, permission checks, cost/credit estimation, budget enforcement, fallback, and result provenance;
+- independent verification and safety gates before delivery.
+
+One Brain remains the user-facing intelligence and decision layer; MOES coordinates execution. A specialist's output is not automatically true. Model agreement is not proof.
+
+### 7.33.3 PWA and offline application shell
+
+The web application should be progressively enhanced as an installable Progressive Web App (PWA), subject to browser/device support:
+1. Serve over HTTPS and provide a valid web app manifest with application name, icons, start URL, display mode, theme colors, and scope.
+2. Register a versioned service worker that caches the minimal application shell and explicitly selected static assets.
+3. Use a deliberate cache strategy by resource type: precache the versioned shell; use network-first with bounded fallback for frequently changing public data; use stale-while-revalidate only for safe, non-sensitive static/reference assets; do not blindly cache authenticated API responses.
+4. Display connection state and distinguish cached content, local content, queued work, and fresh server data.
+5. Support service-worker update notifications and safe activation so an update does not silently discard unsaved work.
+6. Provide a documented cache reset/recovery route and storage-usage view.
+
+A service worker caches application resources; it does not itself provide an AI model or make Cloudflare/Supabase services available offline.
+
+### 7.33.4 Local storage boundaries
+
+Use browser storage only for data appropriate to the device and browser:
+- **Cache Storage:** versioned application shell and approved static assets.
+- **IndexedDB:** structured local conversations, drafts, job queue metadata, model manifests, approved knowledge indexes, and synchronization records.
+- **Origin Private File System (OPFS), where supported:** larger local model files and working artifacts, subject to browser quota and user-visible storage management.
+- **Memory-only storage:** transient sensitive values that should not persist.
+
+Local encryption and key lifecycle must be designed before storing sensitive user content. Do not store provider secrets, service-role keys, payment credentials, access tokens, or other server secrets in service-worker caches, IndexedDB, OPFS, or the browser bundle. Local device storage is not equivalent to a secure server vault. Provide sign-out, local-data clear, device-loss, shared-device, and account-removal controls.
+
+### 7.33.5 Local inference and runtime adapters
+
+Define a replaceable local inference interface rather than binding One Brain to one vendor/runtime. Candidate execution paths may include WebGPU where available, WebAssembly/CPU fallback for smaller workloads, and an optional trusted local companion runtime for devices that cannot run useful models in-browser. Each candidate requires compatibility, security, performance, license, and device testing before adoption.
+
+The local model registry must record exact model/version, format, quantization, size, checksum/signature, supported runtime, minimum memory/storage, supported modalities/languages, context limits, license, source, safety limitations, and last verification date. Download only from trusted sources; verify integrity before activation; support pause/resume, insufficient-space warnings, deletion, version rollback, and model updates.
+
+Device tiers:
+- **Tier A — shell-only:** cached app, local drafts/files, and queued operations; no local LLM promise.
+- **Tier B — lightweight inference:** small quantized models for limited text tasks, if measured device resources permit.
+- **Tier C — capable local inference:** larger models and additional modalities only after benchmarked memory, thermal, battery, latency, and storage checks.
+- **Tier D — companion runtime:** optional local desktop/service runtime with explicit installation, permissions, secure loopback communication, and signed updates.
+
+Never assume WebGPU availability, a dedicated GPU, sufficient RAM, or unlimited storage. Detect capabilities at runtime and degrade gracefully. Python, PyTorch, and Transformers may support offline model development or a companion runtime in a later phase; they are not automatically present in the current browser application.
+
+### 7.33.6 Offline knowledge and memory
+
+Offline answers may use only knowledge that is already packaged, downloaded, or explicitly saved and authorized for local use. Separate:
+- static/versioned reference knowledge;
+- user-owned files and notes;
+- locally available conversation memory;
+- cached retrieval indexes and embeddings;
+- live external information that is unavailable while disconnected.
+
+Store provenance and freshness metadata, including source, version, retrieval date, and last successful update. Clearly label stale or locally cached facts. If a question depends on live news, current prices, changing law, current weather, account state, or other unavailable services, state that it cannot be verified offline. Ask the user to reconnect or provide a source rather than inventing an answer.
+
+Local memory is user-controlled. Define retention, export, deletion, encryption, cross-device sync, and conflict resolution. Never silently upload private local files or conversations when reconnecting.
+
+### 7.33.7 Offline jobs and synchronization
+
+Represent every operation as a durable job with an ID, owner, task type, input references, permission scope, created/updated timestamps, state, retry policy, cost estimate (if applicable), and result provenance. Define states such as draft, queued-offline, waiting-for-user, running-local, waiting-for-network, running-remote, completed, failed, cancelled, and needs-review.
+
+On reconnection:
+1. Re-authenticate and refresh authorization safely.
+2. Show the user what local items are pending synchronization.
+3. Check ownership, schema version, file integrity, and permission scope.
+4. Use idempotency keys and server-side conflict rules to prevent duplicate writes or duplicate paid generations.
+5. Never execute a paid remote job merely because it was queued offline unless the user previously authorized that exact spending policy and the current entitlement/budget checks pass.
+6. Surface conflicts and require user choice when automatic merging could overwrite meaningful content.
+7. Record successful sync and preserve an auditable local/server status.
+
+### 7.33.8 Routing, safety, and truthful degradation
+
+For each request, One Brain/MOES must assess task type, local capability, device resources, data sensitivity, freshness requirement, safety risk, permissions, and cost. If local execution is insufficient, explain the available options: answer with a limitation, save a draft/queue, or request online delegation. Remote delegation must respect user consent, data minimization, provider terms, entitlement, and budget.
+
+Safety, privacy, and authorization controls must not be bypassed because the device is offline. Local policy versions must be updated and versioned. High-impact or uncertain outputs should be marked for human review. Offline mode must not claim that external sources, live accounts, or provider APIs were checked.
+
+### 7.33.9 Performance, reliability, and accessibility
+
+Measure cold-start time, shell availability, model download size/time, storage footprint, first-token latency, tokens/second, peak memory, crash rate, battery/thermal impact, queue durability, sync success, conflict rate, and data-loss rate across representative low-, mid-, and high-capability devices. Respect reduced-motion, keyboard, screen-reader, and accessible status announcements. Make download size, storage consumption, and expected device requirements visible before a model download.
+
+### 7.33.10 Phased delivery
+
+- **Phase O0 — discovery:** inspect current Vite/React app, routing, auth lifecycle, hosting headers, browser support, storage needs, and current offline behavior. No implementation assumptions.
+- **Phase O1 — PWA shell:** manifest, service worker, safe static caching, offline indicator, update lifecycle, and cache recovery.
+- **Phase O2 — local workspace:** IndexedDB-backed drafts and job queue, user-visible local storage controls, and safe reconnect/sync design.
+- **Phase O3 — local inference proof:** select one appropriately licensed small model; build a replaceable runtime adapter; test supported devices and quantify limitations.
+- **Phase O4 — local knowledge:** downloadable, versioned, provenance-aware knowledge packs and local retrieval.
+- **Phase O5 — hybrid MOES:** policy-based local/remote routing, cost/consent checks, idempotent jobs, verification, and observability.
+- **Phase O6 — broader modalities:** add local vision/audio/code capabilities only when licensing, device benchmarks, safety, and user value justify them.
+
+### 7.33.11 Release acceptance gates
+
+A release is not “offline capable” merely because the page opens from cache. Test and document:
+- first install and first online load, then airplane-mode restart;
+- shell navigation and offline status with network physically disabled;
+- no accidental authenticated-response or secret caching;
+- local draft creation, persistence across restart, export, deletion, and recovery;
+- model download integrity, pause/resume, insufficient storage, deletion, and rollback;
+- local inference on declared supported devices, including unsupported-device fallback;
+- stale/live fact disclosure and refusal to claim online verification;
+- offline job persistence, reconnect authentication, duplicate prevention, conflict handling, and paid-job consent;
+- sign-out and shared-device privacy;
+- service-worker upgrade while drafts/jobs exist;
+- accessibility, browser compatibility, performance, battery, and storage budgets.
+
+**Current status:** this is a target architecture and documentation requirement. No PWA manifest/service worker, local inference runtime, model download, offline database, or sync engine is confirmed implemented by this section. Implementation requires a separate approved code plan, staged PRs, tests, and device verification.
