@@ -292,3 +292,15 @@ See master blueprint Part 7.23 for full findings and target architecture.
 - Target: versioned API contracts; separate human and machine identities; reveal-once high-entropy API keys stored as hashes; scoped tenant-bound authorization; layered rate/concurrency/spend limits; idempotent billing; signed/replay-protected webhooks; OAuth PKCE; developer docs/SDKs and sandbox/live separation.
 - Do not embed long-lived API keys in browser code, trust client-supplied tenant IDs, expose secrets in logs, or let API clients bypass UI safety, budget, or entitlement controls.
 - Repository source review only; no live API gateway, key, OAuth client, webhook, or integration tested. No code, DB, credentials, or production settings changed.
+
+
+## 2026-12-16 follow-up: Monitoring, Observability, Analytics, Incident Response, and System Health
+
+See master blueprint Part 7.24 for full findings and target architecture.
+
+- Reviewed API routes/provider adapters show selected console logging and some useful Drama stage diagnostics, but no shared request/correlation ID contract or standardized structured telemetry was found.
+- CI runs dependency audit, tests, and Vite build. Deployment script checks that the Pages deployment URL returns an HTTP success response; this does not prove Supabase Auth/RLS, API generation, Storage, Workers AI, provider fallback, or complete user journeys.
+- No dedicated monitoring/observability/incident-response module, error reporting integration, uptime probe suite, alert policy, status page, or incident runbook was found in the reviewed repository tree.
+- Target: request IDs and redacted structured logs; metrics/traces; provider health; actionable alerts; severity-based incident response; measured SLOs; verified backup/restore; cost-aware Free-first capacity controls.
+- Separate member usage/activity visibility from admin-only operations and finance dashboards. Enforce server-side roles and tenant isolation; never expose raw logs, secrets, prompts, or other members' records.
+- Source/workflow review only. No live telemetry, dashboards, alert destination, backup state, restore drill, or production health check accessed. No code, database, secrets, paid service, or production settings changed.
