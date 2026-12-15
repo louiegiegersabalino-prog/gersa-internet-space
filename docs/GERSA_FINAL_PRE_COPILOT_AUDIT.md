@@ -91,3 +91,19 @@ This follow-up is an audit finding only. No runtime code, database migration, se
 The UI's `sendChat` flow calls `saveChatMessage(conversationId, "user", message)` before it sends the `/api/chat` request. Therefore, a server-side history query that simply loads the latest messages will include the current user prompt. The implementation must remove exactly that just-saved row before appending the current request as the final user turn; otherwise the model sees the same prompt twice. Do not blindly remove all matching text because a member may intentionally repeat a question in an earlier turn. A safe implementation can select the most recent rows, identify only the newest row when its role is `user` and its content exactly matches the current request, remove that one occurrence, then append the current request once. Add a regression test where the same text appeared in an older turn and is sent again now.
 
 The latest audit-document commit `a260d69c7dedab2c9e736868daa78d33f8453ed3` has now completed `GERSA tests and build` successfully (run `49489721673`). The Pages Preview build workflow remains skipped; this does not establish a new Preview deployment.
+
+
+### Implementation status update — conversation memory connected in PR #87
+
+The historical gap above was addressed in the PR branch after the original audit finding. At the current implementation checkpoint:
+
+- src/App.jsx sends the active conversation ID and the exact database ID returned when the current user message is inserted.
+- functions/api/chat.js authenticates first, checks conversation ownership with the member bearer token and anon key, then reads only messages constrained by both conversation ID and authenticated user ID. It does not accept a client-supplied transcript.
+- History is bounded to the most recent 12 rows and 18,000 characters, with a 6,000-character per-message cap.
+- The exact current message row is excluded by matching its database ID, role, and content. Older identical prompts remain in history. Older clients without a message ID use the guarded text-match fallback.
+- One Brain forwards the bounded context to Gemini, Groq, OpenAI, and Anthropic adapters. Gemini uses stateless Interactions API steps with store=false; other supported adapters use their respective chat message formats.
+- Regression tests cover owner-scoped history, foreign conversation rejection, malformed message IDs, duplicate-turn handling, One Brain context forwarding, and provider serialization.
+
+The latest verified GERSA tests and build run for commit 5bf2a83e5d0600f178c91ac423ef489d9c6b38b1 completed successfully, including dependency inspection, tests, and website build. The Cloudflare Pages check was still in progress at the time of this note, and the dedicated Pages Preview build remained skipped. This is code/CI verification only: signed-in Preview acceptance is still outstanding.
+
+No Production merge/deployment, Production secret change, or Production database migration was performed or authorized.
