@@ -3654,3 +3654,79 @@ Demonstrate end-to-end workflows for text, research, code, image, video/audio, a
 **Acceptance rule:** Do not describe One Brain as having a unified end-to-end execution lifecycle until representative workflows pass state, persistence, authorization, artifact, recovery, privacy, and cost tests. A generated response alone does not prove that its artifact was saved, verified, or delivered.
 
 **Status:** audit checklist only. No application code, database, provider configuration, paid service, or production setting was changed by this specification.
+
+
+## Part 7.36 — GERSA One Brain Unified Multimodal Interface and Capability-Truth Contract
+
+### Product objective
+A member should be able to express a goal in one natural-language conversation. GERSA One Brain should understand the intent, determine the required modality or combination of modalities, plan the work, select eligible tools/providers, and return the actual deliverable in that same conversation whenever supported. The user should not have to understand provider names, copy prompts between tools, or navigate separate generation workspaces for routine tasks.
+
+### 7.36.1 One conversation, multiple output modalities
+The unified conversation should support, as capabilities become genuinely available:
+- text answers, writing, editing, translation, and structured documents;
+- research, source review, evidence comparison, and cited reports;
+- code generation, review, testing, and approved repository workflows;
+- image generation and image editing;
+- video generation, editing, storyboards, and production workflows;
+- audio understanding, transcription, speech, voice, and music tasks;
+- diagrams, sketches, lettering, presentations, spreadsheets, and business/marketing artifacts;
+- combinations such as research → outline → document, or story → storyboard → image/video assets.
+
+The interface may show modality-specific controls when they materially help, but these must remain parts of the same One Brain conversation and share its job, consent, progress, artifact, and history contracts.
+
+### 7.36.2 Automatic modality and intent detection
+For every request, One Brain should classify the intended outcome, required input types, output modality, constraints, quality target, language, and whether clarification is necessary. It should distinguish a request to explain how to create an image from a request to actually generate one. When the user clearly asks for a deliverable and a verified generation capability is available, proceed to create it rather than returning only a prompt. Do not ask the user to choose a provider unless manual selection is useful or explicitly requested.
+
+### 7.36.3 Capability registry and provider transparency
+Maintain a server-authoritative capability registry for each tool/model adapter. Record modality, supported tasks, input/output formats, limits, region, privacy/data handling, license/usage terms, availability, latency, price source and price timestamp, configuration state, test evidence, and lifecycle status. A provider name (Gemini, Groq, or another service) identifies an adapter/engine—not the identity or entirety of GERSA One Brain.
+
+Use precise user-facing status:
+- available and verified for this task;
+- configured but not yet verified;
+- temporarily unavailable;
+- unsupported or not connected;
+- requires user authorization or paid credits;
+- completed, failed, or partially completed.
+
+Never claim a capability is connected, free, working, or production-ready based only on a catalogue entry, prompt template, API key name, or provider marketing page. Check the live configured capability and applicable entitlement before execution. Do not expose secrets or internal routing details.
+
+### 7.36.4 Direct generation versus prompt-only fallback
+When a user asks to create an image, video, audio asset, document, or other artifact:
+1. detect the requested deliverable and constraints;
+2. check the verified capability registry and current availability;
+3. check authorization, privacy, usage limits, and any price/budget requirement;
+4. if eligible, invoke the actual generation workflow and display or attach the resulting artifact in the same conversation;
+5. verify the output and confirm whether it was saved to Personal Files;
+6. if no eligible generator is available, state the precise limitation and offer a usable prompt/specification or another supported path.
+
+A prompt is a fallback or an intermediate artifact—not a substitute for generation when the user explicitly requested a generated result and a verified generator is available. Never fabricate a generated image, preview, download, or saved-file confirmation.
+
+### 7.36.5 One Brain orchestration and consistent UX
+Use the canonical workflow/job and artifact contracts in Part 7.35. All modalities should share:
+- one conversation identity and history;
+- one user/tenant permission and privacy boundary;
+- consistent progress, cancel, retry, failure, and recovery behavior;
+- explicit approval for paid execution, external transfer, publication, or destructive actions;
+- stable artifact IDs, version history, provenance, and Personal Files save status;
+- clear separation between generated, verified, saved, published, and sent;
+- cost and provider transparency appropriate to the user's plan and the task.
+
+AI Studio may remain an advanced workspace for specialized controls, but it must not create a confusing second identity or a disconnected One Brain. Routine tasks should be possible from the main assistant entry point.
+
+### 7.36.6 Provider-neutral intelligence
+One Brain owns intent understanding, planning, routing policy, truth and safety checks, memory policy, task coordination, and final response composition. External LLMs and modality providers are replaceable specialists behind adapters. Provider fallback must preserve task requirements, data policy, user consent, budget, and provenance. Never silently switch a private task to a different provider or a paid service.
+
+### 7.36.7 Mobile-first responsive experience
+The same unified workflow must remain usable on phones, tablets, and desktop. Test touch targets, keyboard behavior, viewport resizing, image/video previews, upload and download flows, long-running job progress, navigation, accessibility, and recovery after app/browser backgrounding. A user report that the current site works on their phone is useful observational feedback, but it is not a substitute for a documented device/browser acceptance matrix.
+
+### 7.36.8 Acceptance criteria
+- A single natural-language request can trigger the correct supported modality without requiring provider selection.
+- An explicit image-generation request produces an actual image when a verified eligible image generator is connected; prompt-only output is used only when direct generation is unavailable or not authorized.
+- Provider/model identity is disclosed accurately without presenting an external provider as the whole One Brain.
+- Unavailable, unverified, paid, and unsupported capabilities are clearly distinguished.
+- Paid execution and private-data transfer are gated by consent and budget.
+- Generated outputs appear in the originating conversation, have provenance and stable artifact identity, and report save status truthfully.
+- Cross-modality history, cancellation, retry, failure recovery, and duplicate prevention work consistently.
+- Representative mobile and desktop workflows pass the same security, privacy, accessibility, and artifact tests.
+
+**Status:** target product and architecture requirements only. The recent owner observation that GERSA displays and works on a cellphone is recorded as user-reported feedback, not independent device/browser verification. This section does not claim that all modalities, provider integrations, direct generation paths, or unified workflows are implemented.
