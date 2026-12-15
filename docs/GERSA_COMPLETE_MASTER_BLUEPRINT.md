@@ -5081,3 +5081,124 @@ Objective: define a governed layer for approved sensors, devices, facilities, an
 6. Provide understandable explanations and correction paths when GERSA refuses, pauses, or changes a requested action.
 7. Keep public capability descriptions synchronized with actual production status and remove unsupported marketing claims.
 **Status:** permanent trust requirement; every capability claim must be backed by current implementation and verification evidence.
+
+
+## 7.125 Secrets Management and Credential Lifecycle
+**Objective:** Protect provider credentials, service credentials, signing keys, and other secrets throughout their lifecycle.
+
+1. Keep privileged credentials server-side or in an approved secrets manager; never embed service-role keys, provider secrets, private signing keys, or administrative tokens in browser bundles, public repositories, logs, or generated artifacts.
+2. Separate public configuration from secrets and document which values are intentionally exposed to clients.
+3. Apply least-privilege scopes, environment separation, access reviews, and short-lived credentials where supported.
+4. Rotate credentials on a defined schedule and immediately after suspected exposure, staff departure, provider compromise, or unauthorized access.
+5. Redact secrets from logs, traces, error messages, support exports, and AI prompts; scan repositories and build artifacts for accidental exposure.
+6. Provide revocation, replacement, and recovery procedures that avoid exposing old values during troubleshooting.
+7. Require two-person or equivalent controlled approval for production secret changes where operationally feasible.
+**Status:** target credential-governance standard; secret safety requires configuration review, scanning, and rotation/revocation tests.
+
+## 7.126 Encryption, Key Management, and Cryptographic Agility
+**Objective:** Protect sensitive data in transit and at rest while allowing safe key rotation and future cryptographic changes.
+
+1. Require modern authenticated transport encryption for network connections and secure configuration of certificates and domains.
+2. Encrypt sensitive stored data using platform-supported, appropriately managed encryption; identify data that needs additional application-level protection.
+3. Keep encryption keys separate from encrypted data and restrict key access to the minimum services and operators.
+4. Define key creation, custody, rotation, revocation, backup, recovery, and destruction procedures with auditable ownership.
+5. Use authenticated encryption and established cryptographic libraries; prohibit custom cryptographic algorithms and hard-coded keys.
+6. Support versioned key identifiers and controlled re-encryption or envelope-key rotation without corrupting records.
+7. Document cryptographic dependencies and plan migration when algorithms or protocols become weak or deprecated.
+**Status:** target cryptographic architecture; encryption claims require deployment/configuration inspection and key lifecycle testing.
+
+## 7.127 Tenant Isolation and Authorization Boundary Assurance
+**Objective:** Prevent one member, organization, workspace, or service from accessing another tenant's data or actions.
+
+1. Define canonical tenant and ownership identifiers for every persisted record, artifact, job, index, and billing event.
+2. Enforce authorization server-side and at the database policy layer; never trust client-supplied tenant IDs or role claims without verification.
+3. Apply deny-by-default access and least privilege to APIs, storage, search indexes, caches, background jobs, exports, and administrative tools.
+4. Test cross-tenant read, write, delete, search, export, cache, realtime, and job-queue isolation using adversarial fixtures.
+5. Prevent tenant context from being dropped during retries, provider calls, scheduled jobs, and multi-agent delegation.
+6. Require explicit, scoped, time-limited support access with audit trails; prohibit silent administrator impersonation.
+7. Verify that backups, restore procedures, analytics, and incident exports preserve tenant boundaries.
+**Status:** mandatory isolation target; RLS presence alone is not proof of complete tenant isolation without end-to-end tests.
+
+## 7.128 Data Residency, Jurisdiction, and Cross-Border Processing
+**Objective:** Make storage and processing locations understandable and governable for members and enterprise customers.
+
+1. Inventory where data is collected, stored, backed up, indexed, logged, and processed by GERSA and each external provider.
+2. Record provider regions, subprocessors, transfer mechanisms, retention terms, and applicable contractual restrictions.
+3. Offer region selection or regional restrictions only where the full service chain can technically honor them.
+4. Disclose when a task may leave the selected region or be processed by an external model/provider.
+5. Apply jurisdiction-specific legal review to cross-border transfers, government access requests, and regulated data.
+6. Prevent region claims based solely on the location of the primary database when logs, backups, inference, or support systems may reside elsewhere.
+7. Maintain a review process for provider, subprocessor, and regional service changes.
+**Status:** target residency governance; no regional isolation or legal compliance certification is claimed without end-to-end evidence.
+
+## 7.129 Consent Receipts and Purpose-Limited Data Use
+**Objective:** Make important data permissions explicit, understandable, and verifiable over time.
+
+1. Record consent for clearly defined purposes such as optional model improvement, voice recording, custom voice, sensitive integrations, and cross-provider processing when required.
+2. Store a versioned consent receipt containing purpose, scope, notice version, timestamp, actor, and withdrawal path without retaining unnecessary sensitive content.
+3. Separate service-essential processing from optional research, personalization, analytics, or training use.
+4. Do not treat general account registration or acceptance of broad terms as permission for unrelated secondary uses.
+5. Support withdrawal and propagate it to eligible downstream systems, datasets, and queued jobs within documented limits.
+6. Preserve evidence of consent changes while respecting retention and deletion obligations.
+7. Block the optional processing path when valid consent is absent, expired, or withdrawn.
+**Status:** target consent framework; consent collection and downstream enforcement must be tested across providers and data stores.
+
+## 7.130 Privacy-Preserving Analytics and Product Telemetry
+**Objective:** Measure reliability and product quality while minimizing collection of personal and confidential information.
+
+1. Define an approved event taxonomy with a documented purpose, owner, retention period, and access policy for each event.
+2. Prefer aggregated counts, coarse operational metrics, and privacy-preserving identifiers over raw conversation or file content.
+3. Do not place passwords, tokens, payment details, private prompts, voiceprints, or sensitive user content in analytics events.
+4. Apply minimization, redaction, sampling, retention limits, and access controls to logs and telemetry.
+5. Separate member-visible usage history from internal operational analytics and administrator financial reporting.
+6. Evaluate re-identification and linkage risks before combining datasets or exporting telemetry to third parties.
+7. Provide user and enterprise controls where applicable, and test that opt-outs and deletion requests propagate to eligible telemetry stores.
+**Status:** target telemetry governance; no claim of anonymization is valid without an appropriate risk assessment.
+
+## 7.131 Usage Metering, Cost Attribution, and Financial Reconciliation
+**Objective:** Ensure AI usage, provider cost, member credits, and platform revenue can be traced and reconciled accurately.
+
+1. Create immutable or tamper-evident usage events linked to an authorized member, tenant, job, capability, provider/model, and pricing version.
+2. Distinguish estimated cost, provider-reported actual cost, member charge, tax/fee components, credits, and platform margin.
+3. Use idempotency keys and a reserve/settle/release lifecycle to prevent duplicate charges and handle partial or failed jobs fairly.
+4. Reconcile provider invoices and usage exports against internal events; flag unexplained variance and missing records.
+5. Version pricing rules and preserve the exact price snapshot used for each transaction.
+6. Apply budget limits, negative-balance protection, anomaly alerts, refunds, reversals, and administrator review with separation of duties.
+7. Make member usage statements understandable and provide authorized finance staff with auditable reconciliation reports.
+**Status:** target financial control system; no wallet, ledger, provider invoice reconciliation, or billing correctness is claimed until implemented and independently tested.
+
+## 7.132 Payment Integrity, Fraud Controls, and Dispute Operations
+**Objective:** Protect top-ups, refunds, payouts, and payment-related account actions from fraud and operational mistakes.
+
+1. Use supported payment providers and verified server-to-server callbacks; never trust a client success screen as proof of payment.
+2. Verify webhook signatures, timestamps, event identity, amount, currency, merchant/account destination, and idempotency before crediting balances.
+3. Separate payment authorization, settlement, wallet credit, refund, chargeback, and reversal states.
+4. Apply velocity limits, anomaly detection, duplicate-event handling, account risk review, and proportionate anti-abuse controls.
+5. Never store raw card credentials or payment secrets in GERSA application tables or logs; follow provider tokenization and applicable compliance requirements.
+6. Provide clear transaction references, dispute evidence, customer support workflows, and controlled manual adjustments with audit trails.
+7. Require reconciliation and approval controls for high-risk refunds, manual credits, and financial corrections.
+**Status:** target payment integrity architecture; no payment rail, fraud engine, or regulatory compliance is claimed as operational.
+
+## 7.133 Marketplace Publisher, Extension, and Model Supply-Chain Trust
+**Objective:** Prevent malicious, misleading, unlicensed, or unsafe marketplace components from entering the GERSA ecosystem.
+
+1. Verify publisher identity and require accountable ownership, contact, and policy acceptance before listing.
+2. Review extension permissions, network destinations, data access, model provenance, licenses, and update behavior before approval.
+3. Sign releases and verify artifact integrity, dependency provenance, and version history before installation or execution.
+4. Use sandboxing and least-privilege capability grants; extensions must not inherit broad member or administrator permissions.
+5. Provide clear labels for catalog-only, reviewed, tested, verified, paid, and temporarily suspended listings.
+6. Monitor vulnerability reports, malicious updates, license changes, and provider/model retirement; support rapid suspension and rollback.
+7. Disclose publisher relationships, sponsored placement, commissions, and material conflicts of interest.
+**Status:** target marketplace trust framework; no universal publisher verification or extension sandbox is claimed.
+
+## 7.134 Model Drift, Regression, and Continuous Reliability Evaluation
+**Objective:** Detect when a model, provider, prompt, retrieval index, or routing change degrades GERSA quality or safety.
+
+1. Maintain versioned evaluation suites for task quality, factuality, citation integrity, language coverage, accessibility, safety, latency, and cost.
+2. Compare candidate versions against a stable baseline using representative and privacy-approved test data.
+3. Track provider/model changes, prompt revisions, tool changes, retrieval updates, and routing policy changes as distinct release inputs.
+4. Use canary rollout, shadow evaluation, staged exposure, and automatic rollback thresholds where technically supported.
+5. Monitor quality regressions, hallucination indicators, refusal/false-positive rates, tool failure, cost variance, and language-specific performance.
+6. Require human review for material regressions or high-impact domain changes; do not let a single aggregate score hide subgroup failures.
+7. Publish an internal release record with evaluation coverage, known limitations, approval, rollback plan, and verified lifecycle state.
+**Status:** target continuous evaluation program; no model stability or quality guarantee is claimed without repeatable benchmark evidence.
