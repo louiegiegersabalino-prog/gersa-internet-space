@@ -58,13 +58,13 @@ export default function SelfAudit() {
         <div>
           <div className="section-kicker">GERSA ONE BRAIN · SYSTEM INTELLIGENCE</div>
           <h1>GERSA Self-Audit</h1>
-          <p>Read-only checks for GERSA runtime, source code, and AI architecture. No automatic repairs.</p>
+          <p>Read-only checks for GERSA runtime, source code, AI consistency, and workspace integration. No automatic repairs.</p>
         </div>
       </header>
 
       <article className="self-audit-summary">
         <div className="self-audit-summary-copy">
-          <span className="self-audit-eyebrow"><Activity size={15} /> {isCodeReport ? "CODE & SECURITY AUDIT" : isDatabaseReport ? "DATABASE & RLS AUDIT" : isAIReport ? "AI CONSISTENCY AUDIT" : "SYSTEM HEALTH"}</span>
+          <span className="self-audit-eyebrow"><Activity size={15} /> {isCodeReport ? "CODE & SECURITY AUDIT" : isDatabaseReport ? "DATABASE & RLS AUDIT" : isAIReport ? "AI CONSISTENCY AUDIT" : report?.mode === "read-only-workspace-integration" ? "WORKSPACE INTEGRATION AUDIT" : "SYSTEM HEALTH"}</span>
           <h2>{overallLabel}</h2>
           <p>{report?.generated_at ? `Last checked: ${new Date(report.generated_at).toLocaleString()}` : "Choose an audit to inspect the current GERSA system."}</p>
         </div>
@@ -76,6 +76,10 @@ export default function SelfAudit() {
           <button className="self-audit-run-button self-audit-secondary-button" onClick={() => runAudit("ai-consistency")} disabled={Boolean(loading)}>
             {loading === "ai-consistency" ? <LoaderCircle className="self-audit-spin" size={17} /> : <Activity size={17} />}
             AI Consistency Audit
+          </button>
+          <button className="self-audit-run-button self-audit-secondary-button" onClick={() => runAudit("workspace")} disabled={Boolean(loading)}>
+            {loading === "workspace" ? <LoaderCircle className="self-audit-spin" size={17} /> : <ClipboardCheck size={17} />}
+            Workspace Integration Audit
           </button>
           <button className="self-audit-run-button self-audit-secondary-button" onClick={() => runAudit("database")} disabled={Boolean(loading)}>
             {loading === "database" ? <LoaderCircle className="self-audit-spin" size={17} /> : <LockKeyhole size={17} />}
@@ -134,7 +138,7 @@ export default function SelfAudit() {
       {!report && !loading && !error && (
         <article className="self-audit-empty">
           <ClipboardCheck size={34} /><h2>Ready to inspect GERSA</h2>
-          <p>Runtime Audit checks server configuration. Code & Security Scan inspects tracked public source files. Database & RLS Audit inspects tracked SQL migrations only. AI Consistency Audit checks shared routing, conversation context, and provider identity. These checks do not use AI generation credits or change data.</p>
+          <p>Runtime Audit checks server configuration. Code & Security Scan inspects tracked public source files. Database & RLS Audit inspects tracked SQL migrations only. AI Consistency Audit checks shared routing, conversation context, and provider identity. Workspace Integration Audit checks navigation and shared AI wiring across the main workspaces. These checks do not use AI generation credits or change data.</p>
         </article>
       )}
     </section>
