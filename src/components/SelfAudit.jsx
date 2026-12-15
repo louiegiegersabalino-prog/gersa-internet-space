@@ -43,9 +43,12 @@ export default function SelfAudit() {
   }
 
   const isCodeReport = report?.mode === "read-only-source-code";
+  const isDatabaseReport = report?.mode === "read-only-database-schema";
+  const isSourceReport = isCodeReport || isDatabaseReport;
   const isAIReport = report?.mode === "read-only-ai-consistency";
   const overallLabel = isCodeReport
     ? report.overall_status === "healthy" ? "No flagged patterns found" : report.overall_status === "partial" ? "Partial scan completed" : "Findings need review"
+    : isDatabaseReport ? report.overall_status === "healthy" ? "Tracked database schema checks passed" : report.overall_status === "partial" ? "Partial database scan completed" : "Database policy review needed"
     : isAIReport ? report.overall_status === "healthy" ? "AI architecture checks passed" : report.overall_status === "partial" ? "Partial AI audit completed" : "AI consistency needs attention" : report?.overall_status === "healthy" ? "Runtime checks passed" : report?.overall_status === "attention" ? "Some checks need attention" : "Audit not run";
 
   return (
@@ -61,7 +64,7 @@ export default function SelfAudit() {
 
       <article className="self-audit-summary">
         <div className="self-audit-summary-copy">
-          <span className="self-audit-eyebrow"><Activity size={15} /> {isCodeReport ? "CODE & SECURITY AUDIT" : isAIReport ? "AI CONSISTENCY AUDIT" : "SYSTEM HEALTH"}</span>
+          <span className="self-audit-eyebrow"><Activity size={15} /> {isCodeReport ? "CODE & SECURITY AUDIT" : isDatabaseReport ? "DATABASE & RLS AUDIT" : isAIReport ? "AI CONSISTENCY AUDIT" : "SYSTEM HEALTH"}</span>
           <h2>{overallLabel}</h2>
           <p>{report?.generated_at ? `Last checked: ${new Date(report.generated_at).toLocaleString()}` : "Choose an audit to inspect the current GERSA system."}</p>
         </div>
@@ -74,6 +77,10 @@ export default function SelfAudit() {
             {loading === "ai-consistency" ? <LoaderCircle className="self-audit-spin" size={17} /> : <Activity size={17} />}
             AI Consistency Audit
           </button>
+          <button className="self-audit-run-button self-audit-secondary-button" onClick={() => runAudit("database")} disabled={Boolean(loading)}>
+            {loading === "database" ? <LoaderCircle className="self-audit-spin" size={17} /> : <LockKeyhole size={17} />}
+            Database & RLS Audit
+          </button>
           <button className="self-audit-run-button self-audit-secondary-button" onClick={() => runAudit("code")} disabled={Boolean(loading)}>
             {loading === "code" ? <LoaderCircle className="self-audit-spin" size={17} /> : <Code2 size={17} />}
             Code & Security Scan
@@ -83,7 +90,7 @@ export default function SelfAudit() {
 
       {error && <div className="self-audit-error" role="alert">{error}</div>}
 
-      {report && !isCodeReport && (
+      {report && !isSourceReport && (
         <div className="self-audit-check-grid">
           {report.checks.map(check => (
             <article className={`self-audit-check self-audit-${check.status}`} key={check.id}>
@@ -94,18 +101,18 @@ export default function SelfAudit() {
         </div>
       )}
 
-      {report && isCodeReport && (
+      {report && isSourceReport && (
         <>
           <div className="self-audit-check-grid">
-            <article className="self-audit-check"><div className="self-audit-check-top"><FileSearch size={18} /><span>FILES SCANNED</span></div><h3>{report.scanned_file_count} / {report.eligible_file_count}</h3><p>Tracked source/config files inspected. Scan limit: {report.scan_limit} files.</p></article>
+            <article className="self-audit-check"><div className="self-audit-check-top"><FileSearch size={18} /><span>{isDatabaseReport ? "SQL FILES SCANNED" : "FILES SCANNED"}</span></div><h3>{report.scanned_file_count} / {report.eligible_file_count}</h3><p>{isDatabaseReport ? `${report.inspected_table_count} tables found in tracked SQL. Proposal-only migrations excluded.` : `Tracked source/config files inspected. Scan limit: ${report.scan_limit} files.`}</p></article>
             <article className="self-audit-check"><div className="self-audit-check-top"><AlertTriangle size={18} /><span>FINDINGS</span></div><h3>{report.findings.length}</h3><p>Static pattern matches requiring human review.</p></article>
           </div>
           {report.truncated && <div className="self-audit-error">Partial coverage: the repository contains more eligible files than this scan limit. A full scan has not been completed.</div>}
           {report.failed_files?.length > 0 && <div className="self-audit-error">Some files could not be retrieved: {report.failed_files.join(", ")}</div>}
           <article className="self-audit-scope">
-            <div className="self-audit-scope-title"><LockKeyhole size={18} /><h3>Static scan findings</h3></div>
+            <div className="self-audit-scope-title"><LockKeyhole size={18} /><h3>{isDatabaseReport ? "Database policy findings" : "Static scan findings"}</h3></div>
             {report.findings.length === 0
-              ? <p>No configured risky patterns were detected in the scanned files. This does not prove the repository is secure.</p>
+              ? <p>{isDatabaseReport ? "No missing RLS or policy patterns were detected in the scanned SQL. This does not verify live Supabase settings." : "No configured risky patterns were detected in the scanned files. This does not prove the repository is secure."}</p>
               : <div className="self-audit-findings">
                   {report.findings.map((finding, index) => (
                     <div className="self-audit-finding" key={`${finding.id}-${finding.file}-${finding.line}-${index}`}>
@@ -127,7 +134,7 @@ export default function SelfAudit() {
       {!report && !loading && !error && (
         <article className="self-audit-empty">
           <ClipboardCheck size={34} /><h2>Ready to inspect GERSA</h2>
-          <p>Runtime Audit checks server configuration. Code & Security Scan inspects tracked public source files. AI Consistency Audit checks shared routing, conversation context, and provider identity. These checks do not use AI generation credits or change data.</p>
+          <p>Runtime Audit checks server configuration. Code & Security Scan inspects tracked public source files. Database & RLS Audit inspects tracked SQL migrations only. AI Consistency Audit checks shared routing, conversation context, and provider identity. These checks do not use AI generation credits or change data.</p>
         </article>
       )}
     </section>
