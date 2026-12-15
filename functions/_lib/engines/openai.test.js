@@ -18,7 +18,9 @@ describe("GERSA OpenAI conversation context", () => {
         { role: "assistant", content: "Got it." }
       ]
     });
-    expect(body.messages).toEqual([
+    expect(body.messages[0]).toMatchObject({ role: "system" });
+    expect(body.messages[0].content).toContain("GERSA AI");
+    expect(body.messages.slice(1)).toEqual([
       { role: "user", content: "My project is GERSA." },
       { role: "assistant", content: "Got it." },
       { role: "user", content: "What is the name?" }
