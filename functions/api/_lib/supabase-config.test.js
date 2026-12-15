@@ -12,6 +12,28 @@ describe("Pages Functions Supabase configuration", () => {
     });
   });
 
+  it("uses the public Vite Supabase settings when runtime aliases are absent", () => {
+    expect(getSupabaseConfig({
+      VITE_SUPABASE_URL: " https://preview-project.supabase.co/ ",
+      VITE_SUPABASE_ANON_KEY: " public-preview-key "
+    })).toEqual({
+      supabaseUrl: "https://preview-project.supabase.co",
+      anonKey: "public-preview-key"
+    });
+  });
+
+  it("prefers explicit Pages runtime settings over Vite aliases", () => {
+    expect(getSupabaseConfig({
+      SUPABASE_URL: "https://runtime-project.supabase.co",
+      SUPABASE_ANON_KEY: "runtime-key",
+      VITE_SUPABASE_URL: "https://frontend-project.supabase.co",
+      VITE_SUPABASE_ANON_KEY: "frontend-key"
+    })).toEqual({
+      supabaseUrl: "https://runtime-project.supabase.co",
+      anonKey: "runtime-key"
+    });
+  });
+
   it("returns only a stable diagnostic code for missing settings", () => {
     expect(getSupabaseConfig({
       SUPABASE_URL: "https://project.supabase.co"
