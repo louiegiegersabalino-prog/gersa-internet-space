@@ -1420,3 +1420,84 @@ See Master Blueprint Part 7.36. This follow-up captures the desired experience: 
 - [ ] Never claim an integration, save, payment, deployment, or test succeeded without confirmation.
 - [ ] Keep public capability descriptions synchronized with verified production status.
 - [ ] **Boundary:** capability claims require current implementation and verification evidence.
+
+
+### 7.125 Secrets Management and Credential Lifecycle
+- [ ] Keep privileged credentials server-side; separate intentionally public configuration from secrets.
+- [ ] Apply least privilege, environment separation, access review, and credential rotation/revocation.
+- [ ] Scan source, bundles, logs, traces, and artifacts for accidental secret exposure.
+- [ ] Redact secrets from errors, support exports, and model prompts.
+- [ ] **Boundary:** requires configuration review, secret scanning, and rotation/revocation tests.
+
+### 7.126 Encryption, Key Management, and Cryptographic Agility
+- [ ] Verify transport and storage encryption for the full data path, including backups and logs.
+- [ ] Separate keys from encrypted data and restrict key custody/access.
+- [ ] Document key creation, rotation, revocation, recovery, and destruction.
+- [ ] Use established authenticated cryptography and versioned key identifiers; prohibit custom algorithms and hard-coded keys.
+- [ ] **Boundary:** encryption claims require deployment inspection and key lifecycle testing.
+
+### 7.127 Tenant Isolation and Authorization Boundary Assurance
+- [ ] Define tenant/owner identifiers for records, files, jobs, indexes, caches, and billing events.
+- [ ] Enforce authorization server-side and at database/storage boundaries; do not trust client-supplied tenant identity.
+- [ ] Test cross-tenant read/write/delete/search/export/realtime/job access.
+- [ ] Preserve tenant context across retries, background jobs, provider calls, and agents.
+- [ ] Audit scoped support access and ensure backups/analytics retain tenant boundaries.
+- [ ] **Boundary:** RLS presence alone does not prove end-to-end isolation.
+
+### 7.128 Data Residency, Jurisdiction, and Cross-Border Processing
+- [ ] Inventory storage, backups, inference, indexes, logs, support, and subprocessors by region.
+- [ ] Record provider regions, transfer terms, retention, and applicable restrictions.
+- [ ] Make region-selection claims only when the complete processing chain honors them.
+- [ ] Disclose material cross-region or external-provider processing.
+- [ ] Review provider/subprocessor changes and jurisdiction-specific requirements.
+- [ ] **Boundary:** no regional isolation or legal compliance certification without end-to-end evidence.
+
+### 7.129 Consent Receipts and Purpose-Limited Data Use
+- [ ] Record versioned, scoped consent receipts for optional processing where required.
+- [ ] Separate essential service processing from optional analytics, personalization, research, and training.
+- [ ] Do not infer broad secondary-use permission from general account registration.
+- [ ] Support withdrawal and propagate it to eligible downstream stores, datasets, and jobs.
+- [ ] Block optional processing when consent is absent, expired, or withdrawn.
+- [ ] **Boundary:** consent enforcement must be tested across all relevant providers and stores.
+
+### 7.130 Privacy-Preserving Analytics and Product Telemetry
+- [ ] Define event purpose, owner, retention, and access policy.
+- [ ] Prefer aggregated/coarse metrics; exclude credentials, payment details, voiceprints, and private content.
+- [ ] Apply minimization, redaction, sampling, retention limits, and access controls.
+- [ ] Separate member usage views, operational telemetry, and finance reporting.
+- [ ] Assess re-identification risk and verify eligible opt-out/deletion propagation.
+- [ ] **Boundary:** do not claim anonymization without a risk assessment.
+
+### 7.131 Usage Metering, Cost Attribution, and Financial Reconciliation
+- [ ] Link tamper-evident usage events to authorized member, tenant, job, model, and pricing version.
+- [ ] Distinguish estimated/actual provider cost, member charge, fees, credits, and margin.
+- [ ] Use idempotent reserve/settle/release logic for retries, partial jobs, and failures.
+- [ ] Reconcile provider invoices and usage exports; flag unexplained variance.
+- [ ] Preserve pricing snapshots and test budgets, refunds, reversals, and negative-balance controls.
+- [ ] **Boundary:** no operational wallet or billing correctness is claimed until independently tested.
+
+### 7.132 Payment Integrity, Fraud Controls, and Dispute Operations
+- [ ] Verify signed server-to-server payment callbacks, event identity, amount, currency, destination, and idempotency.
+- [ ] Separate authorization, settlement, credit, refund, chargeback, and reversal states.
+- [ ] Apply proportionate velocity/anomaly controls and duplicate-event handling.
+- [ ] Avoid storing raw payment credentials; use provider tokenization and applicable compliance controls.
+- [ ] Audit manual adjustments, refunds, dispute evidence, and financial reconciliation.
+- [ ] **Boundary:** no payment integration or fraud-control operation is claimed without verification.
+
+### 7.133 Marketplace Publisher, Extension, and Model Supply-Chain Trust
+- [ ] Verify publisher identity, ownership, and accountability.
+- [ ] Review permissions, destinations, data access, model provenance, licenses, and update behavior.
+- [ ] Sign releases and verify artifact/dependency integrity before installation.
+- [ ] Sandbox extensions and grant least-privilege permissions.
+- [ ] Label listing verification states; support suspension, rollback, and vulnerability response.
+- [ ] Disclose sponsorships, commissions, and conflicts of interest.
+- [ ] **Boundary:** no universal publisher verification or extension sandbox is claimed.
+
+### 7.134 Model Drift, Regression, and Continuous Reliability Evaluation
+- [ ] Maintain versioned task/language/modality/safety/cost evaluation suites.
+- [ ] Compare candidate versions against stable baselines using approved representative data.
+- [ ] Track model, provider, prompt, retrieval, tool, and routing changes independently.
+- [ ] Use canary/shadow/staged rollout and rollback thresholds where supported.
+- [ ] Monitor subgroup performance, hallucination indicators, false positives, tool failures, latency, and cost.
+- [ ] Require human review for material/high-impact regressions and record release evidence.
+- [ ] **Boundary:** no stability or quality guarantee without repeatable benchmark evidence.
