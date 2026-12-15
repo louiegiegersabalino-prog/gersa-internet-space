@@ -5,7 +5,7 @@ import { createCapabilityRegistry } from "./capability-registry.js";
 import { createBaselineInputUnderstanding } from "./input-understanding.js";
 import { runResearchPipeline } from "../intelligence/orchestrator.js";
 
-const FOLLOW_UP_REFERENCE_PATTERN = /\b(it|that|those|them|same|previous|earlier|above|this one|the last one|ito|iyan|iyon|yun|yan|nito|nauna|kanina|pareho|ganyan|ganito|ulit|ipagpatuloy|ituloy|palitan|baguhin|dagdagan|bawasan|yung|naman)\b/i;
+const FOLLOW_UP_REFERENCE_PATTERN = /\b(it|that|those|them|same|previous|earlier|above|this one|the last one|ito|iyan|iyon|yun|yan|nito|nauna|kanina|pareho|ganyan|ganito|ulit|ipagpatuloy|ituloy|palitan|baguhin|dagdagan|bawasan|paano naman)\b/i;
 
 function getFollowUpTurns(message, history) {
   if (!FOLLOW_UP_REFERENCE_PATTERN.test(message) || !Array.isArray(history)) return [];
