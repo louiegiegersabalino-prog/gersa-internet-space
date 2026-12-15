@@ -193,3 +193,18 @@ See master blueprint Part 7.16 for the source audit, capability contract, data g
 - The blueprint now requires code-switch span handling, Philippine language coverage only when validated, safe Unicode/transliteration, locale-aware UX, qualified human review, dataset licensing/provenance, privacy boundaries, and honest capability labels.
 
 Source inspection only; no multilingual benchmark, external dataset review, production integration, or code change was performed.
+
+
+## 2026-12-16 follow-up: AI Knowledge, Memory, Reasoning, and Truth Verification
+
+See master blueprint Part 7.17 for source findings, truth-status contract, memory boundaries, retrieval architecture, governance, and acceptance gates.
+
+- Research orchestration gathers search leads, analyzes sources, extracts sentence candidates, and creates lexical evidence candidates. It explicitly does not assign evidence relations or verified truth.
+- Research-quality confidence is a qualitative workflow heuristic, not probability, source credibility, source independence, or proof.
+- Knowledge retrieval currently uses lexical token overlap, not semantic/vector search.
+- Knowledge records preserve reviewed status and provenance; storage functions depend on `knowledge_record_versions`, whose SQL migration is explicitly PROPOSAL ONLY.
+- The production chat flow has not been shown to use a unified knowledge/reasoning pipeline.
+- The blueprint now separates conversation context, optional user memory, project knowledge, research evidence, provider context, and privileged policy.
+- It requires provenance for material claims, explicit uncertainty and contradiction handling, user memory controls, ACL-enforced retrieval, prompt-injection defenses, reviewer authorization, and isolated migration validation.
+
+Source and migration inspection only; no live DB verification, migration execution, production integration, or code change was performed.
