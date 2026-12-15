@@ -3888,3 +3888,141 @@ The proposed index.html, sw.js, and manifest.json are useful as a learning proto
 - Deployment succeeds under root and subpath hosting with correct service-worker scope and update behavior.
 
 **Status:** target architecture and prototype review only. No WebLLM package, model, service worker, PWA manifest, app code, hosting configuration, or production deployment was added or changed by this documentation section. Offline AI is not currently claimed as implemented or verified.
+
+
+## Part 7.40 — Advanced Reasoning, Planning, and Problem-Solving Engine
+
+### Objective
+Give One Brain a disciplined way to understand difficult tasks, break them into verifiable subproblems, compare approaches, use tools safely, and validate the result. Reasoning quality must be demonstrated through outcomes and evidence—not by claiming that a model exposes or performs perfect hidden reasoning.
+
+### Architecture and controls
+1. **Task framing:** identify the user's goal, constraints, success criteria, context, risk, required freshness, and missing information. Ask one focused clarification when a missing fact materially changes the answer or action.
+2. **Problem decomposition:** represent complex work as a dependency-aware task graph with inputs, expected outputs, owners/adapters, prerequisites, and completion conditions. Keep the graph inspectable at the task/result level without exposing private internal chain-of-thought.
+3. **Strategy selection:** choose among direct answer, retrieval, calculation, code execution, research, simulation, specialist model, or human review based on task fit, confidence, latency, privacy, availability, and budget.
+4. **Evidence and assumptions:** maintain a structured distinction among user-provided facts, retrieved evidence, calculations, assumptions, estimates, inferences, opinions, and unknowns. Record source/provenance and time sensitivity where relevant.
+5. **Tool execution:** validate tool schemas and permissions; minimize data sent; use least privilege; require confirmation for paid, external, destructive, sensitive, or irreversible actions; enforce timeouts, bounded retries, idempotency, and cancellation.
+6. **Independent checks:** validate calculations with deterministic methods where possible; run code/tests for code tasks; compare evidence for research; use a second reviewer only when it adds independent value and is permitted by privacy and budget policy. Model agreement alone is not proof.
+7. **Uncertainty and stopping:** define confidence thresholds by task risk. Stop and ask, qualify, or escalate when evidence is insufficient, tools fail, constraints conflict, or the result cannot be verified.
+8. **Result delivery:** return the answer or artifact, relevant assumptions and limitations, evidence/citations when applicable, checks actually performed, and remaining actions. Never report a task as completed merely because a plan was generated.
+9. **Evaluation:** maintain privacy-minimized benchmark cases for multi-step accuracy, constraint satisfaction, tool correctness, factual grounding, calibration, robustness, multilingual/Taglish performance, accessibility, cost, and latency.
+10. **Governance:** protect against prompt injection, tool-output instruction attacks, reward hacking, circular verification, data leakage, and unauthorized agent autonomy. Human approval and existing release controls remain authoritative.
+
+### Delivery stages
+- **A — baseline:** map current chat, retrieval, tool, research, and validation paths; measure task classes and failure modes.
+- **B — reasoning contract:** define task envelope, task graph, evidence ledger, risk tier, stop conditions, and result receipt.
+- **C — bounded orchestrator:** implement one low-risk workflow behind a feature flag; retain current chat fallback.
+- **D — evaluation:** test adversarial, ambiguous, multilingual, long-running, and tool-failure cases; compare quality and cost against baseline.
+- **E — controlled rollout:** require review, monitoring, rollback, and explicit approval for high-impact or paid actions.
+
+**Status:** target architecture only. It does not claim that GERSA currently has a general-purpose reasoning engine, autonomous agent, or verified multi-step planner.
+
+
+## Part 7.41 — Scientific Research, Experimentation, and Discovery Engine
+
+### Objective
+Support disciplined research and discovery across domains while separating established knowledge from hypotheses, exploratory ideas, and experimentally supported conclusions.
+
+### Architecture and controls
+1. **Research question:** define the question, scope, jurisdiction/domain, timeframe, population or system, measurable outcomes, and inclusion/exclusion criteria.
+2. **Evidence search:** prioritize primary literature, official datasets, standards, reproducible repositories, and authoritative institutional sources. Record search strategy, source identity, dates, versions, and access limitations.
+3. **Evidence appraisal:** assess study design, sample, controls, uncertainty, bias, conflicts of interest, reproducibility, statistical limitations, and external validity. Do not equate publication or popularity with truth.
+4. **Hypothesis management:** label hypotheses and predictions as unconfirmed; record alternatives, assumptions, falsifiable predictions, and evidence that would change the conclusion.
+5. **Experiment design:** propose variables, controls, sample-size rationale, measurement methods, safety review, preregistration where appropriate, and analysis plan. Require qualified human oversight for regulated, hazardous, clinical, or real-world consequential experiments.
+6. **Reproducible analysis:** preserve dataset provenance, licenses, code/environment versions, parameters, random seeds where applicable, transformations, and analysis outputs. Use deterministic calculations and validated statistical methods where possible.
+7. **Simulation boundary:** label simulated or synthetic results clearly; never present simulation as an observed experiment or real-world measurement.
+8. **Research synthesis:** distinguish consensus, strong evidence, limited evidence, conflicting findings, hypotheses, and unknowns. Cite sources at claim level and disclose missing or inaccessible evidence.
+9. **Ethics and rights:** protect personal data, human/animal subjects, Indigenous/community knowledge, confidential research, copyright, database rights, and export/control restrictions. Do not ingest or train on restricted material without lawful authorization.
+10. **Research integrity:** detect fabricated citations, paper mills, duplicated datasets, manipulated outputs, p-hacking risks, and unsupported causal claims. Preserve corrections and retractions.
+
+### Delivery stages
+- **A — research inventory:** audit existing search/research APIs, citation handling, source storage, and answer verification.
+- **B — evidence ledger:** define source records, appraisal fields, claim-to-evidence links, and retraction/freshness handling.
+- **C — safe research workspace:** add reproducible notebooks/workflows only with isolated execution and data permissions.
+- **D — evaluation:** test citation accuracy, evidence synthesis, uncertainty calibration, reproducibility, and domain-specific safety.
+- **E — expert review:** require qualified review before consequential scientific, medical, engineering, legal, or public-policy use.
+
+**Status:** target architecture only. No scientific discovery capability, laboratory integration, validated research workflow, or domain-expert certification is claimed as implemented.
+
+
+## Part 7.42 — Multimodal Perception and Cross-Modal Understanding Engine
+
+### Objective
+Allow One Brain to interpret user-authorized text, images, documents, audio, video, and structured media in one consistent workflow, while preserving modality-specific uncertainty, privacy, and provenance.
+
+### Architecture and controls
+1. **Input identification:** detect actual file/media type from content and safe metadata, not filename alone. Validate size, encoding, duration, dimensions, archive structure, and supported codecs before processing.
+2. **Secure preprocessing:** isolate parsers and decoders; defend against malformed files, decompression bombs, malicious metadata, embedded scripts, prompt injection in documents/images/audio, and unsafe links. Apply malware scanning where supported.
+3. **Image understanding:** distinguish visible observations from inferred identity, intent, context, text, or location. Preserve image regions/pages and OCR confidence; do not infer sensitive traits.
+4. **Document understanding:** retain page/slide/sheet boundaries, tables, captions, layout, citations, and extraction confidence. For scanned or visual-heavy files, inspect page images rather than relying only on incomplete text extraction.
+5. **Audio understanding:** identify language and speech segments with confidence; separate transcription, speaker diarization, sound-event description, translation, and interpretation. Do not assert speaker identity from voice alone.
+6. **Video understanding:** sample frames and audio with timestamps; preserve temporal order and gaps. Clearly disclose sampling limits and distinguish observed frames/audio from inferred events.
+7. **Cross-modal alignment:** link transcript segments to timestamps, OCR text to page/region, video events to frames, and generated summaries to source segments. Never fabricate missing alignment.
+8. **Language and culture:** preserve original script, dialect, transliteration, code-switching, Taglish, idioms, and cultural context. Mark uncertain language identification or translation.
+9. **MOES routing:** select only adapters whose modality, file limits, language, privacy, region, entitlement, and cost are verified. Show unsupported or unconfigured capabilities honestly.
+10. **Consent and retention:** disclose external processing before upload where required; minimize transfer; respect user permissions, retention, deletion, and tenant boundaries. Do not place private media in public caches or training datasets without valid authorization.
+11. **Output verification:** attach source references, timestamps/pages/regions, extraction warnings, and confidence/uncertainty. Require user confirmation before consequential actions based on ambiguous perception.
+12. **Accessibility:** support captions, transcripts, alt text, keyboard/touch operation, and clear alternatives when a modality cannot be processed.
+
+### Acceptance criteria
+- Test supported formats, corrupted and oversized files, adversarial embedded instructions, OCR/transcription errors, multilingual and noisy media, and partial extraction.
+- Verify every claim can be traced to the relevant page, region, timestamp, or input segment where technically possible.
+- Confirm unsupported modalities never silently fall through to an unrelated provider or imply successful analysis.
+- Inspect network transfer, permissions, deletion, and tenant isolation for every processing adapter.
+
+**Status:** target architecture and audit requirements only. Existing individual image, file, audio, or video features must be audited separately; this section does not claim universal multimodal perception is implemented.
+
+
+## Part 7.43 — Long-Term Memory, Personalization, and User-Control Governance
+
+### Objective
+Provide useful continuity across sessions without turning every conversation into permanent memory, training data, or unrestricted cross-user knowledge.
+
+### Architecture and controls
+1. **Separate data classes:** distinguish temporary conversation context, user-approved preferences, durable user memory, project/workspace state, organization knowledge, public knowledge, audit/security records, and model-training datasets.
+2. **Purpose limitation:** store a memory only for a defined user benefit and permitted purpose. Do not infer consent from ordinary use or silently convert private conversations into training examples.
+3. **Minimization:** retain concise, actionable facts rather than unnecessary transcripts. Avoid storing credentials, secrets, payment data, sensitive personal data, or speculative personal inferences as ordinary personalization memory.
+4. **Provenance and freshness:** record origin, timestamp, confidence, scope, expiry/review date, and whether a detail was explicitly stated or inferred. Reconfirm details that may have changed.
+5. **User controls:** provide understandable review, correction, disable, export, and deletion workflows. Explain that deletion may also require removing copies from source conversations, files, indexes, backups, and connected systems according to retention policy.
+6. **Isolation:** enforce account, workspace, organization, and role boundaries in every read/write and retrieval path. A memory must never become visible to another user or tenant by similarity search alone.
+7. **Retrieval discipline:** retrieve only relevant memory for the current purpose; do not over-personalize or let stale memory override current instructions. Resolve contradictions by recency, explicit correction, and asking when ambiguity materially matters.
+8. **Security:** encrypt data in transit and at rest where supported; enforce RLS/server authorization, audit sensitive access, protect backups, and defend memory writes against prompt injection and poisoning.
+9. **Memory versus learning:** explicitly distinguish remembering a user preference, updating a knowledge record/index, curating a dataset, fine-tuning model weights, and foundation-model pretraining. None implies another.
+10. **Lifecycle:** support expiry, periodic review, correction propagation, deletion from derived indexes, backup expiry, and documented legal/security retention exceptions.
+11. **Evaluation:** test relevance, precision, stale-memory handling, contradiction resolution, user control, deletion propagation, cross-tenant isolation, and privacy leakage.
+
+### Delivery stages
+- **A — data-flow audit:** locate all current memory, history, profile, file, retrieval, and telemetry stores.
+- **B — memory schema and policy:** define data classes, purpose, provenance, retention, sensitivity, and user controls.
+- **C — isolated implementation:** add scoped read/write APIs with authorization and explicit controls; do not alter current history behavior without compatibility tests.
+- **D — deletion and privacy tests:** verify end-to-end removal or clearly disclose retained copies and legal exceptions.
+- **E — rollout:** opt-in, transparent, observable, and reversible.
+
+**Status:** target governance architecture only. Existing chat-history persistence must not be described as a complete long-term memory system.
+
+
+## Part 7.44 — Simulation, Scenario Analysis, and Digital Twin Engine
+
+### Objective
+Enable safe exploration of “what if” scenarios for systems, workflows, businesses, infrastructure, and projects without confusing modeled outcomes with observed reality or guaranteed predictions.
+
+### Architecture and controls
+1. **Model definition:** identify the real-world system, boundary, purpose, stakeholders, variables, units, constraints, time horizon, and decision context.
+2. **Data lineage:** document every input's source, timestamp, quality, license, missingness, and transformation. Separate measured data, user assumptions, estimates, and synthetic data.
+3. **Model selection:** choose a transparent rules model, spreadsheet, statistical model, discrete-event simulation, agent-based model, or physics-based/digital-twin approach appropriate to the question. Do not use an elaborate simulation when a simpler calculation is sufficient.
+4. **Calibration and validation:** compare against independent observations and known baselines; report fit, error, sensitivity, and limits. Keep calibration data separate from validation data where appropriate.
+5. **Uncertainty analysis:** test plausible parameter ranges, scenarios, sensitivity, and failure cases. Present ranges and assumptions rather than false precision.
+6. **Scenario controls:** label baseline, optimistic, pessimistic, stress, and user-defined scenarios; preserve parameter versions so results can be reproduced and compared.
+7. **Safety boundary:** simulations are decision support, not authorization to control physical equipment, execute financial trades, deploy infrastructure, or make high-impact decisions. Require expert/human review and external safety controls before real-world actuation.
+8. **Digital twin distinction:** a dashboard or static 3D model is not a live digital twin. A live twin requires validated synchronization, timestamped telemetry, state estimation, access control, monitoring, and safe handling of stale/disconnected data.
+9. **Security and privacy:** authenticate data sources, isolate tenants, minimize sensitive telemetry, defend model inputs against tampering, and audit any connection to operational systems.
+10. **Result communication:** state what was simulated, what was measured, assumptions, model version, data freshness, uncertainty, and what the result cannot establish.
+11. **Cost controls:** estimate compute/data costs before large simulations; apply quotas, cancellation, bounded execution, and user approval for paid resources.
+
+### Delivery stages
+- **A — use-case shortlist:** identify low-risk business/project planning scenarios first.
+- **B — deterministic prototype:** implement a transparent, reproducible model with synthetic or approved sample data.
+- **C — validation:** compare outputs against known cases and independent measurements.
+- **D — governed connectors:** only then consider live data feeds or operational integrations with explicit permissions.
+- **E — controlled release:** publish limitations, model lineage, safety review, cost, and rollback controls.
+
+**Status:** target architecture only. No live digital twin, physical-system control, validated simulator, or predictive guarantee is claimed as implemented.
