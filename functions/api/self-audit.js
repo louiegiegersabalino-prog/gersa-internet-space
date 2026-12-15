@@ -178,13 +178,98 @@ async function runRepositoryCodeAudit() {
   }
 }
 
+
+const AI_AUDIT_FILES = [
+  "functions/api/chat.js",
+  "functions/api/drama/generate.js",
+  "functions/_lib/engines/index.js",
+  "functions/_lib/engines/gemini.js",
+  "functions/_lib/engines/groq.js",
+  "functions/_lib/engines/openai.js",
+  "functions/_lib/engines/anthropic.js",
+  "src/components/DramaCreator.jsx"
+];
+
+async function runAIConsistencyAudit() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SOURCE_SCAN_TIMEOUT_MS);
+  try {
+    const entries = await Promise.all(AI_AUDIT_FILES.map(async path => {
+      const response = await fetch(`https://raw.githubusercontent.com/${REPOSITORY}/main/${path}`, { signal: controller.signal });
+      if (!response.ok) return { path, source: null };
+      const source = await response.text();
+      return { path, source: source.length <= SOURCE_FILE_BYTES_LIMIT ? source : null };
+    }));
+    const byPath = Object.fromEntries(entries.map(entry => [entry.path, entry.source]));
+    const findings = [];
+    const add = (id, title, status, detail, files = []) => findings.push({ id, title, status, detail, files });
+    const chat = byPath["functions/api/chat.js"] || "";
+    const drama = byPath["functions/api/drama/generate.js"] || "";
+    const router = byPath["functions/_lib/engines/index.js"] || "";
+
+    const coreFilesAvailable = Boolean(chat && drama && router);
+    add("shared-engine-router", "Shared AI engine router",
+      coreFilesAvailable && /runEngine/.test(chat) && /runEngine/.test(drama) && /ENGINES\s*=/.test(router) ? "pass" : "warning",
+      coreFilesAvailable
+        ? "Checks whether the main chat and Story & Scene Creator both use the shared provider router. This does not prove identical prompts or behavior."
+        : "One or more core routing files could not be inspected.",
+      ["functions/api/chat.js", "functions/api/drama/generate.js", "functions/_lib/engines/index.js"]);
+
+    const hasConversationContext = /body\.(?:messages|history|conversation|context)\b/.test(chat);
+    add("conversation-context", "Conversation context forwarding",
+      hasConversationContext ? "pass" : "warning",
+      hasConversationContext
+        ? "The chat endpoint appears to accept a conversation-context field. Verify its validation, limits, ownership, and provider forwarding."
+        : "The main chat endpoint appears to send only the current message to the engine. Follow-up questions may lose earlier context.",
+      ["functions/api/chat.js", "functions/_lib/engines/index.js"]);
+
+    const providerFiles = ["gemini", "groq", "openai", "anthropic"];
+    const providerStatus = providerFiles.map(name => {
+      const source = byPath[`functions/_lib/engines/${name}.js`] || "";
+      return { name, available: Boolean(source), hasIdentity: /GERSA_SYSTEM_INSTRUCTION/.test(source) };
+    });
+    const missingIdentity = providerStatus.filter(item => item.available && !item.hasIdentity).map(item => item.name);
+    const unavailableProviders = providerStatus.filter(item => !item.available).map(item => item.name);
+    add("provider-identity-policy", "Consistent GERSA identity instructions",
+      missingIdentity.length || unavailableProviders.length ? "warning" : "pass",
+      missingIdentity.length
+        ? `GERSA identity instructions were not detected in: ${missingIdentity.join(", ")}. Provider responses may differ in identity and safety guidance.`
+        : unavailableProviders.length
+          ? `Could not inspect provider adapters: ${unavailableProviders.join(", ")}.`
+          : "GERSA identity instruction markers were detected in all inspected provider adapters. Prompt equivalence still requires deeper review.",
+      providerFiles.map(name => `functions/_lib/engines/${name}.js`));
+
+    add("specialist-workflow", "Specialist workspace routing",
+      /\/api\/drama\/generate/.test(byPath["src/components/DramaCreator.jsx"] || "") && /runEngine/.test(drama) ? "pass" : "warning",
+      "Story & Scene Creator uses a dedicated workflow and task prompt over the shared provider router. This is a specialist execution path, not proof of a separate AI brain.",
+      ["src/components/DramaCreator.jsx", "functions/api/drama/generate.js"]);
+
+    const failed = entries.filter(entry => !entry.source).map(entry => entry.path);
+    const warnings = findings.some(item => item.status === "warning");
+    return {
+      mode: "read-only-ai-consistency",
+      generated_at: new Date().toISOString(),
+      repository: REPOSITORY,
+      branch: "main",
+      inspected_file_count: entries.length - failed.length,
+      expected_file_count: AI_AUDIT_FILES.length,
+      failed_files: failed,
+      checks: findings,
+      overall_status: failed.length ? "partial" : warnings ? "attention" : "healthy",
+      disclaimer: "Static architecture checks only. They do not execute models or prove response quality, safety, or behavioral equivalence. Findings require human review; no AI provider was called and no code or data was changed."
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function onRequestGet({ request, env }) {
   try {
     const verified = await verifyMember(request, env);
     if (verified.error) return verified.error;
 
     const scope = new URL(request.url).searchParams.get("scope") || "runtime";
-    if (scope === "code") {
+    if (scope === "ai-consistency") {\n      try {\n        return json(await runAIConsistencyAudit());\n      } catch (error) {\n        console.error("[GERSA AI CONSISTENCY AUDIT ERROR]", { name: error?.name || "Error" });\n        return json({ error: "The AI consistency audit could not complete. Please try again later." }, 503);\n      }\n    }\n    if (scope === "code") {
       try {
         return json(await runRepositoryCodeAudit());
       } catch (error) {
