@@ -105,6 +105,18 @@ describe("One Brain V3 baseline composition", () => {
     expect(result.needs_user_clarification).toBe(false);
   });
 
+  it.each(["Tuloy lang", "Sige", "Salamat", "Ka musta ka?"])(
+    "routes ordinary Filipino conversation without clarification: %s",
+    async (message) => {
+      const createBaseline = (await import("./input-understanding.js")).createBaselineInputUnderstanding;
+      const understand = await createBaseline();
+      const result = await understand(message);
+
+      expect(result.primary_intent).toBe("question");
+      expect(result.needs_user_clarification).toBe(false);
+    }
+  );
+
   it("uses the repository's implemented language and intent analyzers", async () => {
     const createBaseline = (await import("./input-understanding.js")).createBaselineInputUnderstanding;
     const understand = await createBaseline();
