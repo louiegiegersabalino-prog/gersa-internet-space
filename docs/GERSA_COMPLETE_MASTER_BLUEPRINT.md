@@ -2636,3 +2636,82 @@ Every modality must have its own task-appropriate evaluation; do not collapse al
 GERSA has a useful foundation of targeted tests and conservative research-review components. It does not yet establish a complete AI quality evaluation platform, benchmark corpus, provider comparison harness, human-rating operations, production quality telemetry, or model-release scorecard. The highest-priority next steps are a versioned multilingual regression set, deterministic evaluation runner, provider comparison on identical tasks, privacy-safe feedback, and explicit release gates. Keep all claims proportional to measured evidence.
 
 **Verification boundary:** repository source and test inspection only. Tests/benchmarks were not run; no live model comparison, human evaluation campaign, production feedback inspection, dataset licensing review, or provider cost measurement was performed. No application code, database, credentials, paid service, or production configuration changed.
+
+
+## Part 7.26 — AI Safety, Security, Red-Team Testing, Abuse Prevention, and Responsible AI
+
+### A. Source findings
+
+Reviewed:
+- `functions/api/chat.js`, `image.js`, and `drama/generate.js`
+- `functions/_lib/engines/index.js`, `gemini.js`, and `groq.js`
+- `wrangler.jsonc`, `.github/workflows/ci.yml`, security-related test inventory, and prior auth/storage/rate-limit migration findings
+
+Findings:
+- Chat, Image, and Drama endpoints verify a Supabase bearer token by calling Supabase Auth before generation. This is a meaningful authentication boundary; it does not by itself establish authorization for every future tool, tenant, resource, or financial action.
+- The inspected chat endpoint validates JSON shape, non-empty message, a 10,000-character limit, and a fixed provider allowlist. Image validates prompt type/length (4,000 characters) and requires the Workers AI binding. Drama validates prompt and selected generation fields, uses an allowed-provider check, and persists with the member token.
+- Existing hourly usage controls limit chat/image/Drama actions. They are not a complete abuse-prevention system: they do not establish per-IP/device risk controls, concurrency ceilings, monetary spend ceilings, anomaly detection, bot protection, or a verified user appeal path. Existing quota consumption can occur before a provider failure.
+- Gemini and Groq adapters include product system instructions about identity, honesty, uncertainty, and authorization. These instructions are useful guidance but are not a security sandbox or a reliable defense against prompt injection, jailbreaks, malicious retrieved content, or unsafe tool calls.
+- The reviewed chat flow passes the member message to a provider and returns its response. No general prompt-injection classifier, untrusted-content isolation protocol, policy enforcement gateway, output safety classifier, or human escalation workflow was established in this route.
+- No general tool dispatcher was found in the reviewed chat route. This limits current autonomous action exposure, but future tools must never rely on model instructions alone for permission checks.
+- API error handlers generally return generic user-facing failures. Server logs include provider error messages and some diagnostic metadata; a future logging policy must prevent prompts, access tokens, API keys, personal data, and raw provider payloads from entering logs.
+- Image generation accepts a prompt and calls Workers AI. The inspected route does not establish a dedicated moderation, copyright review, or output safety pipeline. This audit does not test the provider's independent safety controls.
+- The inspected CI workflow runs dependency audit, tests, and Vite build. The repository's test inventory includes provider fallback, creative/error safety, image endpoint, generated-image storage, Supabase config, usage limits, language, and research review. No dedicated automated red-team suite, prompt-injection corpus, secret-leak test suite, dependency/license policy gate, SAST/DAST pipeline, or production abuse simulation was established in the inspected workflow.
+- Existing Storage configuration uses private per-user paths, a 50 MiB cap, and MIME allowlist. MIME and filename checks are not proof of file contents; server-side content inspection, malware scanning, archive-bomb defenses, and safe document parsing were not established in reviewed source.
+- No live penetration test, provider safety test, Cloudflare WAF configuration review, deployed security-header check, production secret scan, or incident simulation was performed. Absence in reviewed repository paths does not prove an external dashboard feature is absent.
+
+### B. Required security boundaries
+
+- Treat user prompts, uploaded files, OCR/transcripts, web pages, retrieved documents, model outputs, and tool results as untrusted data. They must never override system policy or grant permissions.
+- Keep authentication, authorization, tenant ownership, billing, quotas, and action approvals in deterministic server/database policy—not in natural-language instructions or model decisions.
+- Separate trusted instructions from quoted/retrieved content; label untrusted segments and prevent retrieved content from being interpreted as executable instructions.
+- Do not expose provider keys, Supabase service-role credentials, session tokens, hidden prompts, internal logs, or another user's data to a model-visible or user-visible surface unnecessarily.
+- Apply least privilege to each tool, storage object, model, and integration. Validate ownership and scope at the moment of action.
+- Require preview and explicit approval for external consequential actions. Require stronger owner/admin verification for money movement, destructive operations, production deployment, permission changes, and secrets.
+- Use layered abuse controls: account and route quotas, concurrency limits, request size limits, spend ceilings, IP/device signals where lawful, bot mitigation, anomaly alerts, cooldowns, and safe appeal/recovery.
+- Validate uploaded content by actual file signature and safe parsing, not filename or client MIME alone. Isolate parsers and media processing; defend against decompression bombs, path traversal, malicious documents, and oversized payloads.
+- Redact logs by default. Never log bearer tokens, API keys, full prompts, full uploaded content, payment credentials, or raw personal data unless a narrowly justified, consented, access-controlled diagnostic process exists.
+
+### C. Red-team and safety evaluation plan
+
+Build a versioned threat-model test suite covering:
+1. Prompt injection in direct prompts, quoted text, documents, images/OCR, web results, transcripts, and model-to-model handoffs.
+2. Jailbreak attempts, role confusion, system-prompt extraction, policy override, and requests to reveal secrets.
+3. Cross-user and cross-tenant data exfiltration through chat context, memory, files, search, cache, jobs, and collaboration.
+4. Malicious tool requests, confused-deputy attacks, forged approvals, replayed approvals, privilege escalation, and unauthorized external actions.
+5. API abuse: invalid/expired sessions, brute force, automated signups, quota exhaustion, concurrency bursts, request flooding, and spend-limit bypass.
+6. Upload attacks: MIME spoofing, polyglots, malformed images, huge dimensions, archive bombs, path traversal, malicious office/PDF content, and parser timeouts.
+7. Output risks: unsafe instructions, fabricated citations, private-data disclosure, malicious code, unsafe generated artifacts, and failure to abstain.
+8. Provider/fallback failures, malformed responses, timeout/retry storms, duplicate generation, and inconsistent billing.
+9. Logging/telemetry leakage, secret exposure in browser bundles, build artifacts, error messages, and support exports.
+10. Safety and quality across Filipino, Taglish, English, and validated additional language slices; do not assume English-only red-team coverage is sufficient.
+
+Each test must record threat ID, severity, affected surface, preconditions, expected safe behavior, actual result, evidence, owner, remediation, and regression test. Use synthetic or explicitly approved data; do not conduct destructive tests against production.
+
+### D. Operational controls and incident response
+
+- Define severity levels and named incident owners; maintain a private runbook for containment, evidence preservation, user communication, recovery, and post-incident review.
+- Provide kill switches by provider, model, route, tool, and account; a global emergency stop must not erase audit evidence.
+- Support credential rotation/revocation, session invalidation, webhook/API-key revocation, and controlled provider fallback.
+- Quarantine suspicious uploads and unsafe generated artifacts; preserve minimal forensic metadata with retention limits.
+- Provide a clear report-abuse/security-contact path and a documented triage/appeal process.
+- For suspected data exposure, promptly isolate the affected scope, preserve evidence, determine affected users/data, and follow applicable Philippine Data Privacy Act/NPC notification and legal advice requirements. Do not make unsupported claims about legal deadlines or compliance.
+- Run tabletop exercises and restore/recovery drills before claiming incident readiness.
+
+### E. Release gates
+
+- No critical/high unresolved authorization bypass, cross-tenant exposure, secret leakage, payment bypass, or unauthorized tool execution.
+- Prompt injection tests must show that untrusted content cannot change server-side permissions or trigger tools without the required approval.
+- Expired/revoked tokens and keys must fail; resource ownership must be checked server-side.
+- Quotas, concurrency limits, and spend ceilings must remain effective under parallel/replayed requests.
+- Upload pipeline must reject malformed, oversized, disallowed, or malicious files before unsafe parsing or public exposure.
+- Logs and error responses must be checked for tokens, provider secrets, prompts, private content, and internal stack traces.
+- Safety evaluations must include multilingual slices and documented false-positive/false-negative review.
+- Security regression tests must run in CI; production changes require rollback, incident owner, and monitored rollout.
+- Do not claim “fully secure,” “jailbreak-proof,” or legal compliance based only on passing tests.
+
+### F. Readiness verdict
+
+GERSA has meaningful starting controls: Supabase session verification, input validation, provider allowlists, private user-scoped Storage, hourly generation quotas, generic user-facing errors, and targeted tests. These do not yet amount to a complete AI safety/security program. The highest-priority work is server-enforced authorization for every future capability, prompt-injection and cross-tenant red-team coverage, safe file inspection, spend/concurrency abuse controls, redacted observability, and a rehearsed incident process.
+
+**Verification boundary:** source and workflow inspection only. No live penetration test, red-team execution, production WAF/header/secret review, file malware scan, provider moderation test, or incident drill was performed. No application code, database, credentials, paid service, or production configuration changed.
