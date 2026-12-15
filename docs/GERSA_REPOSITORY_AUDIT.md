@@ -1234,3 +1234,14 @@ See Master Blueprint Part 7.36. This follow-up captures the desired experience: 
 - [ ] Preserve attribution/notices and enforce commercial, redistribution, and training restrictions.
 - [ ] Provide rights-holder reporting, dispute review, and takedown/restriction workflows.
 - [ ] **Boundary:** no ownership, exclusivity, copyrightability, or non-infringement guarantee.
+
+
+### 7.95-A Natural conversational behavior and vocal expression
+- [ ] Test natural back-and-forth dialogue, context continuity, topic changes, concise acknowledgements, and useful clarification without repetitive scripted phrasing.
+- [ ] Evaluate prosody separately: intonation, pitch variation, pacing, pauses, emphasis, warmth, and sentence-level tone on each supported voice/model.
+- [ ] Test appropriate shifts among casual, encouraging, curious, calm, serious, professional, and playful delivery without forced emotion or inappropriate humor.
+- [ ] Verify Filipino, English, Taglish, respectful address, names, and local expressions without caricatured accents or unsupported dialect claims.
+- [ ] Ensure users can select/reset delivery style and pace; personality settings must not override truthfulness, safety, or user intent.
+- [ ] Confirm spoken output preserves the approved text's meaning, caveats, uncertainty, and factual content.
+- [ ] Test that emotional delivery never pressures purchases, manufactures urgency, conceals uncertainty, or impersonates a real person.
+- [ ] **Boundary:** natural conversational behavior and expressive prosody are design targets, not proof of human emotion, consciousness, or model capability; verify per model, language, and device.
