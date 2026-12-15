@@ -104,7 +104,6 @@ async function loadConversationHistory({ supabaseUrl, anonKey, token, userId, co
   while (normalized.length && totalCharacters > 18000) {
     totalCharacters -= normalized.shift().content.length;
   }
-  normalized.push({ role: "user", content: currentMessage.slice(0, 6000) });
   return normalized;
 }
 
