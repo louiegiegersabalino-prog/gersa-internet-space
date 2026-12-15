@@ -18,6 +18,7 @@ describe("GERSA Anthropic conversation context", () => {
         { role: "assistant", content: "Got it." }
       ]
     });
+    expect(body.system).toContain("GERSA AI");
     expect(body.messages).toEqual([
       { role: "user", content: "My project is GERSA." },
       { role: "assistant", content: "Got it." },
