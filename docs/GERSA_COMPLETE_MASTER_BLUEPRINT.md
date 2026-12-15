@@ -2365,3 +2365,101 @@ Role names are design targets, not current implemented roles. Split sensitive pe
 The reviewed source supports authenticated personal accounts and per-user ownership/RLS patterns, but does not establish a complete platform admin RBAC system, organization/tenant membership, team workspace, enterprise entitlement service, or scoped admin console. Treat GERSA as a personal-account foundation until these capabilities are implemented and tested. The highest-priority security work is to establish authoritative server-side roles and tenant-aware authorization before introducing shared workspaces, admin finance tools, or enterprise customer data.
 
 **Verification boundary:** repository source and migration review only. No live Auth configuration, production role, database grants, RLS state, Cloudflare secret, or enterprise tenant was verified. No application code, migration, account, secret, or production setting was changed.
+
+
+## Part 7.23 — Public API Platform, Developer Portal, API Keys, Webhooks, and External Integrations
+
+### A. Current source findings
+
+- The reviewed Cloudflare Pages API surface contains three POST generation routes: `/api/chat`, `/api/image`, and `/api/drama/generate`, plus shared helper modules. These are authenticated application endpoints, not yet a documented general-purpose developer API product.
+- The inspected routes authenticate using a Supabase bearer access token and verify it against the Supabase Auth user endpoint. Chat and Image validate that a token is present and accepted; Drama also reads the returned user ID for user-scoped persistence.
+- Chat accepts a message and a fixed provider allowlist; Image accepts a prompt and uses the Workers AI binding; Drama accepts prompt/configuration and saves generated project data. Request and response contracts are route-specific.
+- The three routes do not expose a shared versioned API contract, API version prefix, OpenAPI/Swagger specification, developer onboarding flow, SDK package, API usage dashboard, key issuance/revocation UI, or per-key permission scopes in the reviewed source.
+- No API-key hashing/storage/rotation/revocation service, OAuth client registration, machine-to-machine client credentials flow, or organization-scoped service identity was found in the reviewed source.
+- Existing authentication uses end-user Supabase access tokens. A Supabase user token is not a substitute for a long-lived, scoped developer API key or workload identity.
+- Existing `consume_ai_usage_limit` enforcement applies fixed hourly limits by authenticated user/action. It is not a per-API-key quota, per-organization spend limit, request-rate tier, or billable usage ledger.
+- No general inbound webhook receiver, outbound webhook subscription/delivery system, signing-secret management, retry queue, delivery history, replay protection, or webhook test console was found in the reviewed source.
+- The reviewed provider adapters are internal server-side integrations. Their existence does not establish a customer-facing integration catalogue, third-party OAuth connection manager, external partner API, or marketplace for developers.
+- `wrangler.jsonc` declares the Pages build output and Workers AI binding. It does not itself establish a public API gateway, custom-domain policy, rate limiting, API key vault, or API observability configuration.
+- No live external client, API key, OAuth application, webhook, production gateway, or third-party integration was created or tested.
+
+### B. Target API product architecture
+
+1. **API gateway/front door:** one documented public API surface with versioned routes (for example `/api/v1`) while keeping internal application routes private or separately protected.
+2. **Identity:** support human user sessions separately from machine clients. Machine identity must be organization-owned, revocable, scoped, and attributable to a responsible owner.
+3. **API credential service:** issue high-entropy credentials once, store only a strong one-way hash (or use a managed secret vault where appropriate), show only a short prefix/last-used metadata, support expiry, rotation, immediate revocation, and audit history.
+4. **Scope/authorization engine:** grant least-privilege scopes such as `chat:generate`, `image:generate`, `drama:generate`, `files:read`, `projects:write`, `usage:read`, and `billing:read`. Separate read/write, personal/organization, and financial permissions.
+5. **Tenant binding:** every key belongs to an organization or personal workspace and is constrained by active membership, resource ownership, plan entitlement, and allowed budget. Never trust a tenant ID supplied by the client without server-side membership verification.
+6. **Versioned contracts:** publish OpenAPI specifications, stable request/response schemas, pagination, error codes, idempotency behavior, deprecation policy, and compatibility guarantees.
+7. **Execution pipeline:** validate schema → authenticate client → authorize scope/tenant → check entitlement and budget → apply rate/concurrency limits → execute capability → validate output → persist artifact → meter/settle → return request ID and safe result metadata.
+8. **Developer experience:** portal with account/organization setup, API docs, sandbox/test mode, credential management, code examples, SDKs, request logs, usage/limits, webhook configuration, and support/reporting paths.
+
+### C. API credential security
+
+- Never store plaintext API keys in database rows or return a full key again after creation. Display the secret only once at issuance.
+- Use cryptographically secure random generation and a versioned key format with a non-secret identifier/prefix for lookup; store a strong hash and metadata, not reversible plaintext.
+- Scope keys to one owner/organization, environment (test vs live), permitted APIs, expiry, allowed budget, and optional network restrictions. Avoid broad all-access keys by default.
+- Support immediate revoke, rotation overlap windows, expiry, last-used timestamp, last-used IP/device metadata where lawful, and alerts for suspicious usage.
+- Keep keys out of URLs, browser bundles, local storage, logs, analytics, screenshots, and error messages. For browser-based integrations, use a backend-for-frontend or short-lived delegated tokens; do not embed long-lived secret keys in public JavaScript.
+- Store provider and webhook secrets in server-side secret management; separate production and test credentials and environments.
+- Require strong authentication/MFA for credential creation, reveal-once issuance, rotation, and revocation. Log actor, key ID, scopes, organization, reason, and outcome without recording secret values.
+- Detect leaked/replayed credentials, unusual geography/volume, excessive failures, scope probing, and sudden spend changes; support automated throttling and revocation.
+
+### D. Rate limits, quotas, and billing
+
+- Separate request-rate limits (requests per second/minute), concurrency limits, daily/monthly usage quotas, storage limits, and monetary spend ceilings.
+- Apply limits at multiple dimensions: API key, user, organization, endpoint, model/provider, IP/abuse signal, and global provider budget.
+- Return predictable 429 responses with `Retry-After`, stable error codes, and documented retry guidance. Do not ask clients to retry non-idempotent generation blindly.
+- Require idempotency keys for billable generation and state-changing operations; persist request status so a retry does not create duplicate jobs or charges.
+- Estimate/reserve the maximum approved cost before provider execution; settle only after verified success and release unused reservation on failure/cancellation. This must integrate with the wallet/credit ledger blueprint, not invent a separate balance.
+- Show API consumers usage by key, endpoint, model, request ID, units, provider cost, platform fee, credits/cash impact, and period. Keep organization-level finance visibility permission-scoped.
+- Enforce hard spend caps and provider-level circuit breakers. Never allow an API key to bypass the same safety, privacy, entitlement, and budget rules as the GERSA UI.
+- Define test/sandbox credentials and simulated billing clearly; sandbox requests must not reach paid providers or incur real charges unless explicitly stated.
+
+### E. Webhook architecture
+
+- Support outbound event subscriptions for selected events such as generation.completed/failed, artifact.ready, usage.threshold, payment.succeeded/refunded, and project.updated only when each event is supported and the subscriber is authorized.
+- Sign each delivery using a per-endpoint secret and a modern HMAC signature with timestamp and event ID; document canonical signing input and constant-time verification expectations.
+- Include stable event IDs, schema version, creation time, attempt number, and minimal payload. Consumers must be able to deduplicate by event ID.
+- Require HTTPS, validate endpoint ownership, restrict private/link-local/loopback destinations, defend against DNS rebinding and SSRF, and revalidate redirects/targets.
+- Retry transient failures with bounded exponential backoff and jitter; stop on permanent failures or repeated delivery failure, expose dead-letter state, and let owners replay only authorized events.
+- Prevent replay using signed timestamps and a bounded acceptance window. Rotate endpoint secrets and support overlapping secret versions.
+- Provide delivery logs, response status/latency, redacted payload preview, test event, pause/resume, delete, and secret rotation.
+- Inbound webhooks must verify provider signatures, timestamp/replay protection, expected event types, account/merchant binding, and idempotency before changing financial or account state.
+- A webhook delivery accepted by the receiver is not proof that the final downstream business action completed.
+
+### F. OAuth and third-party integrations
+
+- Use OAuth 2.0 Authorization Code with PKCE for user-delegated integrations; use least scopes, exact redirect URI allowlists, state/nonce validation, secure refresh-token rotation, and revocation.
+- Store access/refresh tokens encrypted server-side, never in browser-readable tables or logs. Restrict access by integration service identity and tenant.
+- Separate user-delegated integrations from organization-owned service connections and platform-managed provider credentials.
+- Show connected account, granted scopes, data access, last sync, failure state, and a clear disconnect/revoke control.
+- Build a connector registry with provider identity, supported actions, scopes, data classes, region, retention, pricing, status, and verification date. Do not label a connector “available” until credentials, contract, permissions, and end-to-end tests are verified.
+- Treat external content as untrusted input; defend against prompt injection, malicious files, SSRF, unsafe redirects, and cross-tenant data exfiltration.
+- Require explicit user approval before external consequential actions such as send, publish, submit, delete, purchase, or share.
+
+### G. Developer portal, support, and lifecycle
+
+- Provide API quickstart, OpenAPI docs, authentication guide, error catalogue, rate-limit policy, idempotency guide, webhook verification guide, SDK examples, changelog, and status/incident notices.
+- Include separate test/live environments, sample requests, mock responses, safe test credentials, and no-cost local examples where feasible.
+- Offer per-key request history with correlation IDs, redacted input/output metadata, latency, status, model/provider, quota result, and billing references. Never expose secrets or other tenants' data.
+- Version API and SDKs, publish deprecation timelines, use additive changes where possible, and provide migration notices.
+- Provide abuse reporting, key compromise response, organization ownership transfer, integration revocation, and data export/deletion processes.
+- Define service availability and support promises only after monitoring, capacity, incident response, and operational readiness are demonstrated.
+
+### H. Acceptance and release gates
+
+- Credential tests for entropy, hash-only storage, reveal-once behavior, rotation, expiry, revocation, scope enforcement, and secret redaction.
+- Authentication/authorization tests for expired user tokens, revoked API keys, wrong tenant, insufficient scopes, suspended organization, and unauthorized endpoint access.
+- Rate-limit tests for per-key/user/tenant/model/IP/global dimensions, concurrency, Retry-After, circuit breakers, and spend ceilings.
+- Idempotency tests proving duplicate client retries do not create duplicate provider jobs, artifacts, wallet reservations, or charges.
+- Webhook tests for HMAC verification, timestamp/replay rejection, duplicate event IDs, endpoint SSRF protections, retries, dead-letter handling, secret rotation, and replay authorization.
+- OAuth tests for PKCE, redirect allowlists, state validation, token encryption/rotation/revocation, least scopes, and tenant isolation.
+- Contract tests generated from OpenAPI; SDK compatibility tests; load tests; abuse/security tests; sandbox/live separation tests; and documented incident/key-compromise runbooks.
+- Financial tests proving API usage cannot bypass entitlement, reservation, settlement, refunds, or reconciliation controls.
+
+### I. Readiness verdict
+
+GERSA currently has a small set of authenticated Pages generation endpoints and internal provider adapters. It does not yet establish a public developer API product with machine credentials, versioned contracts, API-key management, per-key/organization quotas, webhooks, OAuth integration management, SDKs, or developer portal. The safest path is to stabilize and version the existing server endpoints, build shared identity/scope/tenant authorization and idempotent metering first, then add API credentials and webhooks, and only afterward expose a developer marketplace or enterprise API plans.
+
+**Verification boundary:** reviewed repository routes, helpers, package/config files, and source tree only. No live gateway, API credential, external client, webhook endpoint, OAuth app, provider account, rate-limit dashboard, or production integration was tested. No application code, database migration, credential, or production setting was changed.
