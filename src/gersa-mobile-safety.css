@@ -77,3 +77,60 @@
     max-height: calc(100dvh - 24px);
   }
 }
+
+
+/* Prevent the dashboard header from exceeding narrow phone widths. */
+@media (max-width: 420px) {
+  .member-topbar {
+    min-width: 0;
+    padding-left: 10px;
+    padding-right: 10px;
+    gap: 8px;
+  }
+
+  .member-menu-toggle {
+    flex: 0 0 32px;
+    width: 32px;
+    padding: 4px;
+  }
+
+  .member-breadcrumb {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topbar-actions {
+    flex: 0 0 auto;
+    gap: 5px;
+  }
+
+  /* This control is disabled/not available yet and needlessly consumes space. */
+  .notification-button {
+    display: none;
+  }
+
+  .profile-menu-trigger {
+    gap: 4px;
+    padding-left: 4px;
+    padding-right: 5px;
+  }
+
+  .profile-menu-name {
+    max-width: 68px;
+  }
+}
+
+@media (max-width: 360px) {
+  .member-topbar {
+    padding-left: 8px;
+    padding-right: 8px;
+    gap: 6px;
+  }
+
+  .profile-menu-name {
+    max-width: 54px;
+  }
+}
