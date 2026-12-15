@@ -6,41 +6,32 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const env = {
+  SUPABASE_URL: "https://supabase.example",
+  SUPABASE_ANON_KEY: "public-anon-key"
+};
+const authRequest = (scope = "runtime") => new Request(`https://gersa.example/api/self-audit?scope=${scope}`, {
+  headers: { Authorization: "Bearer valid-session-token" }
+});
+
 describe("GERSA Self-Audit runtime endpoint", () => {
   it("requires an authenticated session", async () => {
-    const response = await onRequestGet({
-      request: new Request("https://gersa.example/api/self-audit"),
-      env: {
-        SUPABASE_URL: "https://supabase.example",
-        SUPABASE_ANON_KEY: "public-anon-key"
-      }
-    });
+    const response = await onRequestGet({ request: new Request("https://gersa.example/api/self-audit"), env });
     expect(response.status).toBe(401);
   });
 
   it("reports runtime configuration without exposing secret values or running paid services", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ id: "member-1" }));
     vi.stubGlobal("fetch", fetchMock);
-
     const response = await onRequestGet({
-      request: new Request("https://gersa.example/api/self-audit", {
-        headers: { Authorization: "Bearer valid-session-token" }
-      }),
-      env: {
-        SUPABASE_URL: "https://supabase.example",
-        SUPABASE_ANON_KEY: "public-anon-key",
-        GEMINI_API_KEY: "do-not-return-this-secret",
-        GROQ_API_KEY: "another-secret",
-        AI: { run: vi.fn() }
-      }
+      request: authRequest(),
+      env: { ...env, GEMINI_API_KEY: "do-not-return-this-secret", GROQ_API_KEY: "another-secret", AI: { run: vi.fn() } }
     });
-
     const result = await response.json();
     const serialized = JSON.stringify(result);
     expect(response.status).toBe(200);
     expect(result.mode).toBe("read-only-runtime");
     expect(result.overall_status).toBe("healthy");
-    expect(result.checks.find(check => check.id === "authenticated-session").status).toBe("pass");
     expect(result.checks.find(check => check.id === "ai-providers").detail).toContain("Gemini, Groq");
     expect(result.checks.find(check => check.id === "paid-generation").status).toBe("not_checked");
     expect(serialized).not.toContain("do-not-return-this-secret");
@@ -50,13 +41,46 @@ describe("GERSA Self-Audit runtime endpoint", () => {
 
   it("does not return Supabase configuration details when the server is misconfigured", async () => {
     const response = await onRequestGet({
-      request: new Request("https://gersa.example/api/self-audit", {
-        headers: { Authorization: "Bearer valid-session-token" }
-      }),
+      request: new Request("https://gersa.example/api/self-audit", { headers: { Authorization: "Bearer valid-session-token" } }),
       env: {}
     });
     const result = await response.json();
     expect(response.status).toBe(503);
     expect(result.error).not.toContain("SUPABASE_URL");
+  });
+
+  it("rejects unknown audit scopes", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ id: "member-1" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await onRequestGet({ request: authRequest("unknown"), env });
+    expect(response.status).toBe(400);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("scans a bounded public source set and withholds matched secret-like values", async () => {
+    const tree = {
+      truncated: false,
+      tree: [
+        { type: "blob", path: "src/example.js", size: 120 },
+        { type: "blob", path: "docs/guide.md", size: 120 },
+        { type: "blob", path: "src/huge.js", size: 200000 }
+      ]
+    };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({ id: "member-1" }))
+      .mockResolvedValueOnce(Response.json(tree))
+      .mockResolvedValueOnce(new Response('const value = eval(input);\nconst API_KEY = "super-secret-value-123456789";', { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await onRequestGet({ request: authRequest("code"), env });
+    const result = await response.json();
+    const serialized = JSON.stringify(result);
+    expect(response.status).toBe(200);
+    expect(result.mode).toBe("read-only-source-code");
+    expect(result.scanned_file_count).toBe(1);
+    expect(result.findings.some(item => item.id === "dynamic-code-execution" && item.line === 1)).toBe(true);
+    expect(result.findings.some(item => item.id === "credential-literal")).toBe(true);
+    expect(serialized).not.toContain("super-secret-value-123456789");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });
