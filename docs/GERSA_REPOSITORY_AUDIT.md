@@ -153,3 +153,15 @@ See master blueprint Part 7.13 for the full test pyramid, security matrix, One B
 - Wallet/payment tests must use fake/sandbox providers until the owner explicitly approves live payment activation.
 
 Documentation-only audit; no code, tests, database, payment, secrets or deployment changed.
+
+## 2026-12-16 follow-up: Performance, Scalability, and Cost Optimization
+
+See master blueprint Part 7.14 for source findings, scale-ready target architecture, cost controls and performance acceptance gates.
+
+- Existing strengths: conversation list capped at 50 and indexed; Storage listing paginated at 100 items; file cap 50 MB; per-account hourly AI quotas.
+- Risks: no measured latency/load baseline; no explicit provider deadlines; failed provider calls can consume quota; image responses return base64; Storage loads all pages client-side; conversation message restore lacks pagination; chat writes use multiple DB requests; Drama persists across sequential writes; no durable runtime job queue or cost telemetry found.
+- No production metrics, load tests, provider cost checks or paid infrastructure checks were performed.
+- Recommended direction: keep modular monolith + edge API, add shared request deadlines, normalized usage telemetry, cursor pagination, artifact-first media, durable jobs for heavy work, budget caps and actual-provider price versioning only when needed.
+- Keep Cloudflare/Supabase free-first; no paid service activation or upgrade without owner approval.
+
+Documentation-only source audit; no code, DB, migration, secrets, benchmark or deployment changed.
