@@ -378,3 +378,27 @@ Added a target architecture requirement defining GERSA One Brain as the central 
 **Important distinction:** external LLM collaboration, knowledge retrieval, memory updates, fine-tuning, and foundation-model pretraining are different mechanisms. Agreement among models is not proof of truth; knowledge storage does not update model weights. No own foundation-model training, GPU deployment, or universal learning capability is claimed as implemented.
 
 **Scope and verification:** documentation-only architecture addition. This is not a fresh implementation audit or a live provider/license/pricing check. No application code, database, secrets, paid infrastructure, or production deployment changed; tests/build were not run for this Markdown-only update.
+
+
+## Yugto 29 — Complete Functionality, Integration, and Corrective-Action Audit
+
+Completed a first-pass source review of the current `main` tree covering the chat/provider path, image and drama endpoints, research/verification/knowledge modules, Input Understanding V3, language dictionary, migrations, Python/model-training footprint, and CI scripts.
+
+### Key verified findings
+- Chat currently authenticates and validates, enforces a request quota, and calls the provider router; the inspected handler does not invoke Input Understanding V3 or the research/knowledge pipeline.
+- Provider routing covers Gemini, OpenAI, Anthropic/Claude, and Groq with Gemini fallback logic; this is not a general multi-LLM planner or a verified 300+ model marketplace.
+- Image generation is a separate fixed Workers AI model path; Drama uses the shared LLM router and persists structured drama output, not native video rendering.
+- Research and verification modules are present and tested at unit level, but search/lexical matches are candidates; human review is required and reviewer identity is not authenticated by the review module itself.
+- Knowledge record creation is in-memory; authenticated version storage exists separately, while its migration is explicitly PROPOSAL ONLY. No live global knowledge-base activation is established.
+- Input Understanding V3 is a substantial TypeScript package with structured pipeline contracts, but the inspected chat handler does not call it.
+- Language dictionary provides candidate collection and exact normalized lookup, not full semantic/global language understanding. Candidate approval needs server-side role authorization.
+- No integrated Python/PyTorch/GPU training service was established from the inspected repository manifest/tree.
+- Source review does not establish live migration state, Cloudflare configuration, provider account health, or production E2E correctness.
+
+### Corrective roadmap
+Defined staged gates for: baseline/rollback; reliability and authorization; canonical One Brain request orchestration; truth/knowledge/memory governance; provider registry and cost controls; universal artifacts/jobs; Python/model-training research; and full test/release/production verification.
+
+### Operating guidance
+Defined member/admin workflows, user-visible provenance and uncertainty, consent for external/paid operations, save/failure confirmation, privacy precautions, and separation of member usage from privileged admin dashboards.
+
+**Scope:** first-pass source inspection, not a complete line-by-line audit of all repository files. No tests/build were executed. No application code, database, secrets, paid services, or production configuration changed.
