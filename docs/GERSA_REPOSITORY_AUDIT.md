@@ -83,3 +83,17 @@ Key source findings:
 - The knowledge-record migration is marked “PROPOSAL ONLY” while a runtime adapter references its table; migration execution state is not established.
 
 **Next stage:** complete remaining production-readiness checks and distinguish source evidence from live Supabase/Cloudflare verification. No code, SQL, secrets, or production settings were changed.
+
+## 2026-12-16 follow-up: Production Readiness and Recovery
+
+See master blueprint Part 7.9 for detailed source evidence and release gates.
+
+- CI runs dependency audit, Vitest, and Vite build. Pages deploy workflows separate preview/production and production is gated on successful main CI plus an explicit enable variable and environment.
+- The deploy script validates deployment inputs, masks configured credentials, and retries HTTP verification. Its tests cover success/failure and retry paths.
+- HTTP 200 verification is not a complete production health check: it does not prove auth, Supabase, API, AI provider, Storage, or mobile journeys.
+- No repository-owned backup/restore runbook, tested restore, monitoring/incident-response procedure, or automated migration validation was found in inspected paths.
+- **Migration safety warning:** README says to apply every migration in filename order, but the knowledge-record SQL explicitly says PROPOSAL ONLY. Do not blindly apply all SQL files. Confirm production migration state and separate proposal SQL from executable migrations before any automation.
+- No Playwright/Cypress E2E or real RLS integration harness was found in the inspected package/workflow paths. Mobile acceptance remains unverified.
+- No production deployment, database query, backup, or restore test was performed.
+
+**Next stage:** consolidate cross-stage risks into a prioritized implementation roadmap and a pre-implementation acceptance checklist.
