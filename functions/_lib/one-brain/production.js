@@ -29,7 +29,7 @@ function formatFollowUpContext(turns) {
 }
 
 function buildResearchFollowUpQuery(message, turns) {
-  if (!turns.length) return message;
+  if (!turns.length) return message.trim().slice(0, 400);
   const priorUserText = turns.filter(item => item.role === "user").slice(-2).map(item => item.content.replace(/\s+/g, " ").trim()).join(" | ");
   const current = message.trim().slice(0, 260);
   const contextBudget = Math.max(0, 400 - current.length - 30);
