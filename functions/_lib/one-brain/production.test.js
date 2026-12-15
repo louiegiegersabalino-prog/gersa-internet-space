@@ -201,6 +201,20 @@ describe("GERSA production One Brain composition", () => {
     expect(query).toContain("Paano naman sa Pilipinas?");
     expect(query.length).toBeLessThanOrEqual(400);
   });
+  it("bounds a long standalone research request to the search pipeline limit", async () => {
+    const runResearchPipelineFn = vi.fn(async ({ query }) => ({
+      query, retrievedAt: "2026-12-15T00:00:00.000Z", sources: [], claimCandidates: []
+    }));
+    const message = "solar energy policy ".repeat(40);
+    const brain = await createProductionOneBrain({
+      provider: "groq", env: { BRAVE_SEARCH_API_KEY: "test-brave-key" },
+      runEngineFn: vi.fn(), runResearchPipelineFn,
+      understand: async () => understood("research", message)
+    });
+    await brain.process({ message });
+    expect(runResearchPipelineFn.mock.calls[0][0].query.length).toBeLessThanOrEqual(400);
+    expect(runResearchPipelineFn.mock.calls[0][0].query).toContain("solar energy policy");
+  });
   it("requires runtime environment", async () => {
     await expect(createProductionOneBrain()).rejects.toThrow(/environment/);
   });
