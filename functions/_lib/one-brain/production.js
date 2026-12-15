@@ -82,7 +82,8 @@ export async function createProductionOneBrain({
 
   const imageHandler = async ({ message, context }) => {
     const followUpTurns = getFollowUpTurns(message, context?.conversationHistory);
-    const conversationContext = formatFollowUpContext(followUpTurns);
+    const contextBudget = Math.max(0, 3600 - message.length);
+    const conversationContext = formatFollowUpContext(followUpTurns).slice(0, contextBudget);
     const prompt = conversationContext
       ? ["Create a new image using the current request and prior conversation context only to resolve references to the subject or style.", "This is new text-to-image generation, not pixel-level editing of an uploaded or previously generated image.", conversationContext, "CURRENT IMAGE REQUEST:", message].join("\n")
       : message;
