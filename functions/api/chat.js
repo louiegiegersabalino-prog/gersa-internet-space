@@ -52,6 +52,62 @@ function withRequestId(response, requestId) {
   });
 }
 
+const CONVERSATION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+async function loadConversationHistory({ supabaseUrl, anonKey, token, userId, conversationId, currentMessage }) {
+  if (!CONVERSATION_ID_PATTERN.test(conversationId)) return null;
+
+  const headers = {
+    apikey: anonKey,
+    Authorization: `Bearer ${token}`
+  };
+  const conversationUrl = new URL(`${supabaseUrl}/rest/v1/ai_conversations`);
+  conversationUrl.searchParams.set("id", `eq.${conversationId}`);
+  conversationUrl.searchParams.set("user_id", `eq.${userId}`);
+  conversationUrl.searchParams.set("select", "id");
+  conversationUrl.searchParams.set("limit", "1");
+
+  const conversationResponse = await fetch(conversationUrl.toString(), { headers });
+  if (!conversationResponse.ok) throw new Error("Conversation ownership check failed.");
+  const conversations = await conversationResponse.json();
+  if (!Array.isArray(conversations) || conversations.length !== 1) return null;
+
+  const messagesUrl = new URL(`${supabaseUrl}/rest/v1/ai_messages`);
+  messagesUrl.searchParams.set("conversation_id", `eq.${conversationId}`);
+  messagesUrl.searchParams.set("user_id", `eq.${userId}`);
+  messagesUrl.searchParams.set("select", "role,content,created_at");
+  messagesUrl.searchParams.set("order", "created_at.desc");
+  messagesUrl.searchParams.set("limit", "12");
+
+  const messagesResponse = await fetch(messagesUrl.toString(), { headers });
+  if (!messagesResponse.ok) throw new Error("Conversation history could not be loaded.");
+  const rows = await messagesResponse.json();
+  if (!Array.isArray(rows)) throw new Error("Conversation history response was invalid.");
+
+  const recent = rows
+    .filter(row => ["user", "assistant"].includes(row?.role) && typeof row.content === "string")
+    .slice(0, 12);
+
+  // The UI saves the current user turn before calling this endpoint. Remove
+  // only that newest matching row; preserve older intentionally repeated prompts.
+  const duplicateIndex = recent.findIndex(row =>
+    row.role === "user" && row.content === currentMessage
+  );
+  if (duplicateIndex !== -1) recent.splice(duplicateIndex, 1);
+
+  const normalized = recent.reverse().map(row => ({
+    role: row.role,
+    content: row.content.slice(0, 6000)
+  }));
+
+  let totalCharacters = normalized.reduce((sum, item) => sum + item.content.length, 0);
+  while (normalized.length && totalCharacters > 18000) {
+    totalCharacters -= normalized.shift().content.length;
+  }
+  normalized.push({ role: "user", content: currentMessage.slice(0, 6000) });
+  return normalized;
+}
+
 export async function onRequestPost({ request, env }) {
   const requestId = crypto.randomUUID();
   let stage = "request_received";
@@ -95,6 +151,13 @@ export async function onRequestPost({ request, env }) {
     });
 
     if (!authResponse.ok) {
+      return jsonResponse(
+        { error: "Your session is invalid. Please sign in again." },
+        { status: 401 }
+      );
+    }
+    const authUser = await authResponse.json();
+    if (typeof authUser?.id !== "string" || !authUser.id) {
       return jsonResponse(
         { error: "Your session is invalid. Please sign in again." },
         { status: 401 }
@@ -157,6 +220,26 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
+    let conversationHistory = [];
+    if (body.conversationId !== undefined && body.conversationId !== null) {
+      if (typeof body.conversationId !== "string" ||
+          !CONVERSATION_ID_PATTERN.test(body.conversationId)) {
+        return jsonResponse({ error: "Invalid conversation." }, { status: 400 });
+      }
+      markStage("conversation_history");
+      conversationHistory = await loadConversationHistory({
+        supabaseUrl,
+        anonKey,
+        token,
+        userId: authUser.id,
+        conversationId: body.conversationId,
+        currentMessage: message.trim()
+      });
+      if (!conversationHistory) {
+        return jsonResponse({ error: "Conversation not found." }, { status: 404 });
+      }
+    }
+
     markStage("quota_check");
     const limitResponse = await enforceUsageLimit({
       supabaseUrl,
@@ -174,7 +257,8 @@ export async function onRequestPost({ request, env }) {
       message: message.trim(),
       context: {
         ...(typeof body.sessionId === "string" ? { sessionId: body.sessionId.slice(0, 128) } : {}),
-        ...(typeof body.projectId === "string" ? { projectId: body.projectId.slice(0, 128) } : {})
+        ...(typeof body.projectId === "string" ? { projectId: body.projectId.slice(0, 128) } : {}),
+        conversationHistory
       }
     });
 
