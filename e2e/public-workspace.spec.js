@@ -6,6 +6,13 @@ test("public homepage renders its current product description", async ({ page })
   await expect(page.getByRole("heading", { name: /Your world\./ })).toBeVisible();
   await expect(page.getByText(/private files and creative projects/i)).toBeVisible();
   await expect(page.getByRole("main")).toBeVisible();
+  if (test.info().project.name === "mobile-chromium") {
+    const dimensions = await page.evaluate(() => ({
+      documentWidth: document.documentElement.scrollWidth,
+      viewportWidth: window.innerWidth
+    }));
+    expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth);
+  }
 });
 
 test("member login dialog opens and can be dismissed without submitting credentials", async ({ page }) => {
