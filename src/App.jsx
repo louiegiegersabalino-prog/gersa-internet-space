@@ -918,7 +918,7 @@ export default function App() {
             <div className="eyebrow"><span className="live-dot"/> GLOBAL DIGITAL WORKSPACE</div>
             <h1>Your world.<br/><span>Connected in one space.</span></h1>
             <p className="hero-text">
-              Welcome to GERSA Internet Space — a platform being built to bring your files, projects, tools and future AI workspace together through the internet.
+              Welcome to GERSA Internet Space — your connected digital workspace for GERSA One Brain conversations, personal files, and creative projects.
             </p>
             <div className="hero-actions">
               <button className="button" onClick={() => openAuth("register")}>
