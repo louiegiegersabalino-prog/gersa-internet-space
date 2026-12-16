@@ -1022,6 +1022,8 @@ CREATE POLICY "storage_items_owner_delete"
 
 # PART 7: UPSTREAM REPOSITORY RECONCILIATION
 
+> **LATEST STATUS ADDENDUM (2026-12-16):** The table below is a historical upstream snapshot from the earlier main-branch audit. For the current PR #93 integration branch, use [GERSA Blueprint Implementation Status](GERSA_BLUEPRINT_IMPLEMENTATION_STATUS.md). That dated audit supersedes older status labels where they differ, and separates code verified from features still requiring live acceptance. PR #93 remains open and unmerged; automated CI success is not proof of production deployment or live end-to-end operation.
+
 > **Audit date:** 2026-12-11  
 > **Repository:** `louiegiegersabalino-prog/gersa-internet-space`  
 > **Branch / inspected commit:** `main` / `77f3b6616fe7feb81d9e8b3e1b99b61a93baa70`  
