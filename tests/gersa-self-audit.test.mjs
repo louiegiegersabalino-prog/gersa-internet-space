@@ -10,7 +10,7 @@ const env = {
   SUPABASE_URL: "https://supabase.example",
   SUPABASE_ANON_KEY: "public-anon-key"
 };
-const authRequest = (scope = "runtime") => new Request(`https://gersa.example/api/self-audit?scope=${scope}`, {
+const authRequest = (scope = "runtime", origin = "https://gersa-internet-space.pages.dev") => new Request(`${origin}/api/self-audit?scope=${scope}`, {
   headers: { Authorization: "Bearer valid-session-token" }
 });
 
@@ -84,7 +84,11 @@ describe("GERSA Self-Audit runtime endpoint", () => {
       .mockResolvedValueOnce(new Response('const value = eval(input);\nconst API_KEY = "super-secret-value-123456789";', { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
-    const response = await onRequestGet({ request: authRequest("code"), env });
+    const previewSha = "a".repeat(40);
+    const response = await onRequestGet({
+      request: authRequest("code"),
+      env: { ...env, CF_PAGES_BRANCH: "integration/preview", CF_PAGES_COMMIT_SHA: previewSha }
+    });
     const result = await response.json();
     const serialized = JSON.stringify(result);
     expect(response.status).toBe(200);
@@ -93,6 +97,9 @@ describe("GERSA Self-Audit runtime endpoint", () => {
     expect(result.findings.some(item => item.id === "dynamic-code-execution" && item.line === 1)).toBe(true);
     expect(result.findings.some(item => item.id === "credential-literal")).toBe(true);
     expect(serialized).not.toContain("super-secret-value-123456789");
+    expect(result.branch).toBe("integration/preview");
+    expect(String(fetchMock.mock.calls[1][0])).toContain(`/git/trees/${previewSha}?recursive=1`);
+    expect(String(fetchMock.mock.calls[2][0])).toContain(`/${previewSha}/src/example.js`);
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });
@@ -300,10 +307,11 @@ describe("GERSA full website Self-Audit scope", () => {
       .mockResolvedValueOnce(new Response('self.addEventListener("fetch", () => {}); caches.open("shell");', { status: 200, headers: { "content-type": "text/javascript" } }));
     vi.stubGlobal("fetch", fetchMock);
 
-    const response = await onRequestGet({ request: authRequest("live-website"), env });
+    const response = await onRequestGet({ request: authRequest("live-website", "https://f60dd74c.gersa-internet-space.pages.dev"), env });
     const result = await response.json();
     expect(response.status).toBe(200);
     expect(result.mode).toBe("read-only-live-website");
+    expect(result.website).toBe("https://f60dd74c.gersa-internet-space.pages.dev");
     expect(result.checks.find(item => item.id === "live-homepage").status).toBe("pass");
     expect(result.checks.find(item => item.id === "live-title").status).toBe("pass");
     expect(result.checks.find(item => item.id === "live-viewport").status).toBe("pass");
