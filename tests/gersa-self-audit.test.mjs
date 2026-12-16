@@ -262,7 +262,7 @@ describe("GERSA full website Self-Audit scope", () => {
   });
 
   it("checks the public website and key web assets without authentication secrets", async () => {
-    const homepage = new Response('<!doctype html><html><head><title>GERSA</title><meta name="description" content="GERSA workspace"><link rel="canonical" href="https://gersa-internet-space.pages.dev"><meta property="og:title" content="GERSA"></head></html>', {
+    const homepage = new Response('<!doctype html><html lang="en"><head><title>GERSA</title><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="GERSA workspace"><link rel="canonical" href="https://gersa-internet-space.pages.dev"><meta property="og:title" content="GERSA"></head><body><main><p>AI workspace is being built</p></main></body></html>', {
       status: 200,
       headers: {
         "content-type": "text/html; charset=utf-8",
@@ -287,6 +287,10 @@ describe("GERSA full website Self-Audit scope", () => {
     expect(result.mode).toBe("read-only-live-website");
     expect(result.checks.find(item => item.id === "live-homepage").status).toBe("pass");
     expect(result.checks.find(item => item.id === "live-title").status).toBe("pass");
+    expect(result.checks.find(item => item.id === "live-viewport").status).toBe("pass");
+    expect(result.checks.find(item => item.id === "live-language").status).toBe("pass");
+    expect(result.checks.find(item => item.id === "live-main-landmark").status).toBe("pass");
+    expect(result.checks.find(item => item.id === "live-landing-copy").status).toBe("warning");
     expect(result.checks.find(item => item.id === "asset-robots.txt").status).toBe("pass");
     expect(result.checks.find(item => item.id === "asset-sitemap.xml").status).toBe("pass");
     expect(result.checks.find(item => item.id === "asset-manifest.webmanifest").status).toBe("pass");
