@@ -34,3 +34,9 @@ test("mobile navigation opens and exposes the feature links", async ({ page }) =
   await expect(page.getByRole("link", { name: "Features" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Our vision" })).toBeVisible();
 });
+
+test("keyboard navigation reaches the GERSA home link", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  await expect(page.locator(":focus")).toHaveAttribute("aria-label", "GERSA home");
+});
