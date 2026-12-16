@@ -329,8 +329,8 @@ async function runDatabasePolicyAudit() {
       }
       for (const table of tables.values()) {
         const escaped = table.name;
-        if (new RegExp(`alter\\s+table\\s+(?:if\\s+exists\\s+)?(?:public\\.)?${escaped}\\s+enable\\s+row\\s+level\\s+security`, "i").test(file.text)) table.rls = true;
-        const policyPattern = new RegExp(`create\\s+policy\\s+["']?[^"']*["']?\\s+on\\s+(?:public\\.)?${escaped}\\b`, "gi");
+        if (new RegExp(`alter\s+table\s+(?:if\s+exists\s+)?(?:public\\.)?${escaped}\s+enable\s+row\s+level\s+security`, "i").test(file.text)) table.rls = true;
+        const policyPattern = new RegExp(`create\s+policy\s+["']?[^"']*["']?\s+on\s+(?:public\\.)?${escaped}\\b`, "gi");
         let policy;
         while ((policy = policyPattern.exec(file.text))) table.policies.push(file.path);
       }
@@ -422,7 +422,7 @@ async function runWorkspaceIntegrationAudit() {
     ];
     for (const [id, title, section, path] of componentChecks) {
       const source = byPath[path] || "";
-      const mounted = new RegExp(`activeSection === ["']${section}["']\\s*&&\\s*<`).test(app);
+      const mounted = new RegExp(`activeSection === ["']${section}["']\s*&&\s*<`).test(app);
       add(id, title, source && mounted ? "pass" : "warning",
         source && mounted
           ? "The workspace component exists and is mounted from the main application. This does not verify every interaction or backend operation."
@@ -518,11 +518,11 @@ async function runLiveWebsiteAudit() {
       /text\/html/i.test(contentType) ? "pass" : "warning",
       contentType ? `Homepage content type: ${contentType}.` : "Homepage did not return a content-type header.");
 
-    const titlePresent = /<title(?:\\s[^>]*)?>[^<]{1,160}<\\/title>/i.test(html);
-    const descriptionPresent = /<meta\\s+[^>]*name=["']description["'][^>]*content=["'][^"']{1,300}["']/i.test(html) ||
-      /<meta\\s+[^>]*content=["'][^"']{1,300}["'][^>]*name=["']description["']/i.test(html);
-    const canonicalPresent = /<link\\s+[^>]*rel=["']canonical["']/i.test(html);
-    const openGraphPresent = /<meta\\s+[^>]*property=["']og:title["']/i.test(html);
+    const titlePresent = /<title(?:\s[^>]*)?>[^<]{1,160}<\/title>/i.test(html);
+    const descriptionPresent = /<meta\s+[^>]*name=["']description["'][^>]*content=["'][^"']{1,300}["']/i.test(html) ||
+      /<meta\s+[^>]*content=["'][^"']{1,300}["'][^>]*name=["']description["']/i.test(html);
+    const canonicalPresent = /<link\s+[^>]*rel=["']canonical["']/i.test(html);
+    const openGraphPresent = /<meta\s+[^>]*property=["']og:title["']/i.test(html);
     check("live-title", "Page title", titlePresent ? "pass" : "warning",
       titlePresent ? "A page title was found in the homepage HTML." : "No standard page title was detected in the homepage HTML.");
     check("live-description", "Search description", descriptionPresent ? "pass" : "warning",
@@ -558,10 +558,10 @@ async function runLiveWebsiteAudit() {
       const assetType = asset.headers.get("content-type") || "";
       const assetBody = (await asset.text()).slice(0, 4_000);
       const looksLikeExpected = path === "/robots.txt"
-        ? /user-agent|disallow|allow/i.test(assetBody) && !/text\\/html/i.test(assetType)
+        ? /user-agent|disallow|allow/i.test(assetBody) && !/text\/html/i.test(assetType)
         : path === "/sitemap.xml"
           ? /<urlset|<sitemapindex/i.test(assetBody)
-          : /"(name|short_name|start_url|icons)"\\s*:/i.test(assetBody) && !/text\\/html/i.test(assetType);
+          : /"(name|short_name|start_url|icons)"\s*:/i.test(assetBody) && !/text\/html/i.test(assetType);
       check(`asset-${path.slice(1)}`, label,
         asset.ok && looksLikeExpected ? "pass" : "warning",
         asset.ok && looksLikeExpected
