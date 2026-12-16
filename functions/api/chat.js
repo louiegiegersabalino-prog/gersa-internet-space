@@ -39,7 +39,7 @@ export function buildConversationContext(rows, currentMessage) {
   ].join("\n\n");
 }
 
-async function loadOwnedConversationContext({ supabaseUrl, anonKey, token, userId, conversationId, currentMessage }) {
+export async function loadOwnedConversationContext({ supabaseUrl, anonKey, token, userId, conversationId, currentMessage }) {
   if (conversationId === undefined || conversationId === null || conversationId === "") return currentMessage;
   if (typeof conversationId !== "string" || !UUID_PATTERN.test(conversationId)) {
     throw new Error("INVALID_CONVERSATION_ID");
