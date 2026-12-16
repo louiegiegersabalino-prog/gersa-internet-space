@@ -255,7 +255,7 @@ describe("GERSA full website Self-Audit scope", () => {
     const result = await response.json();
     expect(response.status).toBe(200);
     expect(result.mode).toBe("read-only-full-website-audit");
-    expect(result.sections).toHaveLength(5);
+    expect(result.sections).toHaveLength(6);
     expect(result.summary.sections_completed).toBeLessThan(6);
     expect(result.overall_status).toBe("partial");
     expect(result.sections.some(section => section.completed === false)).toBe(true);
