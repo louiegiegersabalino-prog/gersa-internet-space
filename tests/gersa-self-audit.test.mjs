@@ -184,7 +184,8 @@ describe("GERSA Self-Audit workspace integration scope", () => {
       ["src/App.jsx", app],
       ["src/components/MyFiles.jsx", "export default function MyFiles() {}"],
       ["src/components/DramaCreator.jsx", "export default function DramaCreator() {}"],
-      ["src/components/MetaVideoGenerator.jsx", "export default function MetaVideoGenerator() {}"]
+      ["src/components/MetaVideoGenerator.jsx", "export default function MetaVideoGenerator() {}"],
+      ["src/components/AdminDashboard.jsx", 'import SelfAudit from "./SelfAudit"; export default function AdminDashboard() { return <SelfAudit />; }']
     ];
     const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ id: "admin-1", app_metadata: { role: "admin" } }));
     for (const [, source] of files) fetchMock.mockResolvedValueOnce(new Response(source, { status: 200 }));
@@ -199,7 +200,8 @@ describe("GERSA Self-Audit workspace integration scope", () => {
     expect(result.checks.find(item => item.id === "personal-files").status).toBe("pass");
     expect(result.checks.find(item => item.id === "story-scene").status).toBe("pass");
     expect(result.checks.find(item => item.id === "meta-video").status).toBe("pass");
-    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(result.checks.find(item => item.id === "admin-dashboard-isolation").status).toBe("pass");
+    expect(fetchMock).toHaveBeenCalledTimes(6);
   });
 });
 
