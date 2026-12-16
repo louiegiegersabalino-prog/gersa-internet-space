@@ -9,7 +9,7 @@ const adminMiddleware = readFileSync(new URL("../functions/api/_middleware.js", 
 describe("GERSA One Brain integration safeguards", () => {
   it("uses the same chat composer in Overview, AI Studio, and the floating assistant", () => {
     expect(app).toContain('import ChatComposer from "./components/ChatComposer";');
-    expect(app.match(/<ChatComposer\\b/g) || []).toHaveLength(3);
+    expect(app.match(/<ChatComposer\b/g) || []).toHaveLength(3);
     expect(app).not.toMatch(/onGenerateImage=|aria-label="Generate image"/);
     expect(composer).toContain('aria-label="Message GERSA One Brain"');
     expect(composer).toContain('aria-label="Send message"');
