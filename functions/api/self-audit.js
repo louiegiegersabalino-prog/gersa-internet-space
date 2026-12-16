@@ -551,6 +551,7 @@ async function runLiveWebsiteAudit() {
       ["content-security-policy", "Content Security Policy"],
       ["strict-transport-security", "HTTP Strict Transport Security"],
       ["x-content-type-options", "X-Content-Type-Options"],
+      ["x-frame-options", "X-Frame-Options"],
       ["referrer-policy", "Referrer Policy"],
       ["permissions-policy", "Permissions Policy"]
     ];
@@ -563,7 +564,8 @@ async function runLiveWebsiteAudit() {
     for (const [path, label] of [
       ["/robots.txt", "Robots file"],
       ["/sitemap.xml", "XML sitemap"],
-      ["/manifest.webmanifest", "Web app manifest"]
+      ["/manifest.webmanifest", "Web app manifest"],
+      ["/service-worker.js", "Offline app shell service worker"]
     ]) {
       const asset = await fetch(`${LIVE_SITE_ORIGIN}${path}`, {
         method: "GET",
@@ -573,10 +575,12 @@ async function runLiveWebsiteAudit() {
       const assetType = asset.headers.get("content-type") || "";
       const assetBody = (await asset.text()).slice(0, 4_000);
       const looksLikeExpected = path === "/robots.txt"
-        ? /user-agent|disallow|allow/i.test(assetBody) && !/text\/html/i.test(assetType)
+        ? /user-agent|disallow|allow/i.test(assetBody) && !/text\\/html/i.test(assetType)
         : path === "/sitemap.xml"
           ? /<urlset|<sitemapindex/i.test(assetBody)
-          : /"(name|short_name|start_url|icons)"\s*:/i.test(assetBody) && !/text\/html/i.test(assetType);
+          : path === "/manifest.webmanifest"
+            ? /"(name|short_name|start_url|icons)"\\s*:/i.test(assetBody) && !/text\\/html/i.test(assetType)
+            : /addEventListener\\(["\\x27]fetch["\\x27]\\)/.test(assetBody) && /caches\\./i.test(assetBody) && !/text\\/html/i.test(assetType);
       check(`asset-${path.slice(1)}`, label,
         asset.ok && looksLikeExpected ? "pass" : "warning",
         asset.ok && looksLikeExpected
