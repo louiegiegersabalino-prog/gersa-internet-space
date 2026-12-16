@@ -32,3 +32,15 @@ This directory is reserved for the first complete evidence-based audit report. T
 ## Progress log
 
 Append dated entries to `progress.md`. Do not overwrite prior audit notes. Preserve the original evidence and mark corrections explicitly.
+
+
+## Continuity and cost-safety acceptance checks
+
+- [ ] `progress.md` exists and is append-only.
+- [ ] Each session starts by reading the last checkpoint and resumes from it.
+- [ ] Each session ends with a checkpoint and exact next action.
+- [ ] Interrupted work is not silently treated as complete or restarted from zero.
+- [ ] Only DeepSeek V4.1 Flash Free is used while visibly labelled Free.
+- [ ] No paid model/API, credits, subscription, auto-recharge, paid trial, or plan upgrade is activated.
+- [ ] Potentially billable or unclear actions are blocked and recorded for owner approval.
+- [ ] No billing settings or payment details are changed.
