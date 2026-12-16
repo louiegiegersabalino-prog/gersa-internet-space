@@ -46,8 +46,9 @@ export default function SelfAudit() {
   const isDatabaseReport = report?.mode === "read-only-database-schema";
   const isSourceReport = isCodeReport || isDatabaseReport;
   const isAIReport = report?.mode === "read-only-ai-consistency";
+  const isLiveReport = report?.mode === "read-only-live-website";
   const isFullReport = report?.mode === "read-only-full-website-audit";
-  const overallLabel = isFullReport ? report.overall_status === "healthy" ? "Full website audit completed" : report.overall_status === "partial" ? "Full audit partially completed" : "Website findings need review" : isCodeReport
+  const overallLabel = isLiveReport ? report.overall_status === "healthy" ? "Live website checks passed" : "Live website needs review" : isFullReport ? report.overall_status === "healthy" ? "Full website audit completed" : report.overall_status === "partial" ? "Full audit partially completed" : "Website findings need review" : isCodeReport
     ? report.overall_status === "healthy" ? "No flagged patterns found" : report.overall_status === "partial" ? "Partial scan completed" : "Findings need review"
     : isDatabaseReport ? report.overall_status === "healthy" ? "Tracked database schema checks passed" : report.overall_status === "partial" ? "Partial database scan completed" : "Database policy review needed"
     : isAIReport ? report.overall_status === "healthy" ? "AI architecture checks passed" : report.overall_status === "partial" ? "Partial AI audit completed" : "AI consistency needs attention" : report?.overall_status === "healthy" ? "Runtime checks passed" : report?.overall_status === "attention" ? "Some checks need attention" : "Audit not run";
@@ -90,6 +91,10 @@ export default function SelfAudit() {
             {loading === "database" ? <LoaderCircle className="self-audit-spin" size={17} /> : <LockKeyhole size={17} />}
             Database & RLS Audit
           </button>
+          <button className="self-audit-run-button self-audit-secondary-button" onClick={() => runAudit("live-website")} disabled={Boolean(loading)}>
+            {loading === "live-website" ? <LoaderCircle className="self-audit-spin" size={17} /> : <Activity size={17} />}
+            Live Website Health
+          </button>
           <button className="self-audit-run-button self-audit-secondary-button" onClick={() => runAudit("code")} disabled={Boolean(loading)}>
             {loading === "code" ? <LoaderCircle className="self-audit-spin" size={17} /> : <Code2 size={17} />}
             Code & Security Scan
@@ -99,6 +104,22 @@ export default function SelfAudit() {
 
       {error && <div className="self-audit-error" role="alert">{error}</div>}
 
+      {report && isLiveReport && (
+        <article className="self-audit-scope">
+          <div className="self-audit-scope-title"><Activity size={18} /><h3>Live website HTTP checks</h3></div>
+          <p>Website: {report.website}</p>
+          <div className="self-audit-check-grid">
+            {(report.checks || []).map(item => (
+              <article className={`self-audit-check self-audit-${item.status}`} key={item.id}>
+                <div className="self-audit-check-top"><StatusIcon status={item.status} /><span>{STATUS_LABELS[item.status] || "Needs review"}</span></div>
+                <h3>{item.title}</h3><p>{item.detail}</p>
+              </article>
+            ))}
+          </div>
+          <p className="self-audit-disclaimer">{report.disclaimer}</p>
+          <span className="self-audit-readonly"><ShieldCheck size={14} /> READ-ONLY · PUBLIC HTTP CHECKS ONLY</span>
+        </article>
+      )}
       {report && !isSourceReport && !isFullReport && (
         <div className="self-audit-check-grid">
           {report.checks.map(check => (
@@ -115,7 +136,7 @@ export default function SelfAudit() {
           <div className="self-audit-check-grid">
             <article className="self-audit-check">
               <div className="self-audit-check-top"><Activity size={18} /><span>SECTIONS COMPLETED</span></div>
-              <h3>{report.summary?.sections_completed ?? report.sections?.length ?? 0} / 5</h3>
+              <h3>{report.summary?.sections_completed ?? report.sections?.length ?? 0} / {report.sections?.length ?? 6}</h3>
               <p>Runtime, AI architecture, workspace integration, database/RLS, and source-code security.</p>
             </article>
             <article className="self-audit-check">
