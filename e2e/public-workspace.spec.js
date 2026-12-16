@@ -10,6 +10,9 @@ test("public homepage renders its current product description", async ({ page })
 
 test("member login dialog opens and can be dismissed without submitting credentials", async ({ page }) => {
   await page.goto("/");
+  if (test.info().project.name === "mobile-chromium") {
+    await page.getByRole("button", { name: "Toggle menu" }).click();
+  }
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
   await expect(page.getByLabel("Email address")).toBeVisible();
@@ -20,7 +23,11 @@ test("member login dialog opens and can be dismissed without submitting credenti
 
 test("registration dialog exposes the expected required fields", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /Create account/i }).first().click();
+  if (test.info().project.name === "mobile-chromium") {
+    await page.getByRole("button", { name: "Get started free" }).click();
+  } else {
+    await page.getByRole("button", { name: /Create account/i }).first().click();
+  }
   await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
   await expect(page.getByLabel("Display name")).toBeVisible();
   await expect(page.getByLabel("Email address")).toBeVisible();
