@@ -383,7 +383,8 @@ const WORKSPACE_AUDIT_FILES = [
   "src/App.jsx",
   "src/components/MyFiles.jsx",
   "src/components/DramaCreator.jsx",
-  "src/components/MetaVideoGenerator.jsx"
+  "src/components/MetaVideoGenerator.jsx",
+  "src/components/AdminDashboard.jsx"
 ];
 
 async function runWorkspaceIntegrationAudit() {
@@ -408,6 +409,21 @@ async function runWorkspaceIntegrationAudit() {
       !missing.length && !missingNav.length ? "pass" : "warning",
       missingNav.length ? `Expected workspace navigation entries not detected: ${missingNav.join(", ")}.` : "Overview, AI Studio, My Files, Story & Scene Creator, Meta Video Generator, Security Center, and Settings navigation entries were detected.",
       ["src/App.jsx"]);
+
+    const adminDashboard = byPath["src/components/AdminDashboard.jsx"] || "";
+    const selfAuditInMemberWorkspace = /id:\\s*["']self-audit["']/.test(app) ||
+      /activeSection\\s*===\\s*["']self-audit["']/.test(app) ||
+      /isGersaSelfAuditRequest|formatGersaSelfAuditReport/.test(app);
+    const adminDashboardProtected = /isAdminRoute/.test(app) &&
+      /isGersaAdmin/.test(app) &&
+      /<AdminDashboard/.test(app) &&
+      /<SelfAudit/.test(adminDashboard);
+    add("admin-dashboard-isolation", "Self-Audit restricted to separate admin dashboard",
+      !selfAuditInMemberWorkspace && adminDashboardProtected ? "pass" : "warning",
+      !selfAuditInMemberWorkspace && adminDashboardProtected
+        ? "Self-Audit is absent from member workspace navigation/chat and is mounted only through the separate admin route."
+        : "Self-Audit may still be exposed in the member workspace or the separate admin route is not fully protected.",
+      ["src/App.jsx", "src/components/AdminDashboard.jsx"]);
 
     const overviewIndex = app.indexOf('activeSection === "overview"');
     const aiStudioIndex = app.indexOf('activeSection === "ai"');
