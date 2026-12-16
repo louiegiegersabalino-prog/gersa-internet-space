@@ -147,7 +147,7 @@ describe("GERSA Self-Audit database policy scope", () => {
     expect(result.findings.some(item => item.id === "table-rls-not-enabled" && item.detail.includes("unprotected_records"))).toBe(true);
     expect(result.findings.some(item => item.detail.includes("profiles"))).toBe(false);
     expect(result.proposal_files_excluded).toContain("supabase/migrations/20261214000000_proposal.sql");
-    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
   });
 });
 
@@ -269,6 +269,7 @@ describe("GERSA full website Self-Audit scope", () => {
         "content-security-policy": "default-src 'self'",
         "strict-transport-security": "max-age=31536000",
         "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
         "referrer-policy": "strict-origin-when-cross-origin",
         "permissions-policy": "camera=(), microphone=()"
       }
@@ -278,7 +279,8 @@ describe("GERSA full website Self-Audit scope", () => {
       .mockResolvedValueOnce(homepage)
       .mockResolvedValueOnce(new Response("User-agent: *\\nAllow: /", { status: 200, headers: { "content-type": "text/plain" } }))
       .mockResolvedValueOnce(new Response("<urlset></urlset>", { status: 200, headers: { "content-type": "application/xml" } }))
-      .mockResolvedValueOnce(new Response('{"name":"GERSA","short_name":"GERSA","start_url":"/"}', { status: 200, headers: { "content-type": "application/manifest+json" } }));
+      .mockResolvedValueOnce(new Response('{"name":"GERSA","short_name":"GERSA","start_url":"/"}', { status: 200, headers: { "content-type": "application/manifest+json" } }))
+      .mockResolvedValueOnce(new Response('self.addEventListener("fetch", () => {}); caches.open("shell");', { status: 200, headers: { "content-type": "text/javascript" } }));
     vi.stubGlobal("fetch", fetchMock);
 
     const response = await onRequestGet({ request: authRequest("live-website"), env });
@@ -294,6 +296,7 @@ describe("GERSA full website Self-Audit scope", () => {
     expect(result.checks.find(item => item.id === "asset-robots.txt").status).toBe("pass");
     expect(result.checks.find(item => item.id === "asset-sitemap.xml").status).toBe("pass");
     expect(result.checks.find(item => item.id === "asset-manifest.webmanifest").status).toBe("pass");
+    expect(result.checks.find(item => item.id === "asset-service-worker.js").status).toBe("pass");
     expect(result.checks.find(item => item.id === "browser-mobile-rendering").status).toBe("not_checked");
     expect(result.checks.find(item => item.id === "browser-keyboard-access").status).toBe("not_checked");
     expect(result.checks.find(item => item.id === "browser-interactions").status).toBe("not_checked");
