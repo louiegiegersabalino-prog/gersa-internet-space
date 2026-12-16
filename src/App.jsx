@@ -1065,7 +1065,7 @@ export default function App() {
             <div className="eyebrow"><span className="live-dot"/> GLOBAL DIGITAL WORKSPACE</div>
             <h1>Your world.<br/><span>Connected in one space.</span></h1>
             <p className="hero-text">
-              Welcome to GERSA Internet Space — a platform being built to bring your files, projects, tools and future AI workspace together through the internet.
+              GERSA Internet Space brings your AI workspace, private files and creative projects together in one place. Sign in to chat with GERSA AI, create images, plan stories and scenes, and manage your personal workspace.
             </p>
             <div className="hero-actions">
               <button className="button" onClick={() => openAuth("register")}>
@@ -1094,14 +1094,14 @@ export default function App() {
         <section className="stats-strip">
           <div><strong>GLOBAL</strong><span>Public web access</span></div>
           <div><strong>MEMBER TOOLS</strong><span>AI, projects and files</span></div>
-          <div><strong>GROWING NOW</strong><span>More tools in development</span></div>
+          <div><strong>CREATIVE WORKSPACE</strong><span>AI, files and project tools</span></div>
         </section>
 
         <section className="features section" id="features">
           <div className="section-kicker">THE FOUNDATION</div>
           <h2>Everything starts with <span>one space.</span></h2>
           <p className="section-intro">
-            GERSA brings secure member access, AI tools, project creation and private file storage into one evolving workspace.
+            GERSA brings member accounts, AI chat, image creation, story and scene planning, and private file storage into one evolving workspace.
           </p>
 
           <div className="feature-grid">
@@ -1126,7 +1126,7 @@ export default function App() {
             <article className="feature-card">
               <div className="feature-icon"><Cpu/></div>
               <h3>AI integration</h3>
-              <p>Use GERSA AI for chat, image generation and structured drama planning.</p>
+              <p>Chat with GERSA AI, generate images, and develop stories, characters and scenes. Some advanced media workflows use external services.</p>
             </article>
           </div>
         </section>
@@ -1137,7 +1137,7 @@ export default function App() {
             <h2>Start small.<br/><span>Build for the world.</span></h2>
           </div>
           <p>
-            We begin with a free, lightweight website. As the platform grows, GERSA can add secure storage, project tools and AI services — within available free-tier limits and future infrastructure capacity.
+            GERSA is an evolving digital workspace. Available features depend on current integrations and infrastructure limits; additional capabilities will be introduced as they are tested and made ready.
           </p>
         </section>
 
@@ -1146,7 +1146,7 @@ export default function App() {
             <span className="brand-mark"><Layers3 size={19}/></span>
             <span><b>GERSA</b><small>INTERNET SPACE</small></span>
           </a>
-          <span>© {new Date().getFullYear()} GERSA Internet Space. In development.</span>
+          <span>© {new Date().getFullYear()} GERSA Internet Space. A growing digital workspace.</span>
         </footer>
       </main>
 
