@@ -102,6 +102,61 @@ describe("GERSA Self-Audit runtime endpoint", () => {
     expect(String(fetchMock.mock.calls[2][0])).toContain(`/${previewSha}/src/example.js`);
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
+
+  it("prioritizes One Brain, authentication, and image-storage files before the bounded scan limit", async () => {
+    const criticalPaths = [
+      "functions/api/_middleware.js",
+      "functions/_lib/one-brain/production.js",
+      "functions/_lib/one-brain/core.js",
+      "functions/_lib/one-brain/router.js",
+      "functions/_lib/one-brain/capability-registry.js",
+      "functions/_lib/one-brain/input-understanding.js",
+      "functions/_lib/image-generation.js",
+      "functions/api/_lib/usage-limit.js",
+      "src/lib/chat-message-attachments.js",
+      "src/lib/generated-image-storage.js",
+      "src/components/ChatComposer.jsx",
+      "src/components/ConversationMessages.jsx",
+      "src/components/AdminDashboard.jsx",
+      "src/components/SelfAudit.jsx"
+    ];
+    const tree = {
+      truncated: false,
+      tree: [
+        ...criticalPaths.map(path => ({ type: "blob", path, size: 200 })),
+        ...Array.from({ length: 50 }, (_, index) => ({
+          type: "blob",
+          path: `src/filler-${String(index).padStart(2, "0")}.js`,
+          size: 100
+        }))
+      ]
+    };
+    const requestedPaths = [];
+    const fetchMock = vi.fn(async url => {
+      const target = String(url);
+      if (target.endsWith("/auth/v1/user")) {
+        return Response.json({ id: "admin-1", app_metadata: { role: "admin" } });
+      }
+      if (target.includes("/git/trees/")) return Response.json(tree);
+      if (target.includes("raw.githubusercontent.com")) {
+        requestedPaths.push(target.split("/integration/one-brain-admin-mobile/")[1]);
+        return new Response("export const safe = true;", { status: 200 });
+      }
+      return new Response("", { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await onRequestGet({
+      request: authRequest("code"),
+      env: { ...env, CF_PAGES_BRANCH: "integration/one-brain-admin-mobile" }
+    });
+    const result = await response.json();
+    expect(response.status).toBe(200);
+    expect(result.scan_limit).toBe(40);
+    expect(result.scanned_file_count).toBe(40);
+    for (const path of criticalPaths) expect(requestedPaths).toContain(path);
+    expect(result.truncated).toBe(true);
+  });
 });
 
 
