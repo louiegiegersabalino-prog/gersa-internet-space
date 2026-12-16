@@ -34,3 +34,16 @@
 - No application code, production data, deployment, billing setting, paid API, or paid service was changed or activated.
 - Next action: install/open OpenCode locally, open the GERSA repository root, confirm the project instructions and permission behavior, select DeepSeek V4.1 Flash Free only if visibly marked Free, then begin with the read-only inventory.
 - Resume rule: append the next checkpoint here; do not delete or rewrite this history.
+
+
+### Checkpoint 001 — Defensive security audit scope added
+- Date: 2026-12-16.
+- Documentation branch: `docs/wallet-marketplace-security-audit`.
+- Starting audit-workflow commit before this checkpoint: `e60d74819be954a2d25edd8834e884e6026cb5d8`.
+- Added `AUTONOMOUS_DEFENSIVE_SECURITY_PLAN.md` defining edge/application/identity/data/detection/recovery audit scope, bounded automatic response, false-positive handling, DeepSeek/OpenCode limitations, billing guardrails, evidence requirements, and production acceptance gates.
+- Updated `docs/OPENCODE_FIRST_AUDIT_WORKFLOW.md` so the autonomous defensive security scope is mandatory in the first full audit.
+- This is documentation-only planning. It does not mean live detection, automatic blocking, Cloudflare rules, alerts, or incident automation are implemented or enabled.
+- Full repository audit: not started; local OpenCode installation and current free-model availability remain unverified.
+- No application code, tests, database, migrations, production data, deployment, billing settings, paid services, or security controls were changed or activated.
+- Next action: update the audit README checklist; then, on the owner's Windows PC, verify OpenCode loads the project instructions and free model before beginning the read-only repository inventory.
+- Resume rule: read this checkpoint and append the next checkpoint; do not rewrite prior entries.
