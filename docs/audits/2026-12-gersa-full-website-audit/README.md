@@ -1,0 +1,34 @@
+# GERSA Full Website Audit — December 2026
+
+**Audit agent:** OpenCode + DeepSeek V4.1 Flash Free (only if currently shown as free)  
+**Audit status:** Not started  
+**Repository commit:** To be recorded by the local audit agent  
+**Audit mode:** Read-only source and verification review  
+**Report owner:** GERSA project owner
+
+This directory is reserved for the first complete evidence-based audit report. The report must be produced by inspecting the actual checked-out GERSA repository. This README is only a prepared record location; it is not an audit result.
+
+## Required report files
+
+- [ ] `executive-summary.md`
+- [ ] `coverage-matrix.md`
+- [ ] `findings.md`
+- [ ] `verification-log.md`
+- [ ] `remediation-roadmap.md`
+- [ ] `progress.md`
+
+## Audit acceptance rules
+
+- [ ] Exact branch, commit SHA, and working-tree state recorded.
+- [ ] All repository subsystems inventoried and marked inspected/partial/blocked/not tested.
+- [ ] Every finding has severity, confidence, evidence, impact, and safe recommendation.
+- [ ] Blueprint-only requirements are not represented as implemented.
+- [ ] Test/build outcomes are tied to exact commands, commit, and exit codes.
+- [ ] Desktop/mobile and authenticated journeys distinguish preview from production verification.
+- [ ] Secrets, credentials, private user files, and production data are excluded.
+- [ ] No application code, database, migration, deployment, or billing changes were made.
+- [ ] Final report is presented to the owner before any remediation.
+
+## Progress log
+
+Append dated entries to `progress.md`. Do not overwrite prior audit notes. Preserve the original evidence and mark corrections explicitly.
