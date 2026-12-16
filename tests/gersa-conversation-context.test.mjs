@@ -34,6 +34,18 @@ describe("GERSA secure conversation context", () => {
     expect(context.indexOf("Compare both options")).toBeLessThan(context.indexOf("second option is cheaper"));
   });
 
+  it("removes the current member message even if a concurrent reply follows it", () => {
+    const context = buildConversationContext([
+      { role: "assistant", content: "A concurrent reply." },
+      { role: "user", content: "Current request" },
+      { role: "assistant", content: "Earlier answer." }
+    ], "Current request");
+
+    expect(context.match(/Current request/g)).toHaveLength(1);
+    expect(context).toContain("A concurrent reply.");
+    expect(context).toContain("Earlier answer.");
+  });
+
   it("bounds retained history to twelve messages and sixteen thousand characters", () => {
     const rows = Array.from({ length: 20 }, (_, index) => ({
       role: index % 2 ? "assistant" : "user",
