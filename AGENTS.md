@@ -45,3 +45,16 @@ During the audit, use Plan mode for source inspection. When recording the comple
 ## Change approval
 
 After the audit report is complete, stop and present the findings. Wait for the owner to choose and approve any remediation. Approved changes must use a separate branch, remain additive-only, preserve current behavior, include regression tests, and be reviewed before any merge or deployment.
+
+
+## Continuity and billing safety (mandatory for every AI audit)
+
+- Maintain an append-only `progress.md` in the audit folder. At the start of every session, read it and the latest report files; at the end, append a checkpoint with completed work, evidence, blockers, pending work, and the exact next action.
+- Never restart from zero when a prior checkpoint exists. Resume from the last verified checkpoint and re-check the current commit/working-tree state first.
+- Never overwrite or discard audit findings. Corrections must be appended with a dated note and a reference to the original entry.
+- Keep a task ledger with statuses: Not started / In progress / Blocked / Completed / Verified. "Completed" and "Verified" must be evidence-backed.
+- No paid service, paid model, paid API, credit purchase, subscription, auto-recharge, usage-based paid action, Cloudflare/Supabase plan upgrade, paid add-on, or billing-setting change may be initiated.
+- Use only a model explicitly shown as Free in the current OpenCode model picker. If free availability, quota, or pricing is unclear, stop and ask the owner; never silently switch to a paid provider.
+- Do not open billing/checkout pages to make changes, enter payment details, accept paid trials, or authorize charges.
+- If a command, test, integration, or website action may incur cost or change a billable resource, do not run it. Record it as blocked pending explicit owner approval.
+- OpenCode permissions are a guardrail, not a guarantee against every external service charge. The operator must also avoid paid integrations and verify no paid model/API is selected.
