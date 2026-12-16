@@ -169,8 +169,11 @@ describe("GERSA Self-Audit workspace integration scope", () => {
     const app = `
       const navItems = [
         { id: "overview" }, { id: "ai" }, { id: "files" }, { id: "projects" },
-        { id: "meta-video" }, { id: "security" }, { id: "self-audit" }, { id: "settings" }
+        { id: "meta-video" }, { id: "security" }, { id: "settings" }
       ];
+      const isAdminRoute = true;
+      const isGersaAdmin = true;
+      if (isAdminRoute && session && isGersaAdmin) return <AdminDashboard />;
       {activeSection === "overview" && <form onSubmit={sendChat}></form>}
       {activeSection === "ai" && <form onSubmit={sendChat}></form>}
       {activeSection === "files" && <MyFiles />}
