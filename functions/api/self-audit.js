@@ -453,12 +453,98 @@ async function runWorkspaceIntegrationAudit() {
   }
 }
 
+
+function buildRuntimeAuditReport(env) {
+  const configuredProviders = PROVIDERS
+    .filter(([, key]) => typeof env[key] === "string" && env[key].trim())
+    .map(([name]) => name);
+  const hasWorkersAI = Boolean(env.AI && typeof env.AI.run === "function");
+  const checks = [
+    { id: "authenticated-session", title: "Member authentication", status: "pass", detail: "The current session was successfully verified by Supabase Auth." },
+    { id: "supabase-runtime", title: "Backend Supabase configuration", status: "pass", detail: "The server has a valid Supabase URL and public API key. Secret values are never returned." },
+    {
+      id: "ai-providers",
+      title: "AI provider configuration",
+      status: configuredProviders.length ? "pass" : "warning",
+      detail: configuredProviders.length
+        ? `Configured provider keys detected: ${configuredProviders.join(", ")}. Key values were not read into the report.`
+        : "No supported text AI provider key was detected in the runtime environment."
+    },
+    {
+      id: "workers-ai",
+      title: "Workers AI binding",
+      status: hasWorkersAI ? "pass" : "warning",
+      detail: hasWorkersAI ? "The Cloudflare Workers AI binding is available to the server." : "The Workers AI binding is not available. Image generation may be unavailable."
+    },
+    { id: "source-code", title: "Repository source-code scan", status: "not_checked", detail: "The full audit runs a separate bounded Code & Security Scan." },
+    { id: "database-security", title: "Database and RLS verification", status: "not_checked", detail: "The repository SQL scan does not verify live Supabase policies or grants." },
+    { id: "paid-generation", title: "Live AI generation test", status: "not_checked", detail: "Skipped to avoid provider charges and usage-credit consumption." }
+  ];
+  return {
+    product: "GERSA Self-Audit",
+    version: 2,
+    mode: "read-only-runtime",
+    generated_at: new Date().toISOString(),
+    overall_status: checks.some(check => check.status === "warning") ? "attention" : "healthy",
+    checks
+  };
+}
+
 export async function onRequestGet({ request, env }) {
   try {
     const verified = await verifyMember(request, env);
     if (verified.error) return verified.error;
 
     const scope = new URL(request.url).searchParams.get("scope") || "runtime";
+    if (scope === "full") {
+      try {
+        const sections = await Promise.all([
+          Promise.resolve(buildRuntimeAuditReport(env)),
+          runAIConsistencyAudit(),
+          runWorkspaceIntegrationAudit(),
+          runDatabasePolicyAudit(),
+          runRepositoryCodeAudit()
+        ]);
+        const sectionNames = ["Runtime & Configuration", "AI Architecture", "Workspace Integration", "Database & RLS", "Code & Security"];
+        const normalizedSections = sections.map((section, index) => ({
+          ...section,
+          title: sectionNames[index]
+        }));
+        const issueCount = normalizedSections.reduce((total, section) =>
+          total + (section.findings?.length || 0) +
+            (section.checks?.filter(check => ["warning", "attention"].includes(check.status)).length || 0),
+          0
+        );
+        const partial = normalizedSections.some(section => section.overall_status === "partial");
+        const attention = normalizedSections.some(section => ["attention", "review"].includes(section.overall_status));
+        return json({
+          product: "GERSA Website Self-Audit",
+          version: 2,
+          mode: "read-only-full-website-audit",
+          generated_at: new Date().toISOString(),
+          repository: REPOSITORY,
+          branch: "main",
+          overall_status: partial ? "partial" : attention ? "attention" : "healthy",
+          summary: {
+            sections_completed: normalizedSections.length,
+            findings_and_warnings: issueCount,
+            paid_ai_calls: 0,
+            code_or_database_changes: 0
+          },
+          sections: normalizedSections,
+          safety: {
+            read_only: true,
+            live_ai_generation_skipped: true,
+            live_database_records_not_read: true,
+            automatic_repairs: false
+          },
+          disclaimer: "This combines authenticated runtime checks with bounded static repository scans. It does not run browser interactions, verify live Supabase policies, or measure AI response quality. Static findings require human review."
+        });
+      } catch (error) {
+        console.error("[GERSA FULL WEBSITE AUDIT ERROR]", { name: error?.name || "Error" });
+        return json({ error: "The full read-only website audit could not complete. Please try the individual audit scopes." }, 503);
+      }
+    }
     if (scope === "database") {
       try {
         return json(await runDatabasePolicyAudit());
@@ -493,39 +579,7 @@ export async function onRequestGet({ request, env }) {
     }
     if (scope !== "runtime") return json({ error: "Unsupported audit scope." }, 400);
 
-    const configuredProviders = PROVIDERS
-      .filter(([, key]) => typeof env[key] === "string" && env[key].trim())
-      .map(([name]) => name);
-    const hasWorkersAI = Boolean(env.AI && typeof env.AI.run === "function");
-    const checks = [
-      { id: "authenticated-session", title: "Member authentication", status: "pass", detail: "The current session was successfully verified by Supabase Auth." },
-      { id: "supabase-runtime", title: "Backend Supabase configuration", status: "pass", detail: "The server has a valid Supabase URL and public API key. Secret values are never returned." },
-      {
-        id: "ai-providers",
-        title: "AI provider configuration",
-        status: configuredProviders.length ? "pass" : "warning",
-        detail: configuredProviders.length
-          ? `Configured provider keys detected: ${configuredProviders.join(", ")}. Key values were not read into the report.`
-          : "No supported text AI provider key was detected in the runtime environment."
-      },
-      {
-        id: "workers-ai",
-        title: "Workers AI binding",
-        status: hasWorkersAI ? "pass" : "warning",
-        detail: hasWorkersAI ? "The Cloudflare Workers AI binding is available to the server." : "The Workers AI binding is not available. Image generation may be unavailable."
-      },
-      { id: "source-code", title: "Repository source-code scan", status: "not_checked", detail: "Use the separate Code & Security Scan to inspect tracked public source files." },
-      { id: "database-security", title: "Database and RLS verification", status: "not_checked", detail: "No private database records or policies were queried or changed." },
-      { id: "paid-generation", title: "Live AI generation test", status: "not_checked", detail: "Skipped to avoid provider charges and usage-credit consumption." }
-    ];
-    return json({
-      product: "GERSA Self-Audit",
-      version: 2,
-      mode: "read-only-runtime",
-      generated_at: new Date().toISOString(),
-      overall_status: checks.some(check => check.status === "warning") ? "attention" : "healthy",
-      checks
-    });
+    return json(buildRuntimeAuditReport(env));
   } catch (error) {
     console.error("[GERSA SELF-AUDIT ERROR]", { name: error?.name || "Error", message: error?.message || "Unknown error" });
     return json({ error: "GERSA Self-Audit is temporarily unavailable. Please try again." }, 502);
