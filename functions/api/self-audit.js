@@ -329,8 +329,8 @@ async function runDatabasePolicyAudit() {
       }
       for (const table of tables.values()) {
         const escaped = table.name;
-        if (new RegExp(`alter\s+table\s+(?:if\s+exists\s+)?(?:public\\.)?${escaped}\s+enable\s+row\s+level\s+security`, "i").test(file.text)) table.rls = true;
-        const policyPattern = new RegExp(`create\s+policy\s+["']?[^"']*["']?\s+on\s+(?:public\\.)?${escaped}\\b`, "gi");
+        if (new RegExp(`alter\\s+table\\s+(?:if\\s+exists\\s+)?(?:public\\.)?${escaped}\\s+enable\\s+row\\s+level\\s+security`, "i").test(file.text)) table.rls = true;
+        const policyPattern = new RegExp(`create\\s+policy\\s+["']?[^"']*["']?\\s+on\\s+(?:public\\.)?${escaped}\\b`, "gi");
         let policy;
         while ((policy = policyPattern.exec(file.text))) table.policies.push(file.path);
       }
@@ -422,7 +422,7 @@ async function runWorkspaceIntegrationAudit() {
     ];
     for (const [id, title, section, path] of componentChecks) {
       const source = byPath[path] || "";
-      const mounted = new RegExp(`activeSection === ["']${section}["']\s*&&\s*<`).test(app);
+      const mounted = new RegExp(`activeSection === ["']${section}["']\\s*&&\\s*<`).test(app);
       add(id, title, source && mounted ? "pass" : "warning",
         source && mounted
           ? "The workspace component exists and is mounted from the main application. This does not verify every interaction or backend operation."
