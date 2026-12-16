@@ -12,6 +12,7 @@ import MyFiles from "./components/MyFiles";
 import DramaCreator from "./components/DramaCreator";
 import MetaVideoGenerator from "./components/MetaVideoGenerator";
 import ConversationSidebar from "./components/ConversationSidebar";
+import ChatComposer from "./components/ChatComposer";
 import AdminDashboard from "./components/AdminDashboard";
 
 const CHAT_MESSAGE_SELECT = "id,role,content,provider,created_at,attachment_path,attachment_mime_type,model";
@@ -632,10 +633,7 @@ export default function App() {
                   {chatBusy && <p className="gersa-home-loading">GERSA One Brain is working...</p>}
                 </div>}
                 <div className="gersa-prompt-heading"><Sparkles size={26}/><div><b>What would you like to do today?</b><p>Just tell me what you need. I'll take care of the rest.</p></div></div>
-                <form className="gersa-home-prompt" onSubmit={sendChat}>
-                  <textarea value={chatInput} onChange={event => setChatInput(event.target.value)} placeholder="Ask GERSA One Brain anything..." aria-label="Message GERSA One Brain" rows={2} maxLength={10000} disabled={chatBusy}/>
-                  <div className="gersa-prompt-tools"><button type="button" title="Open AI Studio" onClick={() => setActiveSection("ai")}><Sparkles size={20}/></button><button type="submit" aria-label="Send message" disabled={!chatInput.trim() || chatBusy}><Send size={20}/></button></div>
-                </form>
+                <ChatComposer value={chatInput} onChange={setChatInput} onSubmit={sendChat} disabled={chatBusy} />
                 <div className="gersa-onebrain-footer"><Sparkles size={18}/><b>Powered by GERSA One Brain</b><span>•</span> Smarter. Faster. More Helpful.</div>
               </section>
             </>}
@@ -722,25 +720,7 @@ export default function App() {
                     </div>
                   )}
                 </div>
-                <form className="ai-studio-composer" onSubmit={sendChat}>
-                  <textarea
-                    value={chatInput}
-                    onChange={event => setChatInput(event.target.value)}
-                    placeholder={chatBusy ? "GERSA AI is preparing a response..." : "Write your message to GERSA AI..."}
-                    aria-label="Message GERSA AI in AI Studio"
-                    rows={3}
-                    maxLength={10000}
-                    disabled={chatBusy}
-                  />
-                  <div className="ai-studio-composer-footer">
-                    <span>One prompt for chat, images, code, and other connected capabilities.</span>
-                    <div className="ai-studio-composer-actions">
-                       <button type="submit" className="ai-studio-send" disabled={!chatInput.trim() || chatBusy}>
-                        <Send size={16}/> Send message
-                      </button>
-                    </div>
-                  </div>
-                </form>
+                <ChatComposer value={chatInput} onChange={setChatInput} onSubmit={sendChat} disabled={chatBusy} />
                   </div>
                 </div>
               </section>
@@ -931,36 +911,7 @@ export default function App() {
                 </div>
               </div>
 
-              <form className="chat-composer" onSubmit={sendChat}>
-                <input
-                  value={chatInput}
-                  onChange={event => setChatInput(event.target.value)}
-                  placeholder={chatBusy ? "GERSA AI is thinking..." : "Ask GERSA AI or tell it what to create..."}
-                  aria-label="Message GERSA AI"
-                  maxLength={10000}
-                  disabled={chatBusy}
-                />
-
-                <button
-                  type="button"
-                  className="chat-attach"
-                  aria-label="Attach file"
-                  title="File attachment will be added later"
-                  disabled
-                >
-                  <Paperclip size={18}/>
-                </button>
-
-
-                <button
-                  type="submit"
-                  className="chat-send"
-                  aria-label="Send message"
-                  disabled={!chatInput.trim() || chatBusy}
-                >
-                  <Send size={17}/>
-                </button>
-              </form>
+              <ChatComposer value={chatInput} onChange={setChatInput} onSubmit={sendChat} disabled={chatBusy} />
             </>}
           </section>}
         </div>
