@@ -144,3 +144,25 @@ Do not call the audit complete until every scope area is marked Completed, Block
 ## 11. Updated first prompt
 
 > Read AGENTS.md and this workflow first. Then read the existing audit progress checkpoint and resume the GERSA full website audit from the last verified point. Use only DeepSeek V4.1 Flash Free if OpenCode currently labels it Free. This is a read-only, additive-only audit: do not modify application code, tests, migrations, dependencies, production data, deployment settings, account roles, or billing. Do not select paid models, connect paid APIs, buy credits, enable auto-recharge, upgrade plans, or run potentially billable actions. If the free model is unavailable or any action may incur cost, stop and record a blocker. Preserve every working feature. Append evidence-based findings and session checkpoints only under docs/audits/2026-12-gersa-full-website-audit/. Resume from the prior checkpoint rather than restarting. Stop after the report is complete and wait for owner approval.
+
+
+## 12. Autonomous defensive security audit (required)
+
+Read `docs/audits/2026-12-gersa-full-website-audit/AUTONOMOUS_DEFENSIVE_SECURITY_PLAN.md` and include its requirements in the full audit. This is a design target, not proof that runtime defenses are already active.
+
+Audit the existing defensive layers in this order:
+1. Cloudflare edge/WAF/rate-limit/bot/DDoS capabilities and current plan eligibility (read-only; do not change settings or activate paid features).
+2. Pages Functions and API authentication, authorization, validation, request limits, abuse controls, and safe logging.
+3. Supabase Auth, RLS, Storage ownership, upload boundaries, and admin/member isolation (source/migration review only; no production data or SQL execution).
+4. Security event coverage, alerting, retention, incident response, backups, and rollback evidence.
+5. False-positive risks and legitimate-user lockout scenarios.
+
+For every proposed automatic action, classify its risk and reversibility. Prefer verified, narrow, expiring challenges/throttles over permanent blocks. Require owner approval for account suspension, admin/role changes, broad network blocks, data deletion, production code/config changes, or any paid capability. Never counterattack or test unauthorized third-party systems.
+
+OpenCode + DeepSeek is a development-time audit/coding assistant only. Do not describe it as an always-on production firewall or deploy agent-generated fixes during the initial audit. Record findings and proposed patches; stop for owner review.
+
+Append all findings and progress under the audit folder. Preserve the no-secrets, no-private-user-data, additive-only, continuity, and no-billing rules above.
+
+### Updated initial audit prompt
+
+> Read AGENTS.md and docs/OPENCODE_FIRST_AUDIT_WORKFLOW.md, then resume from the latest progress checkpoint. Use only DeepSeek V4.1 Flash Free if the exact model is visibly marked Free. Perform a read-only, evidence-based full GERSA audit, including the autonomous defensive security scope in docs/audits/2026-12-gersa-full-website-audit/AUTONOMOUS_DEFENSIVE_SECURITY_PLAN.md. Do not modify application code, tests, migrations, production settings, account roles, or billing. Never expose secrets or private user data. Record findings and checkpoints only under docs/audits/2026-12-gersa-full-website-audit/. Stop for owner review before remediation or production activation.
