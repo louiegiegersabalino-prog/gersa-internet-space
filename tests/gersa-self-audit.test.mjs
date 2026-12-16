@@ -8,7 +8,6 @@ afterEach(() => {
 
 const env = {
   SUPABASE_URL: "https://supabase.example",
-  SUPABASE_ANON_KEY: "public-anon-key",
   SUPABASE_ANON_KEY: "public-anon-key"
 };
 const authRequest = (scope = "runtime", origin = "https://gersa-internet-space.pages.dev") => new Request(`${origin}/api/self-audit?scope=${scope}`, {
@@ -109,7 +108,7 @@ describe("GERSA Self-Audit runtime endpoint", () => {
 describe("GERSA Self-Audit AI consistency scope", () => {
   it("checks shared routing, conversation context, and provider identity without calling AI providers", async () => {
     const files = {
-      "functions/api/chat.js": 'createProductionOneBrain({ conversationId, loadOwnedConversationContext, user_id, MAX_CONTEXT_MESSAGES })',
+      "functions/api/chat.js": 'createProductionOneBrain({ body.conversationId, loadOwnedConversationContext, user_id, MAX_CONTEXT_MESSAGES })',
       "functions/_lib/one-brain/production.js": 'createOneBrain({ createCapabilityRegistry, resolveOneBrainCapability })',
       "functions/_lib/one-brain/core.js": 'routeOneBrainIntent capability_unavailable needsClarification',
       "functions/_lib/one-brain/router.js": 'resolveOneBrainCapability image_generation dragon gawan isIncompleteImageRequest',
