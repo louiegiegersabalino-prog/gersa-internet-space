@@ -62,6 +62,14 @@ export function resolveOneBrainCapability(understanding) {
       /\b(iguhit|iguhit mo|ipinta|pintahan)\b/
     ])) return "drawing";
 
+    // Natural-language requests often name the visual subject without saying
+    // "image" (for example, "make me an angry dragon"). Keep this list
+    // deliberately visual so ordinary writing/planning requests stay text.
+    if (hasAny(text, [
+      /\b(create|generate|make|design)\s+(?:(?:me|us)\s+)?(?:an?\s+)?(?:[\p{L}\p{N}-]+\s+){0,4}(dragon|monster|creature|character|mascot|avatar|portrait|cat|dog|puppy|kitten|horse|bird|fish|tiger|lion|wolf|robot|spaceship|castle|house|car|landscape|city|planet|pusa|aso|kabayo|ibon|isda|tigre|leon|lobo|bahay|sasakyan|tanawin|lungsod|planeta|kastilyo)\b/iu,
+      /\b(gawan|gumawa|igawa)\s+(?:mo\s+)?(?:ako\s+)?(?:ng\s+)?(?:[\p{L}\p{N}-]+\s+){0,4}(dragon|monster|halimaw|nilalang|karakter|character|mascot|avatar|pusa|aso|tuta|kuting|kabayo|ibon|isda|tigre|leon|lobo|robot|bahay|kotse|tanawin|lungsod|planeta|kastilyo)\b/iu
+    ])) return "image_generation";
+
     if (hasAny(text, [
       /\b(generate|create|make|edit|draw|design)\s+(?:(?:me|us)\s+)?(?:an?\s+)?(?:[\w-]+\s+){0,3}(image|picture|photo|illustration|poster|logo)\b/,
       /\b(gumawa|igawa)\s+(?:ka\s+)?(?:ng\s+)?(?:[\w-]+\s+){0,3}(larawan|imahe|poster|logo)\b/,
