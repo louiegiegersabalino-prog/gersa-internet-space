@@ -625,12 +625,7 @@ export default function App() {
               </section>
 
               <section className="gersa-home-workbench">
-                {chatMessages.length > 0 && <div className="gersa-home-messages" role="log" aria-live="polite">
-                  <ConversationMessages messages={chatMessages} variant="home" />
-                  {chatBusy && <p className="gersa-home-loading">GERSA One Brain is working...</p>}
-                </div>}
                 <div className="gersa-prompt-heading"><Sparkles size={26}/><div><b>What would you like to do today?</b><p>Just tell me what you need. I'll take care of the rest.</p></div></div>
-                <ChatComposer value={chatInput} onChange={setChatInput} onSubmit={sendChat} disabled={chatBusy} />
                 <div className="gersa-onebrain-footer"><Sparkles size={18}/><b>Powered by GERSA One Brain</b><span>•</span> Smarter. Faster. More Helpful.</div>
               </section>
             </>}
@@ -639,66 +634,11 @@ export default function App() {
               <section className="ai-studio panel">
                 <header className="ai-studio-heading">
                   <div>
-                    <div className="section-kicker">GERSA AI STUDIO</div>
+                    <div className="section-kicker">GERSA ONE BRAIN</div>
                     <h1>GERSA AI Workspace</h1>
-                    <p>Your dedicated workspace for questions, planning, writing and creative work.</p>
-                  </div>
-                  <div className="ai-studio-provider-control">
-                    <label htmlFor="ai-studio-provider">Response provider</label>
-                    <select
-                      id="ai-studio-provider"
-                      value={selectedAiProvider}
-                      onChange={event => setSelectedAiProvider(event.target.value)}
-                      disabled={chatBusy}
-                    >
-                      <option value="auto">Automatic (Gemini primary · Groq fallback)</option>
-                      <option value="gemini">Google Gemini</option>
-                      <option value="groq">Groq</option>
-                      <option value="openai" disabled>OpenAI (API key not configured)</option>
-                      <option value="anthropic" disabled>Anthropic (API key not configured)</option>
-                    </select>
-                    <span className="ai-studio-engine">The actual provider is shown above each reply.</span>
+                    <p>One consistent assistant, one conversation history, across your entire workspace.</p>
                   </div>
                 </header>
-                <div className="ai-studio-layout">
-                  <ConversationSidebar
-                    conversations={conversations}
-                    activeConversationId={activeConversationId}
-                    onSelect={openConversation}
-                    onNew={startNewConversation}
-                    loading={historyLoading}
-                    disabled={chatBusy}
-                  />
-                  <div className="ai-studio-main">
-                    {historyError && <div className="notice notice-warn" role="status">{historyError}</div>}
-                    <div className="ai-studio-conversation" ref={aiStudioConversationRef} role="log" aria-live="polite" aria-relevant="additions">
-                  {chatMessages.length === 0 ? (
-                    <div className="ai-studio-empty">
-                      <span className="workspace-icon"><Sparkles size={22}/></span>
-                      <h2>What would you like to work on?</h2>
-                      <p>Start a conversation with GERSA AI. Ask questions, develop ideas or create a detailed plan.</p>
-                      <div className="chat-suggestions">
-                        <button type="button" onClick={() => setChatInput("Help me plan a project step by step.")}>Plan a project</button>
-                        <button type="button" onClick={() => setChatInput("Help me write a professional document.")}>Write a document</button>
-                        <button type="button" onClick={() => setChatInput("Explain a technical concept in simple terms.")}>Explain a concept</button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="ai-studio-message-list">
-                      <ConversationMessages messages={chatMessages} variant="studio" />
-                    </div>
-                  )}
-                  {chatBusy && (
-                    <div className="ai-studio-thinking" role="status">
-                      {chatBusyMode === "image"
-                        ? "GERSA AI is generating your image..."
-                        : "GERSA AI is preparing a response..."}
-                    </div>
-                  )}
-                </div>
-                <ChatComposer value={chatInput} onChange={setChatInput} onSubmit={sendChat} disabled={chatBusy} />
-                  </div>
-                </div>
               </section>
             )}
 
@@ -777,7 +717,7 @@ export default function App() {
             )}
           </main>
 
-          {activeSection !== "ai" && <section className={`ai-chat-dock ${transparentChat ? "chat-transparent" : "chat-solid"} ${chatMinimized ? "chat-is-minimized" : ""}`}>
+          <section className={`ai-chat-dock ${transparentChat ? "chat-transparent" : "chat-solid"} ${chatMinimized ? "chat-is-minimized" : ""}`}>
             {chatMinimized ? (
               <div className="chat-minimized-bar">
                 <div className="chat-title">
@@ -875,7 +815,7 @@ export default function App() {
 
               <ChatComposer value={chatInput} onChange={setChatInput} onSubmit={sendChat} disabled={chatBusy} />
             </>}
-          </section>}
+          </section>
         </div>
       </div>
     );
