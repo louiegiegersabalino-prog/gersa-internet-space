@@ -19,7 +19,9 @@ describe("GERSA unified chat composer", () => {
     expect(app.match(/onChange={setChatInput}/g)).toHaveLength(3);
     expect(app.match(/onSubmit={sendChat}/g)).toHaveLength(3);
     expect(app.match(/onGenerateImage={generateImage}/g)).toHaveLength(3);
-    expect(app.match(/disabled={chatBusy}/g)).toHaveLength(3);
+    const composerUses = app.match(/<ChatComposer\\b[\\s\\S]*?\\/>/g) || [];
+    expect(composerUses).toHaveLength(3);
+    for (const use of composerUses) expect(use).toContain("disabled={chatBusy}");
   });
 
   it("provides one consistent accessible textarea and the same two actions", () => {
