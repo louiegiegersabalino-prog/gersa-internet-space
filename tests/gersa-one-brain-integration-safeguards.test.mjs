@@ -6,6 +6,7 @@ const composer = readFileSync(new URL("../src/components/ChatComposer.jsx", impo
 const messages = readFileSync(new URL("../src/components/ConversationMessages.jsx", import.meta.url), "utf8");
 const chatApi = readFileSync(new URL("../functions/api/chat.js", import.meta.url), "utf8");
 const adminMiddleware = readFileSync(new URL("../functions/api/_middleware.js", import.meta.url), "utf8");
+const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 
 describe("GERSA One Brain integration safeguards", () => {
   it("uses the My Files assistant dock as the single chat UI across every member workspace", () => {
@@ -20,6 +21,16 @@ describe("GERSA One Brain integration safeguards", () => {
     expect(messages).toContain("Download image");
     expect(composer).toContain('aria-label="Message GERSA One Brain"');
     expect(composer).toContain('aria-label="Send message"');
+  });
+
+  it("locks the signed-in page and keeps scrolling inside the message thread", () => {
+    expect(styles).toContain("height: 100dvh;");
+    expect(styles).toContain("overflow: hidden;");
+    expect(styles).toContain("padding-bottom: 0;");
+    expect(styles).toContain(".member-content {");
+    expect(styles).toContain(".ai-chat-dock .chat-message-scroll");
+    expect(styles).toContain("overflow-y:auto");
+    expect(styles).toContain("overscroll-behavior:contain");
   });
 
   it("routes chat through the One Brain production core and supports image output in the same request", () => {
