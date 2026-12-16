@@ -12,6 +12,7 @@ describe("One Brain capability refinement", () => {
   it("routes English image requests with a request pronoun and descriptive words", () => expect(routeOneBrainIntent(input("creation", "Make me a beautiful cinematic image of a city."))).toMatchObject({ capability: "image_generation" }));
   it("routes Filipino image requests with descriptive words", () => expect(routeOneBrainIntent(input("creation", "Gawan mo ako ng magandang futuristic na larawan ng Maynila."))).toMatchObject({ capability: "image_generation" }));
   it("routes Taglish poster requests with descriptive words", () => expect(routeOneBrainIntent(input("creation", "Gumawa ka ng minimalist event poster para sa concert."))).toMatchObject({ capability: "image_generation" }));
+  it("keeps explicit sketch requests on the sketching capability", () => expect(routeOneBrainIntent(input("creation", "Make a sketch of a small house."))).toMatchObject({ capability: "sketching" }));
   it("routes direct English drawing requests to the drawing capability", () => expect(routeOneBrainIntent(input("creation", "Draw me a dragon."))).toMatchObject({ capability: "drawing" }));
   it("routes direct Filipino drawing requests to the drawing capability", () => expect(routeOneBrainIntent(input("creation", "Iguhit mo ang isang dragon."))).toMatchObject({ capability: "drawing" }));
   it("routes video requests", () => expect(routeOneBrainIntent(input("creation", "Create a short video."))).toMatchObject({ capability: "video_generation" }));
