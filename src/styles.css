@@ -680,3 +680,7 @@
     touch-action: manipulation;
   }
 }
+
+
+/* Keep GERSA AI identity primary; show the underlying engine as secondary metadata. */
+.chat-message-engine,.ai-studio-message-engine,.gersa-message-engine{display:block;margin:0 0 5px;color:#91aebf;font-size:9px;font-weight:500;letter-spacing:.2px}
