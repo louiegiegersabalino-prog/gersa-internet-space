@@ -580,7 +580,7 @@ async function runLiveWebsiteAudit() {
           ? /<urlset|<sitemapindex/i.test(assetBody)
           : path === "/manifest.webmanifest"
             ? /"(name|short_name|start_url|icons)"\s*:/i.test(assetBody) && !/text\/html/i.test(assetType)
-            : /addEventListener\(["']fetch["']\)/.test(assetBody) && /caches\./i.test(assetBody) && !/text\/html/i.test(assetType);
+            : /addEventListener\(["']fetch["']\s*,/.test(assetBody) && /caches\./i.test(assetBody) && !/text\/html/i.test(assetType);
       check(`asset-${path.slice(1)}`, label,
         asset.ok && looksLikeExpected ? "pass" : "warning",
         asset.ok && looksLikeExpected
