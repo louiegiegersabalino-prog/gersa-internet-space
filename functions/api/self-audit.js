@@ -523,6 +523,10 @@ async function runLiveWebsiteAudit() {
       /<meta\s+[^>]*content=["'][^"']{1,300}["'][^>]*name=["']description["']/i.test(html);
     const canonicalPresent = /<link\s+[^>]*rel=["']canonical["']/i.test(html);
     const openGraphPresent = /<meta\s+[^>]*property=["']og:title["']/i.test(html);
+    const viewportPresent = /<meta\s+[^>]*name=["']viewport["']/i.test(html);
+    const languagePresent = /<html\s+[^>]*lang=["'][a-z-]+["']/i.test(html);
+    const mainLandmarkPresent = /<main(?:\s|>)/i.test(html);
+    const outdatedLandingCopy = /future AI workspace|platform being built|more tools in development/i.test(html);
     check("live-title", "Page title", titlePresent ? "pass" : "warning",
       titlePresent ? "A page title was found in the homepage HTML." : "No standard page title was detected in the homepage HTML.");
     check("live-description", "Search description", descriptionPresent ? "pass" : "warning",
@@ -531,6 +535,14 @@ async function runLiveWebsiteAudit() {
       canonicalPresent ? "A canonical link was found." : "No canonical link was detected.");
     check("live-social-metadata", "Social sharing metadata", openGraphPresent ? "pass" : "warning",
       openGraphPresent ? "Open Graph title metadata was found." : "No Open Graph title metadata was detected.");
+    check("live-viewport", "Mobile viewport", viewportPresent ? "pass" : "warning",
+      viewportPresent ? "A responsive viewport declaration was found." : "No viewport declaration was detected in the homepage HTML.");
+    check("live-language", "Document language", languagePresent ? "pass" : "warning",
+      languagePresent ? "The HTML document declares a language." : "No document language was detected.");
+    check("live-main-landmark", "Main content landmark", mainLandmarkPresent ? "pass" : "warning",
+      mainLandmarkPresent ? "A main content landmark was found." : "No main content landmark was detected.");
+    check("live-landing-copy", "Landing page feature accuracy", outdatedLandingCopy ? "warning" : "pass",
+      outdatedLandingCopy ? "The public homepage still describes AI/workspace capabilities as future or in development. Review the copy so it accurately reflects the current member workspace." : "No obvious outdated future-workspace wording was detected.");
 
     const securityHeaders = [
       ["content-security-policy", "Content Security Policy"],
