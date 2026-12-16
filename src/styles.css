@@ -648,3 +648,35 @@
     transform: none;
   }
 }
+
+
+/* Keep member sign-in usable on short mobile browser viewports. */
+@media (max-width: 700px) {
+  .modal-backdrop {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: max(16px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+  }
+
+  .auth-modal {
+    width: 100%;
+    max-width: 440px;
+    max-height: none;
+    margin: auto 0;
+    padding: 28px 22px;
+  }
+
+  .auth-modal input {
+    min-height: 48px;
+    font-size: 16px;
+    -webkit-appearance: none;
+  }
+
+  .auth-submit {
+    min-height: 48px;
+    touch-action: manipulation;
+  }
+}
