@@ -15,7 +15,7 @@ function unavailable() {
 }
 
 export async function onRequest(context) {
-  const pathname = new URL(context.request.url).pathname;
+  const pathname = new URL(context.request.url).pathname.replace(/\\/+$/, "");
   if (pathname !== "/api/self-audit") return context.next();
 
   const config = getSupabaseConfig(context.env);
