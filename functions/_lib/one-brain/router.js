@@ -62,6 +62,13 @@ export function resolveOneBrainCapability(understanding) {
       /\b(iguhit|iguhit mo|ipinta|pintahan)\b/
     ])) return "drawing";
 
+    // Explicit sketch requests take priority over a visual subject mentioned
+    // later in the same phrase (for example, "make a sketch of a house").
+    if (hasAny(text, [
+      /\b(sketch|wireframe)\b/,
+      /\b(gumawa|iguhit)\s+(ka\s+)?(ng\s+)?(sketch|wireframe)\b/
+    ])) return "sketching";
+
     // Natural-language requests often name the visual subject without saying
     // "image" (for example, "make me an angry dragon"). Keep this list
     // deliberately visual so ordinary writing/planning requests stay text.
@@ -88,11 +95,6 @@ export function resolveOneBrainCapability(understanding) {
       /\b(gumawa|sumulat|ayusin)\s+(ka\s+)?(ng\s+)?(code|programa|website|app)\b/,
       /\b(write|generate|create)\s+(javascript|typescript|python|html|css|react|api)\b/
     ])) return "code_generation";
-
-    if (hasAny(text, [
-      /\b(sketch|wireframe)\b/,
-      /\b(gumawa|iguhit)\s+(ka\s+)?(ng\s+)?(sketch|wireframe)\b/
-    ])) return "sketching";
 
 
 
