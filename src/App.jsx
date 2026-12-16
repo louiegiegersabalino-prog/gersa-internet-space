@@ -1,7 +1,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowRight, ShieldCheck, Cloud, Cpu, Layers3, Menu, X, LogIn, ClipboardCheck,
+  ArrowRight, ShieldCheck, Cloud, Cpu, Layers3, Menu, X, LogIn,
   UserPlus, LogOut, LayoutDashboard, Sparkles, FolderOpen, Settings,
   Bell, Send, Paperclip, ImagePlus, Atom, Minimize2, Maximize2, Video, Sun, Moon, ChevronDown
 } from "lucide-react";
@@ -11,49 +11,12 @@ import MyFiles from "./components/MyFiles";
 import DramaCreator from "./components/DramaCreator";
 import MetaVideoGenerator from "./components/MetaVideoGenerator";
 import ConversationSidebar from "./components/ConversationSidebar";
-import SelfAudit from "./components/SelfAudit";
-
-function isGersaSelfAuditRequest(message) {
-  const text = String(message || "").toLowerCase();
-  const asksForAudit = /\b(audit|i-audit|suriin|suri|inspeks|inspect|review)\b/.test(text);
-  const targetIsGersa = /\b(website|web|site|gersa|repository|repo|code|system|buong|whole|entire|lahat)\b/.test(text);
-  return asksForAudit && targetIsGersa;
-}
-
-function formatGersaSelfAuditReport(report) {
-  const lines = [
-    "GERSA WEBSITE SELF-AUDIT — READ-ONLY REPORT",
-    `Repository: ${report.repository || "GERSA Internet Space"} · Branch: ${report.branch || "main"}`,
-    `Status: ${String(report.overall_status || "unknown").toUpperCase()}`,
-    `Audit sections completed: ${report.summary?.sections_completed ?? report.sections?.length ?? 0}`,
-    `Findings and warnings: ${report.summary?.findings_and_warnings ?? 0}`,
-    "",
-    "SECTION RESULTS:"
-  ];
-  for (const section of report.sections || []) {
-    const status = String(section.overall_status || "not_checked").toUpperCase();
-    lines.push(`• ${section.title || section.mode}: ${status}`);
-    const checks = section.checks || [];
-    for (const check of checks.filter(item => ["warning", "attention", "not_checked"].includes(item.status)).slice(0, 8)) {
-      lines.push(`  - ${check.title}: ${check.detail}`);
-    }
-    for (const finding of (section.findings || []).slice(0, 5)) {
-      lines.push(`  - [${String(finding.severity || "review").toUpperCase()}] ${finding.title} — ${finding.file || "source"}${finding.line ? `:${finding.line}` : ""}. ${finding.detail}`);
-    }
-    if (section.truncated) lines.push("  - Partial coverage: may be additional files not included in this scan.");
-    if (section.failed_files?.length) lines.push(`  - Files not inspected: ${section.failed_files.length}`);
-  }
-  lines.push(
-    "",
-    "LIMITATIONS: Static repository scans do not prove security or functionality. Live Supabase policies, browser interactions, accessibility, visual behavior, and real AI response quality were not tested.",
-    "SAFETY: No code or database records were changed. No paid AI generation was run. Human review is required before any repair, merge, or deployment."
-  );
-  return lines.join("\n");
-}
-
+import AdminDashboard from "./components/AdminDashboard";
 
 export default function App() {
   const [session, setSession] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+  const isAdminRoute = typeof window !== "undefined" && window.location.pathname.replace(/\\/+$/, "") === "/admin";
   const [authOpen, setAuthOpen] = useState(false);
   const [mode, setMode] = useState("login");
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -107,18 +70,32 @@ export default function App() {
   const aiStudioConversationRef = useRef(null);
 
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase) {
+      setAuthReady(true);
+      return;
+    }
 
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setAuthReady(true);
+    }).catch(() => setAuthReady(true));
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
+      setAuthReady(true);
       setAuthOpen(false);
       setNotice("");
     });
 
     return () => listener.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (isAdminRoute && authReady && !session) {
+      setMode("login");
+      setAuthOpen(true);
+    }
+  }, [isAdminRoute, authReady, session]);
 
   useEffect(() => {
     let cancelled = false;
@@ -360,25 +337,6 @@ export default function App() {
         throw new Error("Mag-login muli para magamit ang GERSA AI.");
       }
 
-      if (isGersaAdmin && isGersaSelfAuditRequest(message)) {
-        const auditResponse = await fetch("/api/self-audit?scope=full", {
-          method: "GET",
-          headers: { Authorization: `Bearer ${accessToken}` },
-          cache: "no-store"
-        });
-        const auditResult = await auditResponse.json().catch(() => ({}));
-        if (!auditResponse.ok) {
-          throw new Error(auditResult.error || "Hindi nakumpleto ang GERSA website audit.");
-        }
-        const auditReply = formatGersaSelfAuditReport(auditResult);
-        await saveChatMessage(conversationId, "assistant", auditReply, "gersa-self-audit");
-        setChatMessages(current => [
-          ...current,
-          { role: "assistant", text: auditReply, provider: "GERSA Self-Audit" }
-        ]);
-        return;
-      }
-
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: {
@@ -556,6 +514,28 @@ export default function App() {
 
   const isGersaAdmin = session?.user?.app_metadata?.role === "admin";
 
+  if (isAdminRoute && !authReady) {
+    return <main className="admin-route-state" aria-live="polite">Checking administrator access…</main>;
+  }
+
+  if (isAdminRoute && session && isGersaAdmin) {
+    return <AdminDashboard userEmail={session.user.email || ""} onBack={() => window.location.assign("/")} onSignOut={signOut} />;
+  }
+
+  if (isAdminRoute && session && !isGersaAdmin) {
+    return (
+      <main className="admin-route-state">
+        <section className="admin-access-card" role="alert">
+          <ShieldCheck size={30} />
+          <h1>Administrator access required</h1>
+          <p>This area is reserved for authorized GERSA administrators.</p>
+          <button className="button" onClick={() => window.location.assign("/")}>Back to Workspace</button>
+          <button className="admin-access-signout" onClick={signOut}>Sign out</button>
+        </section>
+      </main>
+    );
+  }
+
   const navItems = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "ai", label: "AI Studio", icon: Sparkles },
@@ -563,7 +543,6 @@ export default function App() {
     { id: "projects", label: "Story & Scene Creator", icon: Layers3 },
     { id: "meta-video", label: "Meta Video Generator", icon: Video },
     { id: "security", label: "Security Center", icon: ShieldCheck },
-    ...(isGersaAdmin ? [{ id: "self-audit", label: "Self-Audit", icon: ClipboardCheck }] : []),
     { id: "settings", label: "Settings", icon: Settings }
   ];
 
@@ -644,6 +623,7 @@ export default function App() {
                 </button>
                 {profileMenuOpen && <div className="profile-menu" role="menu">
                   <div className="profile-menu-email">{session.user.email}</div>
+                  {isGersaAdmin && <button role="menuitem" onClick={() => { setProfileMenuOpen(false); window.location.assign("/admin"); }}>Admin Dashboard</button>}
                   <button role="menuitem" onClick={() => { setActiveSection("settings"); setProfileMenuOpen(false); }}>Settings</button>
                   <button role="menuitem" onClick={() => { setProfileMenuOpen(false); signOut(); }}>Sign out</button>
                 </div>}
@@ -802,9 +782,7 @@ export default function App() {
 
             {activeSection === "meta-video" && <MetaVideoGenerator />}
 
-            {isGersaAdmin && activeSection === "self-audit" && <SelfAudit />}
-
-            {activeSection === "security" && (
+remove workspace mount            {activeSection === "security" && (
               <section className="workspace-settings-page">
                 <div className="settings-page-heading">
                   <div className="settings-page-icon"><ShieldCheck size={25}/></div>
