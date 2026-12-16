@@ -575,12 +575,12 @@ async function runLiveWebsiteAudit() {
       const assetType = asset.headers.get("content-type") || "";
       const assetBody = (await asset.text()).slice(0, 4_000);
       const looksLikeExpected = path === "/robots.txt"
-        ? /user-agent|disallow|allow/i.test(assetBody) && !/text\\/html/i.test(assetType)
+        ? /user-agent|disallow|allow/i.test(assetBody) && !/text\/html/i.test(assetType)
         : path === "/sitemap.xml"
           ? /<urlset|<sitemapindex/i.test(assetBody)
           : path === "/manifest.webmanifest"
-            ? /"(name|short_name|start_url|icons)"\\s*:/i.test(assetBody) && !/text\\/html/i.test(assetType)
-            : /addEventListener\\(["\\x27]fetch["\\x27]\\)/.test(assetBody) && /caches\\./i.test(assetBody) && !/text\\/html/i.test(assetType);
+            ? /"(name|short_name|start_url|icons)"\s*:/i.test(assetBody) && !/text\/html/i.test(assetType)
+            : /addEventListener\(["']fetch["']\)/.test(assetBody) && /caches\./i.test(assetBody) && !/text\/html/i.test(assetType);
       check(`asset-${path.slice(1)}`, label,
         asset.ok && looksLikeExpected ? "pass" : "warning",
         asset.ok && looksLikeExpected
