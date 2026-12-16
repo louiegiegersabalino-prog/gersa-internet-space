@@ -38,7 +38,7 @@ function json(data, status = 200) {
 
 async function verifyMember(request, env) {
   const config = getSupabaseConfig(env);
-  if (config.error) return { error: json({ error: "GERSA runtime configuration is incomplete. Please contact the administrator." }, 503) };
+  if (config.errorCode) return { error: json({ error: "GERSA runtime configuration is incomplete. Please contact the administrator." }, 503) };
 
   const authorization = request.headers.get("Authorization") || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";

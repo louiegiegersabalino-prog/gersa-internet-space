@@ -20,7 +20,7 @@ export async function onRequest(context) {
   if (pathname !== "/api/self-audit") return context.next();
 
   const config = getSupabaseConfig(context.env);
-  if (config.error) return unavailable();
+  if (config.errorCode) return unavailable();
 
   const authorization = context.request.headers.get("Authorization") || "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
