@@ -11,6 +11,45 @@ import MyFiles from "./components/MyFiles";
 import DramaCreator from "./components/DramaCreator";
 import MetaVideoGenerator from "./components/MetaVideoGenerator";
 import ConversationSidebar from "./components/ConversationSidebar";
+
+function isGersaSelfAuditRequest(message) {
+  const text = String(message || "").toLowerCase();
+  const asksForAudit = /\\b(audit|i-audit|suriin|suri|inspeks|inspect|review)\\b/.test(text);
+  const targetIsGersa = /\\b(website|web|site|gersa|repository|repo|code|system|buong|whole|entire|lahat)\\b/.test(text);
+  return asksForAudit && targetIsGersa;
+}
+
+function formatGersaSelfAuditReport(report) {
+  const lines = [
+    "GERSA WEBSITE SELF-AUDIT — READ-ONLY REPORT",
+    `Repository: ${report.repository || "GERSA Internet Space"} · Branch: ${report.branch || "main"}`,
+    `Status: ${String(report.overall_status || "unknown").toUpperCase()}`,
+    `Audit sections completed: ${report.summary?.sections_completed ?? report.sections?.length ?? 0}`,
+    `Findings and warnings: ${report.summary?.findings_and_warnings ?? 0}`,
+    "",
+    "SECTION RESULTS:"
+  ];
+  for (const section of report.sections || []) {
+    const status = String(section.overall_status || "not_checked").toUpperCase();
+    lines.push(`• ${section.title || section.mode}: ${status}`);
+    const checks = section.checks || [];
+    for (const check of checks.filter(item => ["warning", "attention"].includes(item.status)).slice(0, 5)) {
+      lines.push(`  - ${check.title}: ${check.detail}`);
+    }
+    for (const finding of (section.findings || []).slice(0, 5)) {
+      lines.push(`  - [${String(finding.severity || "review").toUpperCase()}] ${finding.title} — ${finding.file || "source"}${finding.line ? `:${finding.line}` : ""}. ${finding.detail}`);
+    }
+    if (section.truncated) lines.push("  - Partial coverage: may be additional files not included in this scan.");
+    if (section.failed_files?.length) lines.push(`  - Files not inspected: ${section.failed_files.length}`);
+  }
+  lines.push(
+    "",
+    "LIMITATIONS: Static repository scans do not prove security or functionality. Live Supabase policies, browser interactions, accessibility, visual behavior, and real AI response quality were not tested.",
+    "SAFETY: No code or database records were changed. No paid AI generation was run. Human review is required before any repair, merge, or deployment."
+  );
+  return lines.join("\n");
+}
+
 import SelfAudit from "./components/SelfAudit";
 
 export default function App() {
@@ -319,6 +358,25 @@ export default function App() {
 
       if (!accessToken) {
         throw new Error("Mag-login muli para magamit ang GERSA AI.");
+      }
+
+      if (isGersaSelfAuditRequest(message)) {
+        const auditResponse = await fetch("/api/self-audit?scope=full", {
+          method: "GET",
+          headers: { Authorization: `Bearer ${accessToken}` },
+          cache: "no-store"
+        });
+        const auditResult = await auditResponse.json().catch(() => ({}));
+        if (!auditResponse.ok) {
+          throw new Error(auditResult.error || "Hindi nakumpleto ang GERSA website audit.");
+        }
+        const auditReply = formatGersaSelfAuditReport(auditResult);
+        await saveChatMessage(conversationId, "assistant", auditReply, "gersa-self-audit");
+        setChatMessages(current => [
+          ...current,
+          { role: "assistant", text: auditReply, provider: "GERSA Self-Audit" }
+        ]);
+        return;
       }
 
       const response = await fetch("/api/chat", {
