@@ -25,6 +25,15 @@ function hasAny(text, patterns) {
   return patterns.some((pattern) => pattern.test(text));
 }
 
+function isIncompleteImageRequest(text) {
+  const value = typeof text === "string" ? text.normalize("NFC").trim() : "";
+  return [
+    /^(?:please\s+)?(?:generate|create|make)\s+(?:an?\s+)?(?:image|picture|photo)\s*(?::|[-–—])?\s*(?:gawan)?[.!?]*$/iu,
+    /^gawan\s+mo\s+(?:ako\s+)?(?:ng\s+)?(?:larawan|imahe|image|picture)\s*[.!?]*$/iu,
+    /^(?:gumawa|igawa)\s+(?:ka\s+)?(?:ng\s+)?(?:larawan|imahe|image|picture)\s*[.!?]*$/iu
+  ].some((pattern) => pattern.test(value));
+}
+
 /** Refines broad V3 intent only when the request contains explicit phrases. */
 export function resolveOneBrainCapability(understanding) {
   const intent = understanding?.primary_intent;
@@ -118,6 +127,14 @@ export function routeOneBrainIntent(understanding) {
       capability: null,
       needsClarification: true,
       reason: "The request needs clarification before routing."
+    });
+  }
+
+  if (isIncompleteImageRequest(understanding.original_input)) {
+    return Object.freeze({
+      capability: null,
+      needsClarification: true,
+      reason: "Please describe the subject or scene for the image before generating it."
     });
   }
 
