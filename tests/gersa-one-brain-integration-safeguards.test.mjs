@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 
 const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
 const composer = readFileSync(new URL("../src/components/ChatComposer.jsx", import.meta.url), "utf8");
+const messages = readFileSync(new URL("../src/components/ConversationMessages.jsx", import.meta.url), "utf8");
 const chatApi = readFileSync(new URL("../functions/api/chat.js", import.meta.url), "utf8");
 const adminMiddleware = readFileSync(new URL("../functions/api/_middleware.js", import.meta.url), "utf8");
 
@@ -11,6 +12,10 @@ describe("GERSA One Brain integration safeguards", () => {
     expect(app).toContain('import ChatComposer from "./components/ChatComposer";');
     expect(app.match(/<ChatComposer\b/g) || []).toHaveLength(3);
     expect(app).not.toMatch(/onGenerateImage=|aria-label="Generate image"/);
+    expect(app.match(/<ConversationMessages\\b/g) || []).toHaveLength(3);
+    expect(messages).toContain("providerLabel(message)");
+    expect(messages).toContain("message.imageDataUrl");
+    expect(messages).toContain("Download image");
     expect(composer).toContain('aria-label="Message GERSA One Brain"');
     expect(composer).toContain('aria-label="Send message"');
   });
