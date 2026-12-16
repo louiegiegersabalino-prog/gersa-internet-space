@@ -581,6 +581,13 @@ async function runLiveWebsiteAudit() {
           : `${path} returned HTTP ${asset.status} and did not match the expected file format (content type: ${assetType || "missing"}).`);
     }
 
+    checks.push(
+      { id: "browser-mobile-rendering", title: "Actual mobile rendering", status: "not_checked", detail: "A viewport tag alone cannot prove responsive layout. A real mobile-sized browser session is required." },
+      { id: "browser-keyboard-access", title: "Keyboard and screen-reader behavior", status: "not_checked", detail: "Automated source checks do not replace keyboard navigation and assistive-technology testing." },
+      { id: "browser-interactions", title: "Member flows and button interactions", status: "not_checked", detail: "Login, registration, upload, AI chat, and workspace interactions require an authorized browser session and test account." },
+      { id: "browser-performance", title: "Core Web Vitals and runtime performance", status: "not_checked", detail: "This HTTP audit does not measure LCP, INP, CLS, or real-user performance." }
+    );
+
     return {
       mode: "read-only-live-website",
       generated_at: new Date().toISOString(),
