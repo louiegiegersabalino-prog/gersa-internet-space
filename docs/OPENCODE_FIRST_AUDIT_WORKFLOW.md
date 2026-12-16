@@ -16,7 +16,7 @@ The model offer may be temporary and subject to limits. “Free” means no paym
 
 ## 2. Audit-only operating mode
 
-- Start in Plan mode and perform source inspection before proposing changes.
+- Start in Plan mode and perform source inspection before proposing changes. When ready to save audit notes, switch to Build mode only for report writing; the project permission file allows edits only under `docs/audits/**`. Do not use Build mode to change application files.
 - The project config denies edits outside `docs/audits/**`; it asks before shell commands and denies pushes, destructive Git commands, deployment, and database push commands.
 - Never bypass or weaken these permissions.
 - Do not run `/init` if it would overwrite or replace existing project instructions. The checked-in `AGENTS.md` is the project instruction source.
