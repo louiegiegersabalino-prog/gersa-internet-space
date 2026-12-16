@@ -24,6 +24,14 @@ describe("GERSA One Brain integration safeguards", () => {
     expect(composer).toContain('aria-label="Send message"');
   });
 
+  it("prevents horizontal overflow in the signed-in mobile workspace", () => {
+    expect(styles).toContain("@media (max-width: 700px)");
+    expect(styles).toContain(".member-app {\n    display: block;");
+    expect(styles).toContain("max-width: 100%;");
+    expect(styles).toContain("overflow-x: clip;");
+    expect(styles).toContain(".ai-chat-dock:not(.chat-is-minimized)");
+  });
+
   it("locks the signed-in page and keeps scrolling inside the message thread", () => {
     expect(styles).toContain("height: 100dvh;");
     expect(styles).toContain("overflow: hidden;");
