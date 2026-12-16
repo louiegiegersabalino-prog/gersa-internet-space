@@ -16,7 +16,7 @@ import AdminDashboard from "./components/AdminDashboard";
 export default function App() {
   const [session, setSession] = useState(null);
   const [authReady, setAuthReady] = useState(false);
-  const isAdminRoute = typeof window !== "undefined" && window.location.pathname.replace(/\\/+$/, "") === "/admin";
+  const isAdminRoute = typeof window !== "undefined" && (window.location.pathname === "/admin" || window.location.pathname === "/admin/");
   const [authOpen, setAuthOpen] = useState(false);
   const [mode, setMode] = useState("login");
   const [mobileMenu, setMobileMenu] = useState(false);
