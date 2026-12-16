@@ -601,3 +601,50 @@
     min-height: 0;
   }
 }
+
+
+/* Mobile member layout: neutralize desktop flex sizing and prevent the
+   fixed chat dock or workspace children from widening the phone viewport. */
+@media (max-width: 700px) {
+  html,
+  body,
+  #root {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .member-app {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .member-main,
+  .member-main:not(.member-main-ai),
+  .member-main-ai {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    overflow-x: clip;
+  }
+
+  .member-content {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-inline: 0;
+    overflow-x: clip;
+  }
+
+  .ai-chat-dock:not(.chat-is-minimized) {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: calc(100% - 24px);
+    transform: none;
+  }
+}
