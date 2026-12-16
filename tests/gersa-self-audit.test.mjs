@@ -8,6 +8,7 @@ afterEach(() => {
 
 const env = {
   SUPABASE_URL: "https://supabase.example",
+  SUPABASE_ANON_KEY: "public-anon-key",
   SUPABASE_ANON_KEY: "public-anon-key"
 };
 const authRequest = (scope = "runtime", origin = "https://gersa-internet-space.pages.dev") => new Request(`${origin}/api/self-audit?scope=${scope}`, {
@@ -108,21 +109,25 @@ describe("GERSA Self-Audit runtime endpoint", () => {
 describe("GERSA Self-Audit AI consistency scope", () => {
   it("checks shared routing, conversation context, and provider identity without calling AI providers", async () => {
     const files = {
-      "functions/api/chat.js": 'import { runEngine } from "../_lib/engines/index.js"; const message = body.message;',
-      "functions/api/drama/generate.js": 'import { runEngine } from "../../_lib/engines/index.js";',
+      "functions/api/chat.js": 'createProductionOneBrain({ conversationId, loadOwnedConversationContext, user_id, MAX_CONTEXT_MESSAGES })',
+      "functions/_lib/one-brain/production.js": 'createOneBrain({ createCapabilityRegistry, resolveOneBrainCapability })',
+      "functions/_lib/one-brain/core.js": 'routeOneBrainIntent capability_unavailable needsClarification',
+      "functions/_lib/one-brain/router.js": 'resolveOneBrainCapability image_generation dragon gawan isIncompleteImageRequest',
+      "functions/_lib/one-brain/capability-registry.js": 'export function createCapabilityRegistry() {}',
+      "functions/_lib/one-brain/input-understanding.js": 'createBaselineInputUnderstanding',
       "functions/_lib/engines/index.js": 'const ENGINES = { gemini, groq, openai, anthropic };',
       "functions/_lib/engines/gemini.js": 'const GERSA_SYSTEM_INSTRUCTION = "GERSA";',
       "functions/_lib/engines/groq.js": 'const GERSA_SYSTEM_INSTRUCTION = "GERSA";',
-      "functions/_lib/engines/openai.js": 'export async function generateWithOpenAI() {}',
-      "functions/_lib/engines/anthropic.js": 'export async function generateWithAnthropic() {}',
+      "functions/_lib/engines/openai.js": 'const GERSA_SYSTEM_INSTRUCTION = "GERSA";',
+      "functions/_lib/engines/anthropic.js": 'const GERSA_SYSTEM_INSTRUCTION = "GERSA";',
+      "functions/_lib/image-generation.js": 'generateImageForAuthenticatedUser IMAGE_MODEL',
+      "functions/_lib/image-model.js": 'export const IMAGE_MODEL = "test-model";',
+      "functions/api/drama/generate.js": 'runEngine',
       "src/components/DramaCreator.jsx": 'fetch("/api/drama/generate")'
     };
+    const aiPaths = Object.keys(files);
     const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ id: "admin-1", app_metadata: { role: "admin" } }));
-    for (const path of [
-      "functions/api/chat.js", "functions/api/drama/generate.js", "functions/_lib/engines/index.js",
-      "functions/_lib/engines/gemini.js", "functions/_lib/engines/groq.js",
-      "functions/_lib/engines/openai.js", "functions/_lib/engines/anthropic.js", "src/components/DramaCreator.jsx"
-    ]) fetchMock.mockResolvedValueOnce(new Response(files[path], { status: 200 }));
+    for (const path of aiPaths) fetchMock.mockResolvedValueOnce(new Response(files[path], { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
     const response = await onRequestGet({ request: authRequest("ai-consistency"), env });
@@ -130,9 +135,9 @@ describe("GERSA Self-Audit AI consistency scope", () => {
     expect(response.status).toBe(200);
     expect(result.mode).toBe("read-only-ai-consistency");
     expect(result.checks.find(item => item.id === "shared-engine-router").status).toBe("pass");
-    expect(result.checks.find(item => item.id === "conversation-context").status).toBe("warning");
+    expect(result.checks.find(item => item.id === "conversation-context").status).toBe("pass");
     expect(result.checks.find(item => item.id === "provider-identity-policy").detail).toContain("openai, anthropic");
-    expect(fetchMock).toHaveBeenCalledTimes(9);
+    expect(fetchMock).toHaveBeenCalledTimes(16);
   });
 });
 
@@ -174,6 +179,8 @@ describe("GERSA Self-Audit database policy scope", () => {
 describe("GERSA Self-Audit workspace integration scope", () => {
   it("checks navigation, shared chat wiring, and specialist workspace mounts without running user workflows", async () => {
     const app = `
+      import ChatComposer from "./components/ChatComposer";
+      import ConversationMessages from "./components/ConversationMessages";
       const navItems = [
         { id: "overview" }, { id: "ai" }, { id: "files" }, { id: "projects" },
         { id: "meta-video" }, { id: "security" }, { id: "settings" }
@@ -181,14 +188,15 @@ describe("GERSA Self-Audit workspace integration scope", () => {
       const isAdminRoute = true;
       const isGersaAdmin = true;
       if (isAdminRoute && session && isGersaAdmin) return <AdminDashboard />;
-      {activeSection === "overview" && <form onSubmit={sendChat}></form>}
-      {activeSection === "ai" && <form onSubmit={sendChat}></form>}
       {activeSection === "files" && <MyFiles />}
       {activeSection === "projects" && <DramaCreator />}
       {activeSection === "meta-video" && <MetaVideoGenerator />}
       {activeSection === "security" && <SecurityCenter />}
       {activeSection === "settings" && <Settings />}
-      {activeSection !== "ai" && <section className="ai-chat-dock"></section>}
+      <section className="ai-chat-dock">
+        <ConversationMessages messages={[]} />
+        <ChatComposer value="" onChange={() => {}} onSubmit={() => {}} />
+      </section>
     `;
     const files = [
       ["src/App.jsx", app],
