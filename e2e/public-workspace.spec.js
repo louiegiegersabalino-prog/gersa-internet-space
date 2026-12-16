@@ -27,7 +27,7 @@ test("registration dialog exposes the expected required fields", async ({ page }
   await expect(page.getByLabel("Password")).toBeVisible();
 });
 
-test("mobile navigation opens and exposes the feature links", async ({ page, isMobile }) => {
+test("mobile navigation opens and exposes the feature links", async ({ page }) => {
   test.skip(test.info().project.name !== "mobile-chromium", "Mobile viewport only.");
   await page.goto("/");
   await page.getByRole("button", { name: "Toggle menu" }).click();
