@@ -178,6 +178,14 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
+    const limitResponse = await enforceUsageLimit({
+      supabaseUrl,
+      token,
+      anonKey,
+      action: "chat"
+    });
+    if (limitResponse) return limitResponse;
+
     let engineMessage = message.trim();
     try {
       engineMessage = await loadOwnedConversationContext({
@@ -205,14 +213,6 @@ export async function onRequestPost({ request, env }) {
         { status: 503 }
       );
     }
-
-    const limitResponse = await enforceUsageLimit({
-      supabaseUrl,
-      token,
-      anonKey,
-      action: "chat"
-    });
-    if (limitResponse) return limitResponse;
 
     const result = await runEngine({
       provider,
