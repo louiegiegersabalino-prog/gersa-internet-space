@@ -498,18 +498,31 @@ export async function onRequestGet({ request, env }) {
     const scope = new URL(request.url).searchParams.get("scope") || "runtime";
     if (scope === "full") {
       try {
-        const sections = await Promise.all([
-          Promise.resolve(buildRuntimeAuditReport(env)),
-          runAIConsistencyAudit(),
-          runWorkspaceIntegrationAudit(),
-          runDatabasePolicyAudit(),
-          runRepositoryCodeAudit()
-        ]);
         const sectionNames = ["Runtime & Configuration", "AI Architecture", "Workspace Integration", "Database & RLS", "Code & Security"];
-        const normalizedSections = sections.map((section, index) => ({
-          ...section,
-          title: sectionNames[index]
-        }));
+        const sectionTasks = [
+          () => buildRuntimeAuditReport(env),
+          runAIConsistencyAudit,
+          runWorkspaceIntegrationAudit,
+          runDatabasePolicyAudit,
+          runRepositoryCodeAudit
+        ];
+        // Preserve useful findings when one independent audit section times out or its source is unavailable.
+        const settledSections = await Promise.allSettled(sectionTasks.map(run => Promise.resolve().then(run)));
+        const normalizedSections = settledSections.map((result, index) => {
+          if (result.status === "fulfilled") {
+            return { ...result.value, title: sectionNames[index], completed: true };
+          }
+          console.error("[GERSA FULL AUDIT SECTION ERROR]", { section: sectionNames[index], name: result.reason?.name || "Error" });
+          return {
+            mode: `read-only-${["runtime", "ai-consistency", "workspace-integration", "database-schema", "source-code"][index]}`,
+            title: sectionNames[index],
+            completed: false,
+            overall_status: "partial",
+            findings: [],
+            checks: [],
+            error: "This section could not be completed. Other audit results are still available."
+          };
+        });
         const issueCount = normalizedSections.reduce((total, section) =>
           total + (section.findings?.length || 0) +
             (section.checks?.filter(check => ["warning", "attention"].includes(check.status)).length || 0),
@@ -526,7 +539,7 @@ export async function onRequestGet({ request, env }) {
           branch: "main",
           overall_status: partial ? "partial" : attention ? "attention" : "healthy",
           summary: {
-            sections_completed: normalizedSections.length,
+            sections_completed: normalizedSections.filter(section => section.completed).length,
             findings_and_warnings: issueCount,
             paid_ai_calls: 0,
             code_or_database_changes: 0
