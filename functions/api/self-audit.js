@@ -501,18 +501,17 @@ async function runWorkspaceIntegrationAudit(env) {
         : "Self-Audit may still be exposed in the member workspace or the separate admin route is not fully protected.",
       ["src/App.jsx", "src/components/AdminDashboard.jsx"]);
 
-    const overviewIndex = app.indexOf('activeSection === "overview"');
-    const aiStudioIndex = app.indexOf('activeSection === "ai"');
-    const sharedChat = overviewIndex >= 0 && aiStudioIndex > overviewIndex &&
-      app.indexOf("onSubmit={sendChat}", overviewIndex) > overviewIndex &&
-      app.indexOf("onSubmit={sendChat}", aiStudioIndex) > aiStudioIndex;
-    const sharedDock = app.includes('activeSection !== "ai"') && app.includes("ai-chat-dock");
-    add("shared-one-brain-entry", "Shared chat entry across Overview and AI Studio",
-      sharedChat && sharedDock ? "pass" : "warning",
-      sharedChat && sharedDock
-        ? "Overview and AI Studio appear to submit through the same sendChat handler, and the shared assistant dock is present outside AI Studio. This checks wiring, not identical response quality."
-        : "The expected shared chat handler or assistant dock could not be confirmed in both primary AI surfaces.",
-      ["src/App.jsx"]);
+    const composerImports = /import ChatComposer from ["']\.\/components\/ChatComposer["']/.test(app);
+    const singleComposer = (app.match(/<ChatComposer\\b/g) || []).length === 1;
+    const singleMessageRenderer = (app.match(/<ConversationMessages\\b/g) || []).length === 1;
+    const sharedDock = app.includes("ai-chat-dock") &&
+      !app.includes('activeSection !== "ai"');
+    add("shared-one-brain-entry", "One shared conversation experience across member workspaces",
+      composerImports && singleComposer && singleMessageRenderer && sharedDock ? "pass" : "warning",
+      composerImports && singleComposer && singleMessageRenderer && sharedDock
+        ? "One shared composer, message renderer, and persistent assistant dock are wired through the member workspace. This checks source structure, not visual behavior on every device."
+        : "The single shared composer, message renderer, or persistent assistant dock could not be confirmed.",
+      ["src/App.jsx", "src/components/ChatComposer.jsx", "src/components/ConversationMessages.jsx"]);
 
     const componentChecks = [
       ["personal-files", "My Files workspace", "files", "src/components/MyFiles.jsx"],
