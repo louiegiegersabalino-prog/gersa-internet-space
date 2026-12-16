@@ -22,9 +22,10 @@ No user account is automatically promoted to administrator. A member-editable us
 ## Verification status
 
 - Static source integration completed on this branch.
-- Automated CI, dependency audit, and production build must pass on the final head before merge.
-- Authenticated browser tests must verify that a normal member cannot open /admin or call /api/self-audit, including trailing-slash requests.
-- An authorized admin session must be tested only after the operator role is explicitly provisioned.
-- Desktop and mobile browser acceptance remains required; CSS import is not proof of real-device behavior.
-- The attachment storage migration is still a separate database operation and must not be applied automatically as part of this code integration.
+- Latest verified head `13d75ae002e4f9adeb72a2dd4aca3ffbab0a8d8b`: GitHub CI passed; 64 test files and 518 tests passed; `npm audit --audit-level=high` reported zero vulnerabilities; Vite production build completed successfully.
+- The Pages preview-build workflow was skipped because its explicit `CLOUDFLARE_PREVIEW_DEPLOY_ENABLED == 'true'` gate was not enabled. That workflow only builds and uploads a one-day preview bundle; it does not itself deploy a Cloudflare Pages preview.
+- The production browser session was confirmed as a signed-in ordinary member. This verifies the member workspace is reachable, but it is not an authenticated admin test and it is not a real-device mobile test.
+- Unit tests verify that a server-managed `app_metadata.role === 'admin'` is required and that member-editable `user_metadata.role` cannot grant access. A real admin session and member denial against the deployed endpoint remain to be verified.
+- Desktop and mobile browser acceptance remains required; CSS import is not proof of real-device behavior. The earlier phone preview was blocked by Cloudflare Access before reaching the GERSA login.
+- The attachment-column migration remains a separate database operation and must not be applied automatically as part of this code integration. The private storage bucket and per-user policies are defined in the earlier storage migration; the live database state has not been inspected.
 - No production deployment, database migration, billing change, or administrator role change is included.
