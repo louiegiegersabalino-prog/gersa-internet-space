@@ -66,7 +66,7 @@ export default function SelfAudit() {
 
       <article className="self-audit-summary">
         <div className="self-audit-summary-copy">
-          <span className="self-audit-eyebrow"><Activity size={15} /> {isFullReport ? "FULL WEBSITE AUDIT" : isCodeReport ? "CODE & SECURITY AUDIT" : isDatabaseReport ? "DATABASE & RLS AUDIT" : isAIReport ? "AI CONSISTENCY AUDIT" : report?.mode === "read-only-workspace-integration" ? "WORKSPACE INTEGRATION AUDIT" : "SYSTEM HEALTH"}</span>
+          <span className="self-audit-eyebrow"><Activity size={15} /> {isFullReport ? "FULL WEBSITE AUDIT" : isCodeReport ? "CODE & SECURITY AUDIT" : isDatabaseReport ? "DATABASE & RLS AUDIT" : isAIReport ? "AI CONSISTENCY AUDIT" : isLiveReport ? "LIVE WEBSITE HEALTH" : report?.mode === "read-only-workspace-integration" ? "WORKSPACE INTEGRATION AUDIT" : "SYSTEM HEALTH"}</span>
           <h2>{overallLabel}</h2>
           <p>{report?.generated_at ? `Last checked: ${new Date(report.generated_at).toLocaleString()}` : "Choose an audit to inspect the current GERSA system."}</p>
         </div>
@@ -159,8 +159,8 @@ export default function SelfAudit() {
             {(report.sections || []).map(section => (
               <div className="self-audit-finding" key={section.mode}>
                 <div className="self-audit-finding-heading"><strong>{section.title}</strong><span>{String(section.overall_status || "not checked").toUpperCase()}</span></div>
-                {(section.checks || []).filter(item => ["warning", "attention"].includes(item.status)).slice(0, 5).map((item, index) => (
-                  <p key={item.id || index}>{item.title}: {item.detail}</p>
+                {(section.checks || []).filter(item => ["warning", "attention", "not_checked"].includes(item.status)).slice(0, 8).map((item, index) => (
+                  <p key={item.id || index}>[{STATUS_LABELS[item.status] || item.status}] {item.title}: {item.detail}</p>
                 ))}
                 {(section.findings || []).slice(0, 8).map((item, index) => (
                   <p key={item.id + "-" + index}><strong>{String(item.severity || "review").toUpperCase()} · {item.title}</strong>{" — "}{item.file || "source"}{item.line ? ":" + item.line : ""}. {item.detail}</p>
