@@ -83,8 +83,10 @@ export default function App() {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
       setAuthReady(true);
-      setAuthOpen(false);
-      setNotice("");
+      if (next) {
+        setAuthOpen(false);
+        setNotice("");
+      }
     });
 
     return () => listener.subscription.unsubscribe();
