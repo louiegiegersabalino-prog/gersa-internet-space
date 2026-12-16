@@ -490,6 +490,98 @@ function buildRuntimeAuditReport(env) {
   };
 }
 
+
+const LIVE_SITE_ORIGIN = "https://gersa-internet-space.pages.dev";
+const LIVE_CHECK_TIMEOUT_MS = 8_000;
+
+async function runLiveWebsiteAudit() {
+  const checks = [];
+  const failures = [];
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), LIVE_CHECK_TIMEOUT_MS);
+  const check = (id, title, status, detail) => checks.push({ id, title, status, detail });
+  try {
+    const response = await fetch(LIVE_SITE_ORIGIN, {
+      method: "GET",
+      headers: { Accept: "text/html" },
+      signal: controller.signal,
+      redirect: "follow"
+    });
+    const html = (await response.text()).slice(0, 500_000);
+    const headers = response.headers;
+    check("live-homepage", "Public homepage response",
+      response.ok ? "pass" : "warning",
+      `Homepage returned HTTP ${response.status} (${response.url || LIVE_SITE_ORIGIN}).`);
+    if (!response.ok) failures.push("homepage");
+    const contentType = headers.get("content-type") || "";
+    check("live-html-content-type", "HTML content type",
+      /text\/html/i.test(contentType) ? "pass" : "warning",
+      contentType ? `Homepage content type: ${contentType}.` : "Homepage did not return a content-type header.");
+
+    const titlePresent = /<title(?:\\s[^>]*)?>[^<]{1,160}<\\/title>/i.test(html);
+    const descriptionPresent = /<meta\\s+[^>]*name=["']description["'][^>]*content=["'][^"']{1,300}["']/i.test(html) ||
+      /<meta\\s+[^>]*content=["'][^"']{1,300}["'][^>]*name=["']description["']/i.test(html);
+    const canonicalPresent = /<link\\s+[^>]*rel=["']canonical["']/i.test(html);
+    const openGraphPresent = /<meta\\s+[^>]*property=["']og:title["']/i.test(html);
+    check("live-title", "Page title", titlePresent ? "pass" : "warning",
+      titlePresent ? "A page title was found in the homepage HTML." : "No standard page title was detected in the homepage HTML.");
+    check("live-description", "Search description", descriptionPresent ? "pass" : "warning",
+      descriptionPresent ? "A meta description was found." : "No meta description was detected.");
+    check("live-canonical", "Canonical URL", canonicalPresent ? "pass" : "warning",
+      canonicalPresent ? "A canonical link was found." : "No canonical link was detected.");
+    check("live-social-metadata", "Social sharing metadata", openGraphPresent ? "pass" : "warning",
+      openGraphPresent ? "Open Graph title metadata was found." : "No Open Graph title metadata was detected.");
+
+    const securityHeaders = [
+      ["content-security-policy", "Content Security Policy"],
+      ["strict-transport-security", "HTTP Strict Transport Security"],
+      ["x-content-type-options", "X-Content-Type-Options"],
+      ["referrer-policy", "Referrer Policy"],
+      ["permissions-policy", "Permissions Policy"]
+    ];
+    for (const [header, label] of securityHeaders) {
+      const value = headers.get(header);
+      check(`header-${header}`, label, value ? "pass" : "warning",
+        value ? `Header is present: ${value.slice(0, 180)}.` : "Header was not visible in the public homepage response. Confirm whether it is configured at the CDN or hosting layer.");
+    }
+
+    for (const [path, label] of [
+      ["/robots.txt", "Robots file"],
+      ["/sitemap.xml", "XML sitemap"],
+      ["/manifest.webmanifest", "Web app manifest"]
+    ]) {
+      const asset = await fetch(`${LIVE_SITE_ORIGIN}${path}`, {
+        method: "GET",
+        signal: controller.signal,
+        redirect: "follow"
+      });
+      const assetType = asset.headers.get("content-type") || "";
+      const assetBody = (await asset.text()).slice(0, 4_000);
+      const looksLikeExpected = path === "/robots.txt"
+        ? /user-agent|disallow|allow/i.test(assetBody) && !/text\\/html/i.test(assetType)
+        : path === "/sitemap.xml"
+          ? /<urlset|<sitemapindex/i.test(assetBody)
+          : /"(name|short_name|start_url|icons)"\\s*:/i.test(assetBody) && !/text\\/html/i.test(assetType);
+      check(`asset-${path.slice(1)}`, label,
+        asset.ok && looksLikeExpected ? "pass" : "warning",
+        asset.ok && looksLikeExpected
+          ? `${path} is reachable and resembles the expected file format.`
+          : `${path} returned HTTP ${asset.status} and did not match the expected file format (content type: ${assetType || "missing"}).`);
+    }
+
+    return {
+      mode: "read-only-live-website",
+      generated_at: new Date().toISOString(),
+      website: LIVE_SITE_ORIGIN,
+      checks,
+      overall_status: checks.some(item => item.status === "warning") ? "attention" : "healthy",
+      disclaimer: "External read-only HTTP checks only. This does not execute browser interactions, test authenticated member flows, measure Core Web Vitals, or prove security. Headers may be configured at hosting/CDN level. No credentials, paid AI calls, code changes, or database changes are involved."
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function onRequestGet({ request, env }) {
   try {
     const verified = await verifyMember(request, env);
@@ -498,13 +590,14 @@ export async function onRequestGet({ request, env }) {
     const scope = new URL(request.url).searchParams.get("scope") || "runtime";
     if (scope === "full") {
       try {
-        const sectionNames = ["Runtime & Configuration", "AI Architecture", "Workspace Integration", "Database & RLS", "Code & Security"];
+        const sectionNames = ["Runtime & Configuration", "AI Architecture", "Workspace Integration", "Database & RLS", "Code & Security", "Live Website Health"];
         const sectionTasks = [
           () => buildRuntimeAuditReport(env),
           runAIConsistencyAudit,
           runWorkspaceIntegrationAudit,
           runDatabasePolicyAudit,
-          runRepositoryCodeAudit
+          runRepositoryCodeAudit,
+          runLiveWebsiteAudit
         ];
         // Preserve useful findings when one independent audit section times out or its source is unavailable.
         const settledSections = await Promise.allSettled(sectionTasks.map(run => Promise.resolve().then(run)));
@@ -514,7 +607,7 @@ export async function onRequestGet({ request, env }) {
           }
           console.error("[GERSA FULL AUDIT SECTION ERROR]", { section: sectionNames[index], name: result.reason?.name || "Error" });
           return {
-            mode: `read-only-${["runtime", "ai-consistency", "workspace-integration", "database-schema", "source-code"][index]}`,
+            mode: `read-only-${["runtime", "ai-consistency", "workspace-integration", "database-schema", "source-code", "live-website"][index]}`,
             title: sectionNames[index],
             completed: false,
             overall_status: "partial",
@@ -582,7 +675,7 @@ export async function onRequestGet({ request, env }) {
         return json({ error: "The AI consistency audit could not complete. Please try again later." }, 503);
       }
     }
-    if (scope === "code") {
+    if (scope === "live-website") {\n      try {\n        return json(await runLiveWebsiteAudit());\n      } catch (error) {\n        console.error("[GERSA LIVE WEBSITE AUDIT ERROR]", { name: error?.name || "Error" });\n        return json({ error: "The live website HTTP audit could not complete. Please try again later." }, 503);\n      }\n    }\n    if (scope === "code") {
       try {
         return json(await runRepositoryCodeAudit());
       } catch (error) {
