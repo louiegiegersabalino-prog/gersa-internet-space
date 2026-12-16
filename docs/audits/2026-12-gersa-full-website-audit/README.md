@@ -44,3 +44,14 @@ Append dated entries to `progress.md`. Do not overwrite prior audit notes. Prese
 - [ ] No paid model/API, credits, subscription, auto-recharge, paid trial, or plan upgrade is activated.
 - [ ] Potentially billable or unclear actions are blocked and recorded for owner approval.
 - [ ] No billing settings or payment details are changed.
+
+
+## Autonomous defensive security audit
+
+- [ ] Read `AUTONOMOUS_DEFENSIVE_SECURITY_PLAN.md` and include all listed layers in the full audit.
+- [ ] Verify existing Cloudflare protections and plan eligibility read-only; do not activate paid features or change settings.
+- [ ] Review API/authentication/authorization, Supabase RLS/Storage, uploads, secrets boundaries, and security logging from source only.
+- [ ] Evaluate bounded automatic response, expiry, false positives, legitimate-user lockout, audit trails, and rollback.
+- [ ] Clearly distinguish OpenCode/DeepSeek development-time assistance from a production runtime defense service.
+- [ ] Do not claim automatic blocking or continuous monitoring is active unless independently verified.
+- [ ] No counterattack, unauthorized testing, production changes, or billing changes.
