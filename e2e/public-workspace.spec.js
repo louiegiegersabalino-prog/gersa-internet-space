@@ -28,7 +28,7 @@ test("registration dialog exposes the expected required fields", async ({ page }
 });
 
 test("mobile navigation opens and exposes the feature links", async ({ page, isMobile }) => {
-  test.skip(!isMobile, "Mobile viewport only.");
+  test.skip(test.info().project.name !== "mobile-chromium", "Mobile viewport only.");
   await page.goto("/");
   await page.getByRole("button", { name: "Toggle menu" }).click();
   await expect(page.getByRole("link", { name: "Features" })).toBeVisible();
