@@ -502,8 +502,8 @@ async function runWorkspaceIntegrationAudit(env) {
       ["src/App.jsx", "src/components/AdminDashboard.jsx"]);
 
     const composerImports = /import ChatComposer from ["']\.\/components\/ChatComposer["']/.test(app);
-    const singleComposer = (app.match(/<ChatComposer\\b/g) || []).length === 1;
-    const singleMessageRenderer = (app.match(/<ConversationMessages\\b/g) || []).length === 1;
+    const singleComposer = (app.match(/<ChatComposer\b/g) || []).length === 1;
+    const singleMessageRenderer = (app.match(/<ConversationMessages\b/g) || []).length === 1;
     const sharedDock = app.includes("ai-chat-dock") &&
       !app.includes('activeSection !== "ai"');
     add("shared-one-brain-entry", "One shared conversation experience across member workspaces",
