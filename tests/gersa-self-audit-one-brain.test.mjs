@@ -34,7 +34,7 @@ describe("GERSA Self-Audit current One Brain coverage", () => {
   it("keeps the audit read-only and does not call AI generation", () => {
     expect(audit).toContain("live_ai_generation_skipped: true");
     expect(audit).toContain("automatic_repairs: false");
-    expect(audit).toContain("No AI provider was called");
+    expect(audit).toContain("no AI provider was called");
   });
 
   it("uses the One Brain core capability routing contract", () => {
