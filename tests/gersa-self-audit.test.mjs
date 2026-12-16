@@ -190,3 +190,53 @@ describe("GERSA Self-Audit workspace integration scope", () => {
     expect(fetchMock).toHaveBeenCalledTimes(5);
   });
 });
+
+
+describe("GERSA full website Self-Audit scope", () => {
+  it("requires an authenticated member before running the combined audit", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await onRequestGet({
+      request: new Request("https://gersa.example/api/self-audit?scope=full"),
+      env
+    });
+    expect(response.status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("returns a combined read-only report without exposing provider secrets", async () => {
+    const tree = { truncated: false, tree: [] };
+    const fetchMock = vi.fn(async (url) => {
+      const target = String(url);
+      if (target.endsWith("/auth/v1/user")) return Response.json({ id: "member-1" });
+      if (target.includes("/git/trees/main")) return Response.json(tree);
+      if (target.includes("raw.githubusercontent.com")) {
+        const path = target.split("/main/")[1];
+        if (path === "functions/api/chat.js") return new Response('runEngine({ message: body.message })', { status: 200 });
+        if (path === "functions/api/drama/generate.js") return new Response('runEngine({ message })', { status: 200 });
+        if (path === "functions/_lib/engines/index.js") return new Response('const ENGINES = {}', { status: 200 });
+        if (path === "functions/_lib/engines/gemini.js" || path === "functions/_lib/engines/groq.js") return new Response('GERSA_SYSTEM_INSTRUCTION', { status: 200 });
+        if (path === "functions/_lib/engines/openai.js" || path === "functions/_lib/engines/anthropic.js") return new Response('GERSA_SYSTEM_INSTRUCTION', { status: 200 });
+        if (path === "src/components/DramaCreator.jsx") return new Response('/api/drama/generate', { status: 200 });
+        if (path === "src/App.jsx") return new Response('const navItems = [{ id: "overview" }, { id: "ai" }, { id: "files" }, { id: "projects" }, { id: "meta-video" }, { id: "security" }, { id: "settings" }]; activeSection === "overview" && <form onSubmit={sendChat}></form>; activeSection === "ai" && <form onSubmit={sendChat}></form>; activeSection !== "ai" && <section className="ai-chat-dock"></section>; activeSection === "files" && <MyFiles />; activeSection === "projects" && <DramaCreator />; activeSection === "meta-video" && <MetaVideoGenerator />; activeSection === "security"; activeSection === "settings";', { status: 200 });
+        return new Response("export default function Workspace() {}", { status: 200 });
+      }
+      return new Response("", { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await onRequestGet({
+      request: authRequest("full"),
+      env: { ...env, GEMINI_API_KEY: "must-not-leak-provider-secret", GROQ_API_KEY: "another-hidden-secret", AI: { run: vi.fn() } }
+    });
+    const result = await response.json();
+    const serialized = JSON.stringify(result);
+    expect(response.status).toBe(200);
+    expect(result.mode).toBe("read-only-full-website-audit");
+    expect(result.sections).toHaveLength(5);
+    expect(result.summary.paid_ai_calls).toBe(0);
+    expect(result.summary.code_or_database_changes).toBe(0);
+    expect(serialized).not.toContain("must-not-leak-provider-secret");
+    expect(serialized).not.toContain("another-hidden-secret");
+  });
+});
