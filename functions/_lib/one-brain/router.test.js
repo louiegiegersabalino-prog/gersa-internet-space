@@ -6,6 +6,9 @@ const input = (primary_intent, original_input) => ({
 describe("One Brain capability refinement", () => {
   it("routes Filipino image requests", () => expect(routeOneBrainIntent(input("creation", "Gumawa ka ng larawan ng Earth."))).toMatchObject({ capability: "image_generation" }));
   it("routes Taglish image requests", () => expect(routeOneBrainIntent(input("creation", "Gawan mo ako ng image ng pusa."))).toMatchObject({ capability: "image_generation" }));
+  it("routes Filipino image requests that name a visual subject without saying image", () => expect(routeOneBrainIntent(input("creation", "Gawan mo ako ng galit na dragon."))).toMatchObject({ capability: "image_generation" }));
+  it("routes English image requests that name a visual subject without saying image", () => expect(routeOneBrainIntent(input("creation", "Make me an angry dragon."))).toMatchObject({ capability: "image_generation" }));
+  it("routes Taglish requests for a visual character", () => expect(routeOneBrainIntent(input("creation", "Gawan mo ako ng futuristic na robot."))).toMatchObject({ capability: "image_generation" }));
   it("routes English image requests with a request pronoun and descriptive words", () => expect(routeOneBrainIntent(input("creation", "Make me a beautiful cinematic image of a city."))).toMatchObject({ capability: "image_generation" }));
   it("routes Filipino image requests with descriptive words", () => expect(routeOneBrainIntent(input("creation", "Gawan mo ako ng magandang futuristic na larawan ng Maynila."))).toMatchObject({ capability: "image_generation" }));
   it("routes Taglish poster requests with descriptive words", () => expect(routeOneBrainIntent(input("creation", "Gumawa ka ng minimalist event poster para sa concert."))).toMatchObject({ capability: "image_generation" }));
