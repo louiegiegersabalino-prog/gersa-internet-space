@@ -107,3 +107,40 @@ After the full report is presented:
 Paste this as the first task after selecting the free model:
 
 > Read AGENTS.md first, then follow docs/OPENCODE_FIRST_AUDIT_WORKFLOW.md exactly. This is a read-only, evidence-based full audit of the current GERSA Internet Space repository. Do not modify application code, tests, migrations, dependencies, secrets, deployment settings, or production data. Inspect the whole repository systematically, compare actual code with the Master Blueprint and Repository Audit Guide, run only safe checks after asking permission, and record all findings in docs/audits/2026-12-gersa-full-website-audit/. Preserve every existing working feature. Do not fix anything. Do not use paid models or APIs. Stop after producing the complete report and wait for owner approval.
+
+
+## 9. Continuity protocol — never lose the audit
+
+The audit must be resumable across interruptions, restarts, context limits, and separate working sessions.
+
+### At the start of every session
+1. Read `AGENTS.md`, this workflow, `progress.md`, the executive summary, coverage matrix, findings, verification log, and remediation roadmap (read only files that already exist).
+2. Record the current branch, exact HEAD commit, and working-tree status. Do not reset, stash, checkout over, or discard any existing work.
+3. Compare the repository state with the last checkpoint. If it differs, record the difference and reconcile before continuing.
+4. Resume at the first incomplete/blocked audit task; do not repeat completed work unless the current commit changed or evidence needs revalidation.
+
+### At the end of every session or before any context/tool limit
+Append a dated checkpoint to `progress.md` containing:
+- Session identifier and exact commit SHA / branch.
+- Areas inspected and evidence references.
+- Tests/checks actually run and their exact results.
+- Findings created or updated (IDs).
+- Work completed, work still in progress, blockers, and limitations.
+- The exact next file/area/task to inspect and the next safe action.
+- Explicit confirmation that no application code, production data, deployment, billing, or paid service was changed/activated.
+
+Do not call the audit complete until every scope area is marked Completed, Blocked with reason, or Not tested with reason. Never hide unfinished work.
+
+## 10. Billing and cost safety — hard stop rules
+
+- The only allowed model for this workflow is **DeepSeek V4.1 Flash Free**, and only while the current OpenCode picker labels it Free. Do not use a similarly named paid variant.
+- Never add an API key, connect a paid provider, buy credits, subscribe, enable auto-recharge, accept a paid trial, or approve a usage-based charge.
+- Never change Cloudflare, Supabase, GitHub, hosting, storage, AI Gateway, Workers AI, or other service plans or billing settings.
+- Do not run a command or external action that could create a billable resource, deploy paid infrastructure, consume paid credits, or change usage/billing. Mark it Blocked and ask the owner.
+- No silent fallback to paid models/providers. If the free model is unavailable, rate-limited, or pricing is ambiguous, stop; preserve the checkpoint and wait.
+- No billing-page navigation that changes settings, no checkout, no payment form, and no credential/payment entry.
+- The OpenCode permission file reduces risk but cannot technically guarantee zero external charges. Any potentially billable step requires the owner's explicit approval and must remain unperformed until then.
+
+## 11. Updated first prompt
+
+> Read AGENTS.md and this workflow first. Then read the existing audit progress checkpoint and resume the GERSA full website audit from the last verified point. Use only DeepSeek V4.1 Flash Free if OpenCode currently labels it Free. This is a read-only, additive-only audit: do not modify application code, tests, migrations, dependencies, production data, deployment settings, account roles, or billing. Do not select paid models, connect paid APIs, buy credits, enable auto-recharge, upgrade plans, or run potentially billable actions. If the free model is unavailable or any action may incur cost, stop and record a blocker. Preserve every working feature. Append evidence-based findings and session checkpoints only under docs/audits/2026-12-gersa-full-website-audit/. Resume from the prior checkpoint rather than restarting. Stop after the report is complete and wait for owner approval.
