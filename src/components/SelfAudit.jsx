@@ -50,7 +50,7 @@ export default function SelfAudit() {
   const isFullReport = report?.mode === "read-only-full-website-audit";
   const overallLabel = isLiveReport ? report.overall_status === "healthy" ? "Live website checks passed" : "Live website needs review" : isFullReport ? report.overall_status === "healthy" ? "Full website audit completed" : report.overall_status === "partial" ? "Full audit partially completed" : "Website findings need review" : isCodeReport
     ? report.overall_status === "healthy" ? "No flagged patterns found" : report.overall_status === "partial" ? "Partial scan completed" : "Findings need review"
-    : isDatabaseReport ? report.overall_status === "healthy" ? "Tracked database schema checks passed" : report.overall_status === "partial" ? "Partial database scan completed" : "Database policy review needed"
+    : isDatabaseReport ? report.overall_status === "healthy" ? "Tracked SQL policy checks passed" : report.overall_status === "partial" ? "Partial tracked SQL scan completed" : "Tracked SQL policy review needed"
     : isAIReport ? report.overall_status === "healthy" ? "AI architecture checks passed" : report.overall_status === "partial" ? "Partial AI audit completed" : "AI consistency needs attention" : report?.overall_status === "healthy" ? "Runtime checks passed" : report?.overall_status === "attention" ? "Some checks need attention" : "Audit not run";
 
   return (
@@ -66,7 +66,7 @@ export default function SelfAudit() {
 
       <article className="self-audit-summary">
         <div className="self-audit-summary-copy">
-          <span className="self-audit-eyebrow"><Activity size={15} /> {isFullReport ? "FULL WEBSITE AUDIT" : isCodeReport ? "CODE & SECURITY AUDIT" : isDatabaseReport ? "DATABASE & RLS AUDIT" : isAIReport ? "AI CONSISTENCY AUDIT" : isLiveReport ? "LIVE WEBSITE HEALTH" : report?.mode === "read-only-workspace-integration" ? "WORKSPACE INTEGRATION AUDIT" : "SYSTEM HEALTH"}</span>
+          <span className="self-audit-eyebrow"><Activity size={15} /> {isFullReport ? "FULL WEBSITE AUDIT" : isCodeReport ? "CODE & SECURITY AUDIT" : isDatabaseReport ? "TRACKED SQL & RLS SOURCE SCAN" : isAIReport ? "AI CONSISTENCY AUDIT" : isLiveReport ? "LIVE WEBSITE HEALTH" : report?.mode === "read-only-workspace-integration" ? "WORKSPACE INTEGRATION AUDIT" : "SYSTEM HEALTH"}</span>
           <h2>{overallLabel}</h2>
           <p>{report?.generated_at ? `Last checked: ${new Date(report.generated_at).toLocaleString()}` : "Choose an audit to inspect the current GERSA system."}</p>
         </div>
@@ -89,7 +89,7 @@ export default function SelfAudit() {
           </button>
           <button className="self-audit-run-button self-audit-secondary-button" onClick={() => runAudit("database")} disabled={Boolean(loading)}>
             {loading === "database" ? <LoaderCircle className="self-audit-spin" size={17} /> : <LockKeyhole size={17} />}
-            Database & RLS Audit
+            Tracked SQL & RLS Scan
           </button>
           <button className="self-audit-run-button self-audit-secondary-button" onClick={() => runAudit("live-website")} disabled={Boolean(loading)}>
             {loading === "live-website" ? <LoaderCircle className="self-audit-spin" size={17} /> : <Activity size={17} />}
@@ -207,7 +207,7 @@ export default function SelfAudit() {
       {!report && !loading && !error && (
         <article className="self-audit-empty">
           <ClipboardCheck size={34} /><h2>Ready to inspect GERSA</h2>
-          <p>Runtime Audit checks server configuration. Code & Security Scan inspects tracked public source files. Database & RLS Audit inspects tracked SQL migrations only. AI Consistency Audit checks shared routing, conversation context, and provider identity. Workspace Integration Audit checks navigation and shared AI wiring across the main workspaces. These checks do not use AI generation credits or change data.</p>
+          <p>Runtime Audit checks server configuration. Code & Security Scan inspects tracked public source files. Tracked SQL & RLS Scan inspects tracked SQL migrations only; it does not connect to or verify the live Supabase database. AI Consistency Audit checks shared routing, conversation context, and provider identity. Workspace Integration Audit checks navigation and shared AI wiring across the main workspaces. These checks do not use AI generation credits or change data.</p>
         </article>
       )}
     </section>
