@@ -22,7 +22,9 @@
   outline: 0;
   background: transparent;
   color: #effaff;
-  font: 13px/1.6 inherit;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .gersa-chat-composer textarea::placeholder {
