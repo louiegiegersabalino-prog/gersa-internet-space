@@ -147,7 +147,7 @@ describe("GERSA Self-Audit database policy scope", () => {
     expect(result.findings.some(item => item.id === "table-rls-not-enabled" && item.detail.includes("unprotected_records"))).toBe(true);
     expect(result.findings.some(item => item.detail.includes("profiles"))).toBe(false);
     expect(result.proposal_files_excluded).toContain("supabase/migrations/20261214000000_proposal.sql");
-    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
   });
 });
 
@@ -301,6 +301,6 @@ describe("GERSA full website Self-Audit scope", () => {
     expect(result.checks.find(item => item.id === "browser-keyboard-access").status).toBe("not_checked");
     expect(result.checks.find(item => item.id === "browser-interactions").status).toBe("not_checked");
     expect(result.checks.find(item => item.id === "browser-performance").status).toBe("not_checked");
-    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
   });
 });
