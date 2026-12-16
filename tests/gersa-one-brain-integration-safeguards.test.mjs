@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+
+const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
+const composer = readFileSync(new URL("../src/components/ChatComposer.jsx", import.meta.url), "utf8");
+const chatApi = readFileSync(new URL("../functions/api/chat.js", import.meta.url), "utf8");
+const adminMiddleware = readFileSync(new URL("../functions/api/_middleware.js", import.meta.url), "utf8");
+
+describe("GERSA One Brain integration safeguards", () => {
+  it("uses the same chat composer in Overview, AI Studio, and the floating assistant", () => {
+    expect(app).toContain('import ChatComposer from "./components/ChatComposer";');
+    expect(app.match(/<ChatComposer\\b/g) || []).toHaveLength(3);
+    expect(app).not.toMatch(/onGenerateImage=|aria-label="Generate image"/);
+    expect(composer).toContain('aria-label="Message GERSA One Brain"');
+    expect(composer).toContain('aria-label="Send message"');
+  });
+
+  it("routes chat through the One Brain production core and supports image output in the same request", () => {
+    expect(chatApi).toContain('createProductionOneBrain');
+    expect(chatApi).toContain('result.output?.image');
+    expect(app).toContain('fetch("/api/chat"');
+    expect(app).toContain('imageDataUrl');
+  });
+
+  it("preserves attachment hydration and stale conversation-load protection from PR #87", () => {
+    expect(app).toContain('hydrateChatMessages');
+    expect(app).toContain('conversationLoadRequestRef');
+    expect(app).toContain('LEGACY_CHAT_MESSAGE_SELECT');
+  });
+
+  it("keeps Self-Audit isolated behind the server-managed admin role", () => {
+    expect(app).toContain('session?.user?.app_metadata?.role === "admin"');
+    expect(app).toContain('isAdminRoute && session && isGersaAdmin');
+    expect(app).toContain('isAdminRoute && session && !isGersaAdmin');
+    expect(adminMiddleware).toContain('user?.app_metadata?.role !== "admin"');
+  });
+
+  it("does not leak the accidental workspace artifact from PR #92", () => {
+    expect(app).not.toContain("remove workspace mount");
+  });
+});
