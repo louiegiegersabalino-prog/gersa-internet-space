@@ -317,7 +317,7 @@ export default function App() {
           ? "Matagumpay ang registration. Welcome sa GERSA!"
           : "Registration received. Tingnan ang email para sa confirmation link.");
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
       }
     } catch (error) {
@@ -985,6 +985,10 @@ export default function App() {
                 Email address
                 <input
                   type="email"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   value={email}
                   onChange={event => setEmail(event.target.value)}
                   placeholder="you@example.com"
@@ -997,6 +1001,9 @@ export default function App() {
                 Password
                 <input
                   type="password"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   value={password}
                   onChange={event => setPassword(event.target.value)}
                   placeholder="At least 8 characters"
@@ -1006,9 +1013,9 @@ export default function App() {
                 />
               </label>
 
-              {notice && <div className="notice">{notice}</div>}
+              {notice && <div className="notice" role="alert" aria-live="polite">{notice}</div>}
 
-              <button className="button auth-submit" disabled={busy}>
+              <button type="submit" className="button auth-submit" disabled={busy}>
                 {busy
                   ? "Please wait…"
                   : mode === "register"
