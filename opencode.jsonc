@@ -1,0 +1,44 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "plan",
+  "permissions": [
+    { "action": "read", "resource": "*", "effect": "allow" },
+    { "action": "read", "resource": "*.env", "effect": "deny" },
+    { "action": "read", "resource": "*.env.*", "effect": "deny" },
+    { "action": "read", "resource": ".dev.vars", "effect": "deny" },
+    { "action": "read", "resource": "**/.dev.vars", "effect": "deny" },
+    { "action": "read", "resource": "*.pem", "effect": "deny" },
+    { "action": "read", "resource": "*.key", "effect": "deny" },
+    { "action": "read", "resource": "*.p12", "effect": "deny" },
+    { "action": "read", "resource": "*.pfx", "effect": "deny" },
+    { "action": "read", "resource": "**/secrets/**", "effect": "deny" },
+    { "action": "read", "resource": "**/private/**", "effect": "deny" },
+    { "action": "read", "resource": "**/user-uploads/**", "effect": "deny" },
+    { "action": "read", "resource": "supabase/.temp/**", "effect": "deny" },
+    { "action": "read", "resource": ".git/**", "effect": "deny" },
+
+    { "action": "edit", "resource": "*", "effect": "deny" },
+    { "action": "edit", "resource": "docs/audits/**", "effect": "allow" },
+
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "git push *", "effect": "deny" },
+    { "action": "shell", "resource": "git reset *", "effect": "deny" },
+    { "action": "shell", "resource": "git clean *", "effect": "deny" },
+    { "action": "shell", "resource": "rm *", "effect": "deny" },
+    { "action": "shell", "resource": "del *", "effect": "deny" },
+    { "action": "shell", "resource": "Remove-Item *", "effect": "deny" },
+    { "action": "shell", "resource": "wrangler deploy *", "effect": "deny" },
+    { "action": "shell", "resource": "supabase db push *", "effect": "deny" },
+    { "action": "shell", "resource": "npm publish *", "effect": "deny" }
+  ],
+  "watcher": {
+    "ignore": [
+      ".git/**",
+      "node_modules/**",
+      "dist/**",
+      "coverage/**",
+      ".wrangler/**",
+      "supabase/.temp/**"
+    ]
+  }
+}
