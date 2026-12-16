@@ -49,6 +49,10 @@ async function verifyMember(request, env) {
     headers: { apikey: config.anonKey, Authorization: `Bearer ${token}` }
   });
   if (!authResponse.ok) return { error: json({ error: "Your session is invalid. Please sign in again." }, 401) };
+  const user = await authResponse.json();
+  if (user?.app_metadata?.role !== "admin") {
+    return { error: json({ error: "Not found." }, 404) };
+  }
   return { config };
 }
 
