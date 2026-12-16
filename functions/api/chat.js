@@ -9,11 +9,12 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 
 export function buildConversationContext(rows, currentMessage) {
   const messages = Array.isArray(rows) ? [...rows].reverse() : [];
-  if (
-    messages.length &&
-    messages[messages.length - 1]?.role === "user" &&
-    messages[messages.length - 1]?.content === currentMessage
-  ) messages.pop();
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    if (messages[index]?.role === "user" && messages[index]?.content === currentMessage) {
+      messages.splice(index, 1);
+      break;
+    }
+  }
 
   const selected = messages.slice(-MAX_CONTEXT_MESSAGES);
   let remaining = MAX_CONTEXT_CHARACTERS;
