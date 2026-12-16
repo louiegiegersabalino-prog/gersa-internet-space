@@ -11,11 +11,12 @@ import MyFiles from "./components/MyFiles";
 import DramaCreator from "./components/DramaCreator";
 import MetaVideoGenerator from "./components/MetaVideoGenerator";
 import ConversationSidebar from "./components/ConversationSidebar";
+import SelfAudit from "./components/SelfAudit";
 
 function isGersaSelfAuditRequest(message) {
   const text = String(message || "").toLowerCase();
-  const asksForAudit = /\\b(audit|i-audit|suriin|suri|inspeks|inspect|review)\\b/.test(text);
-  const targetIsGersa = /\\b(website|web|site|gersa|repository|repo|code|system|buong|whole|entire|lahat)\\b/.test(text);
+  const asksForAudit = /\b(audit|i-audit|suriin|suri|inspeks|inspect|review)\b/.test(text);
+  const targetIsGersa = /\b(website|web|site|gersa|repository|repo|code|system|buong|whole|entire|lahat)\b/.test(text);
   return asksForAudit && targetIsGersa;
 }
 
@@ -50,7 +51,6 @@ function formatGersaSelfAuditReport(report) {
   return lines.join("\n");
 }
 
-import SelfAudit from "./components/SelfAudit";
 
 export default function App() {
   const [session, setSession] = useState(null);
