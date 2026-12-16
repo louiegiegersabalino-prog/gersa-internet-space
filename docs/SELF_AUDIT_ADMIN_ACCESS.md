@@ -16,7 +16,7 @@ The Self-Audit is displayed only inside a separate `/admin` Admin Dashboard. It 
 
 No member is automatically promoted by this feature. Assign `app_metadata.role = "admin"` only to the intended operator account using a trusted server-side Supabase Auth Admin API process or another approved privileged administration path. Never put a service-role key in the browser, a Vite variable, a repository file, or a chat message. Do not set the role in a member-editable `user_metadata` field.
 
-Before granting access, verify the account identity through the trusted operator process. To revoke access, remove or change the server-managed role; the next API request will be denied.
+Before granting access, verify the account identity through the trusted operator process. After assigning the role, have the administrator sign out and sign back in so the refreshed Supabase session includes the updated app metadata. To revoke access, remove or change the server-managed role; the next API request will be denied.
 
 ## Verification required before production
 
