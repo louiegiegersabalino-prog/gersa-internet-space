@@ -260,4 +260,36 @@ describe("GERSA full website Self-Audit scope", () => {
     expect(result.overall_status).toBe("partial");
     expect(result.sections.some(section => section.completed === false)).toBe(true);
   });
+
+  it("checks the public website and key web assets without authentication secrets", async () => {
+    const homepage = new Response('<!doctype html><html><head><title>GERSA</title><meta name="description" content="GERSA workspace"><link rel="canonical" href="https://gersa-internet-space.pages.dev"><meta property="og:title" content="GERSA"></head></html>', {
+      status: 200,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "content-security-policy": "default-src 'self'",
+        "strict-transport-security": "max-age=31536000",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "camera=(), microphone=()"
+      }
+    });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({ id: "member-1" }))
+      .mockResolvedValueOnce(homepage)
+      .mockResolvedValueOnce(new Response("User-agent: *\\nAllow: /", { status: 200, headers: { "content-type": "text/plain" } }))
+      .mockResolvedValueOnce(new Response("<urlset></urlset>", { status: 200, headers: { "content-type": "application/xml" } }))
+      .mockResolvedValueOnce(new Response('{"name":"GERSA","short_name":"GERSA","start_url":"/"}', { status: 200, headers: { "content-type": "application/manifest+json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await onRequestGet({ request: authRequest("live-website"), env });
+    const result = await response.json();
+    expect(response.status).toBe(200);
+    expect(result.mode).toBe("read-only-live-website");
+    expect(result.checks.find(item => item.id === "live-homepage").status).toBe("pass");
+    expect(result.checks.find(item => item.id === "live-title").status).toBe("pass");
+    expect(result.checks.find(item => item.id === "asset-robots.txt").status).toBe("pass");
+    expect(result.checks.find(item => item.id === "asset-sitemap.xml").status).toBe("pass");
+    expect(result.checks.find(item => item.id === "asset-manifest.webmanifest").status).toBe("pass");
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
 });
