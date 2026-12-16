@@ -287,9 +287,10 @@ async function runAIConsistencyAudit(env) {
       ["functions/api/chat.js", "functions/_lib/one-brain/production.js", "functions/_lib/one-brain/core.js", "functions/_lib/one-brain/router.js", "functions/_lib/one-brain/capability-registry.js", "functions/_lib/one-brain/input-understanding.js"]);
 
     const hasConversationContext = /body\.conversationId\b/.test(chat) &&
-      /loadOwnedConversationContext/.test(chat) &&
+      /loadConversationHistory/.test(chat) &&
       /user_id/.test(chat) &&
-      /MAX_CONTEXT_MESSAGES/.test(chat);
+      /messagesUrl\.searchParams\.set\(["']limit["'],\s*["']12["']\)/.test(chat) &&
+      /totalCharacters\s*>\s*18000/.test(chat);
     add("conversation-context", "Conversation context forwarding",
       hasConversationContext ? "pass" : "warning",
       hasConversationContext
