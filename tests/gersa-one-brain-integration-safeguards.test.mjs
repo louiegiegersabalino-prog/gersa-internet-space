@@ -18,6 +18,9 @@ describe("GERSA One Brain integration safeguards", () => {
     expect(app).toContain("ai-chat-dock");
     expect(app).not.toContain('{activeSection !== "ai" && <section className={`ai-chat-dock');
     expect(messages).toContain("providerLabel(message)");
+    expect(messages).toContain('return message.role === "user" ? "You" : "GERSA AI"');
+    expect(messages).toContain("Engine: ${names[message.provider] || message.provider}");
+    expect(styles).toContain(".chat-message-engine,.ai-studio-message-engine,.gersa-message-engine");
     expect(messages).toContain("message.imageDataUrl");
     expect(messages).toContain("Download image");
     expect(composer).toContain('aria-label="Message GERSA One Brain"');
