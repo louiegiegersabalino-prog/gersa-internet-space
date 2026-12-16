@@ -675,7 +675,15 @@ export async function onRequestGet({ request, env }) {
         return json({ error: "The AI consistency audit could not complete. Please try again later." }, 503);
       }
     }
-    if (scope === "live-website") {\n      try {\n        return json(await runLiveWebsiteAudit());\n      } catch (error) {\n        console.error("[GERSA LIVE WEBSITE AUDIT ERROR]", { name: error?.name || "Error" });\n        return json({ error: "The live website HTTP audit could not complete. Please try again later." }, 503);\n      }\n    }\n    if (scope === "code") {
+    if (scope === "live-website") {
+      try {
+        return json(await runLiveWebsiteAudit());
+      } catch (error) {
+        console.error("[GERSA LIVE WEBSITE AUDIT ERROR]", { name: error?.name || "Error" });
+        return json({ error: "The live website HTTP audit could not complete. Please try again later." }, 503);
+      }
+    }
+    if (scope === "code") {
       try {
         return json(await runRepositoryCodeAudit());
       } catch (error) {
