@@ -134,9 +134,9 @@ describe("GERSA Self-Audit AI consistency scope", () => {
     const result = await response.json();
     expect(response.status).toBe(200);
     expect(result.mode).toBe("read-only-ai-consistency");
-    expect(result.checks.find(item => item.id === "shared-engine-router").status).toBe("pass");
+    expect(result.checks.find(item => item.id === "one-brain-production-core").status).toBe("pass");
     expect(result.checks.find(item => item.id === "conversation-context").status).toBe("pass");
-    expect(result.checks.find(item => item.id === "provider-identity-policy").detail).toContain("openai, anthropic");
+    expect(result.checks.find(item => item.id === "provider-identity-policy").status).toBe("pass");
     expect(fetchMock).toHaveBeenCalledTimes(16);
   });
 });
