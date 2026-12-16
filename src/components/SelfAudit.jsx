@@ -120,7 +120,7 @@ export default function SelfAudit() {
           <span className="self-audit-readonly"><ShieldCheck size={14} /> READ-ONLY · PUBLIC HTTP CHECKS ONLY</span>
         </article>
       )}
-      {report && !isSourceReport && !isFullReport && (
+      {report && !isSourceReport && !isFullReport && !isLiveReport && (
         <div className="self-audit-check-grid">
           {report.checks.map(check => (
             <article className={`self-audit-check self-audit-${check.status}`} key={check.id}>
