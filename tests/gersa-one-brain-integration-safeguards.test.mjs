@@ -10,9 +10,9 @@ const adminMiddleware = readFileSync(new URL("../functions/api/_middleware.js", 
 describe("GERSA One Brain integration safeguards", () => {
   it("uses the My Files assistant dock as the single chat UI across every member workspace", () => {
     expect(app).toContain('import ChatComposer from "./components/ChatComposer";');
-    expect(app.match(/<ChatComposer\\b/g) || []).toHaveLength(1);
+    expect(app.match(/<ChatComposer\b/g) || []).toHaveLength(1);
     expect(app).not.toMatch(/onGenerateImage=|aria-label="Generate image"/);
-    expect(app.match(/<ConversationMessages\\b/g) || []).toHaveLength(1);
+    expect(app.match(/<ConversationMessages\b/g) || []).toHaveLength(1);
     expect(app).toContain("ai-chat-dock");
     expect(app).not.toContain('{activeSection !== "ai" && <section className={`ai-chat-dock');
     expect(messages).toContain("providerLabel(message)");
