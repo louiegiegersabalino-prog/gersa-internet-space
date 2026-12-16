@@ -40,6 +40,12 @@ describe("GERSA One Brain integration safeguards", () => {
     expect(adminMiddleware).toContain('user?.app_metadata?.role !== "admin"');
   });
 
+  it("uses current public homepage wording rather than describing the workspace as future work", () => {
+    expect(app).toContain("your connected digital workspace for GERSA One Brain conversations");
+    expect(app).not.toContain("platform being built");
+    expect(app).not.toContain("future AI workspace");
+  });
+
   it("does not leak the accidental workspace artifact from PR #92", () => {
     expect(app).not.toContain("remove workspace mount");
   });
