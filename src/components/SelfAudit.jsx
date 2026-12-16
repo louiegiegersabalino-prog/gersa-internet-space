@@ -137,7 +137,7 @@ export default function SelfAudit() {
             <article className="self-audit-check">
               <div className="self-audit-check-top"><Activity size={18} /><span>SECTIONS COMPLETED</span></div>
               <h3>{report.summary?.sections_completed ?? report.sections?.length ?? 0} / {report.sections?.length ?? 6}</h3>
-              <p>Runtime, AI architecture, workspace integration, database/RLS, and source-code security.</p>
+              <p>Runtime, AI architecture, workspace integration, database/RLS, source-code security, and live website health.</p>
             </article>
             <article className="self-audit-check">
               <div className="self-audit-check-top"><AlertTriangle size={18} /><span>FINDINGS & WARNINGS</span></div>
