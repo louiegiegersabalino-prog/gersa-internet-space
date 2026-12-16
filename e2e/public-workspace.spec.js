@@ -54,3 +54,10 @@ test("keyboard navigation reaches the GERSA home link", async ({ page }) => {
   await page.keyboard.press("Tab");
   await expect(page.locator(":focus")).toHaveAttribute("aria-label", "GERSA home");
 });
+
+test("signed-out visitors cannot view the separate admin dashboard or Self-Audit", async ({ page }) => {
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Admin Dashboard" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "GERSA Self-Audit" })).toHaveCount(0);
+});
