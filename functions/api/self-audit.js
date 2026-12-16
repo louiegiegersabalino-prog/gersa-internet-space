@@ -29,6 +29,30 @@ const SOURCE_SCAN_PRIORITY = [
   "src/lib/supabase.js"
 ];
 
+
+function getRepositoryAuditRef(env = {}) {
+  const commitSha = typeof env.CF_PAGES_COMMIT_SHA === "string" &&
+    /^[a-f0-9]{40}$/i.test(env.CF_PAGES_COMMIT_SHA)
+    ? env.CF_PAGES_COMMIT_SHA
+    : null;
+  const branch = typeof env.CF_PAGES_BRANCH === "string" &&
+    /^[A-Za-z0-9._/-]{1,200}$/.test(env.CF_PAGES_BRANCH)
+    ? env.CF_PAGES_BRANCH
+    : "main";
+  return { ref: commitSha || branch, branch, commitSha };
+}
+
+function getLiveAuditOrigin(request) {
+  const url = new URL(request.url);
+  const hostname = url.hostname.toLowerCase();
+  const isGersaPagesHost = hostname === "gersa-internet-space.pages.dev" ||
+    hostname.endsWith(".gersa-internet-space.pages.dev");
+  if (url.protocol !== "https:" || !isGersaPagesHost) {
+    throw new Error("Live website audit is only available from an official GERSA Pages deployment.");
+  }
+  return url.origin;
+}
+
 function json(data, status = 200) {
   return Response.json(data, {
     status,
@@ -128,12 +152,12 @@ function scanSourceText(path, source) {
   return findings;
 }
 
-async function runRepositoryCodeAudit() {
+async function runRepositoryCodeAudit(env) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SOURCE_SCAN_TIMEOUT_MS);
   try {
     const treeResponse = await fetch(
-      `https://api.github.com/repos/${REPOSITORY}/git/trees/main?recursive=1`,
+      `https://api.github.com/repos/${REPOSITORY}/git/trees/${getRepositoryAuditRef(env).ref}?recursive=1`,
       { headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }, signal: controller.signal }
     );
     if (!treeResponse.ok) throw new Error("GitHub source index is temporarily unavailable.");
@@ -164,7 +188,7 @@ async function runRepositoryCodeAudit() {
     for (let index = 0; index < selected.length; index += 5) {
       const batch = selected.slice(index, index + 5);
       const results = await Promise.all(batch.map(async path => {
-        const response = await fetch(`https://raw.githubusercontent.com/${REPOSITORY}/main/${path}`, { signal: controller.signal });
+        const response = await fetch(`https://raw.githubusercontent.com/${REPOSITORY}/${getRepositoryAuditRef(env).ref}/${path}`, { signal: controller.signal });
         if (!response.ok) return { path, error: true };
         const source = await response.text();
         if (source.length > SOURCE_FILE_BYTES_LIMIT) return { path, error: true };
@@ -185,7 +209,7 @@ async function runRepositoryCodeAudit() {
       mode: "read-only-source-code",
       generated_at: new Date().toISOString(),
       repository: REPOSITORY,
-      branch: "main",
+      branch: getRepositoryAuditRef(env).branch,
       scanned_file_count: scannedFiles.length,
       eligible_file_count: candidates.length,
       scan_limit: SOURCE_FILE_LIMIT,
@@ -218,12 +242,12 @@ const AI_AUDIT_FILES = [
   "src/components/DramaCreator.jsx"
 ];
 
-async function runAIConsistencyAudit() {
+async function runAIConsistencyAudit(env) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SOURCE_SCAN_TIMEOUT_MS);
   try {
     const entries = await Promise.all(AI_AUDIT_FILES.map(async path => {
-      const response = await fetch(`https://raw.githubusercontent.com/${REPOSITORY}/main/${path}`, { signal: controller.signal });
+      const response = await fetch(`https://raw.githubusercontent.com/${REPOSITORY}/${getRepositoryAuditRef(env).ref}/${path}`, { signal: controller.signal });
       if (!response.ok) return { path, source: null };
       const source = await response.text();
       return { path, source: source.length <= SOURCE_FILE_BYTES_LIMIT ? source : null };
@@ -281,7 +305,7 @@ async function runAIConsistencyAudit() {
       mode: "read-only-ai-consistency",
       generated_at: new Date().toISOString(),
       repository: REPOSITORY,
-      branch: "main",
+      branch: getRepositoryAuditRef(env).branch,
       inspected_file_count: entries.length - failed.length,
       expected_file_count: AI_AUDIT_FILES.length,
       failed_files: failed,
@@ -295,11 +319,11 @@ async function runAIConsistencyAudit() {
 }
 
 
-async function runDatabasePolicyAudit() {
+async function runDatabasePolicyAudit(env) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SOURCE_SCAN_TIMEOUT_MS);
   try {
-    const treeResponse = await fetch(`https://api.github.com/repos/${REPOSITORY}/git/trees/main?recursive=1`, {
+    const treeResponse = await fetch(`https://api.github.com/repos/${REPOSITORY}/git/trees/${getRepositoryAuditRef(env).ref}?recursive=1`, {
       headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
       signal: controller.signal
     });
@@ -315,7 +339,7 @@ async function runDatabasePolicyAudit() {
     const failedFiles = [];
     for (let index = 0; index < selected.length; index += 5) {
       const batch = await Promise.all(selected.slice(index, index + 5).map(async path => {
-        const response = await fetch(`https://raw.githubusercontent.com/${REPOSITORY}/main/${path}`, { signal: controller.signal });
+        const response = await fetch(`https://raw.githubusercontent.com/${REPOSITORY}/${getRepositoryAuditRef(env).ref}/${path}`, { signal: controller.signal });
         if (!response.ok) return { path, text: null };
         return { path, text: await response.text() };
       }));
@@ -361,7 +385,7 @@ async function runDatabasePolicyAudit() {
       mode: "read-only-database-schema",
       generated_at: new Date().toISOString(),
       repository: REPOSITORY,
-      branch: "main",
+      branch: getRepositoryAuditRef(env).branch,
       scanned_file_count: contents.length,
       eligible_file_count: files.length,
       scan_limit: 30,
@@ -387,12 +411,12 @@ const WORKSPACE_AUDIT_FILES = [
   "src/components/AdminDashboard.jsx"
 ];
 
-async function runWorkspaceIntegrationAudit() {
+async function runWorkspaceIntegrationAudit(env) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SOURCE_SCAN_TIMEOUT_MS);
   try {
     const entries = await Promise.all(WORKSPACE_AUDIT_FILES.map(async path => {
-      const response = await fetch(`https://raw.githubusercontent.com/${REPOSITORY}/main/${path}`, { signal: controller.signal });
+      const response = await fetch(`https://raw.githubusercontent.com/${REPOSITORY}/${getRepositoryAuditRef(env).ref}/${path}`, { signal: controller.signal });
       if (!response.ok) return { path, source: null };
       const source = await response.text();
       return { path, source: source.length <= SOURCE_FILE_BYTES_LIMIT ? source : null };
@@ -463,7 +487,7 @@ async function runWorkspaceIntegrationAudit() {
       mode: "read-only-workspace-integration",
       generated_at: new Date().toISOString(),
       repository: REPOSITORY,
-      branch: "main",
+      branch: getRepositoryAuditRef(env).branch,
       inspected_file_count: entries.length - missing.length,
       expected_file_count: WORKSPACE_AUDIT_FILES.length,
       failed_files: missing,
@@ -514,17 +538,16 @@ function buildRuntimeAuditReport(env) {
 }
 
 
-const LIVE_SITE_ORIGIN = "https://gersa-internet-space.pages.dev";
 const LIVE_CHECK_TIMEOUT_MS = 8_000;
 
-async function runLiveWebsiteAudit() {
+async function runLiveWebsiteAudit(origin) {
   const checks = [];
   const failures = [];
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), LIVE_CHECK_TIMEOUT_MS);
   const check = (id, title, status, detail) => checks.push({ id, title, status, detail });
   try {
-    const response = await fetch(LIVE_SITE_ORIGIN, {
+    const response = await fetch(origin, {
       method: "GET",
       headers: { Accept: "text/html" },
       signal: controller.signal,
@@ -534,7 +557,7 @@ async function runLiveWebsiteAudit() {
     const headers = response.headers;
     check("live-homepage", "Public homepage response",
       response.ok ? "pass" : "warning",
-      `Homepage returned HTTP ${response.status} (${response.url || LIVE_SITE_ORIGIN}).`);
+      `Homepage returned HTTP ${response.status} (${response.url || origin}).`);
     if (!response.ok) failures.push("homepage");
     const contentType = headers.get("content-type") || "";
     check("live-html-content-type", "HTML content type",
@@ -587,7 +610,7 @@ async function runLiveWebsiteAudit() {
       ["/manifest.webmanifest", "Web app manifest"],
       ["/service-worker.js", "Offline app shell service worker"]
     ]) {
-      const asset = await fetch(`${LIVE_SITE_ORIGIN}${path}`, {
+      const asset = await fetch(`${origin}${path}`, {
         method: "GET",
         signal: controller.signal,
         redirect: "follow"
@@ -618,7 +641,7 @@ async function runLiveWebsiteAudit() {
     return {
       mode: "read-only-live-website",
       generated_at: new Date().toISOString(),
-      website: LIVE_SITE_ORIGIN,
+      website: origin,
       checks,
       overall_status: checks.some(item => item.status === "warning") ? "attention" : "healthy",
       disclaimer: "External read-only HTTP checks only. This does not execute browser interactions, test authenticated member flows, measure Core Web Vitals, or prove security. Headers may be configured at hosting/CDN level. No credentials, paid AI calls, code changes, or database changes are involved."
@@ -639,11 +662,11 @@ export async function onRequestGet({ request, env }) {
         const sectionNames = ["Runtime & Configuration", "AI Architecture", "Workspace Integration", "Database & RLS", "Code & Security", "Live Website Health"];
         const sectionTasks = [
           () => buildRuntimeAuditReport(env),
-          runAIConsistencyAudit,
-          runWorkspaceIntegrationAudit,
-          runDatabasePolicyAudit,
-          runRepositoryCodeAudit,
-          runLiveWebsiteAudit
+          () => runAIConsistencyAudit(env),
+          () => runWorkspaceIntegrationAudit(env),
+          () => runDatabasePolicyAudit(env),
+          () => runRepositoryCodeAudit(env),
+          () => runLiveWebsiteAudit(getLiveAuditOrigin(request))
         ];
         // Preserve useful findings when one independent audit section times out or its source is unavailable.
         const settledSections = await Promise.allSettled(sectionTasks.map(run => Promise.resolve().then(run)));
@@ -675,7 +698,7 @@ export async function onRequestGet({ request, env }) {
           mode: "read-only-full-website-audit",
           generated_at: new Date().toISOString(),
           repository: REPOSITORY,
-          branch: "main",
+          branch: getRepositoryAuditRef(env).branch,
           overall_status: partial ? "partial" : attention ? "attention" : "healthy",
           summary: {
             sections_completed: normalizedSections.filter(section => section.completed).length,
@@ -699,7 +722,7 @@ export async function onRequestGet({ request, env }) {
     }
     if (scope === "database") {
       try {
-        return json(await runDatabasePolicyAudit());
+        return json(await runDatabasePolicyAudit(env));
       } catch (error) {
         console.error("[GERSA DATABASE POLICY AUDIT ERROR]", { name: error?.name || "Error" });
         return json({ error: "The read-only database policy scan could not complete. Please try again later." }, 503);
@@ -707,7 +730,7 @@ export async function onRequestGet({ request, env }) {
     }
     if (scope === "workspace") {
       try {
-        return json(await runWorkspaceIntegrationAudit());
+        return json(await runWorkspaceIntegrationAudit(env));
       } catch (error) {
         console.error("[GERSA WORKSPACE AUDIT ERROR]", { name: error?.name || "Error" });
         return json({ error: "The workspace integration audit could not complete. Please try again later." }, 503);
@@ -715,7 +738,7 @@ export async function onRequestGet({ request, env }) {
     }
     if (scope === "ai-consistency") {
       try {
-        return json(await runAIConsistencyAudit());
+        return json(await runAIConsistencyAudit(env));
       } catch (error) {
         console.error("[GERSA AI CONSISTENCY AUDIT ERROR]", { name: error?.name || "Error" });
         return json({ error: "The AI consistency audit could not complete. Please try again later." }, 503);
@@ -723,7 +746,7 @@ export async function onRequestGet({ request, env }) {
     }
     if (scope === "live-website") {
       try {
-        return json(await runLiveWebsiteAudit());
+        return json(await runLiveWebsiteAudit(getLiveAuditOrigin(request)));
       } catch (error) {
         console.error("[GERSA LIVE WEBSITE AUDIT ERROR]", { name: error?.name || "Error" });
         return json({ error: "The live website HTTP audit could not complete. Please try again later." }, 503);
@@ -731,7 +754,7 @@ export async function onRequestGet({ request, env }) {
     }
     if (scope === "code") {
       try {
-        return json(await runRepositoryCodeAudit());
+        return json(await runRepositoryCodeAudit(env));
       } catch (error) {
         console.error("[GERSA CODE AUDIT ERROR]", { name: error?.name || "Error" });
         return json({ error: "The read-only source-code scan could not complete. Please try again later." }, 503);
