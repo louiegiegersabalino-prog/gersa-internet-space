@@ -7,7 +7,7 @@ const styles = readFileSync(new URL("../src/components/ConversationMessages.css"
 
 describe("GERSA unified conversation presentation", () => {
   it("uses one shared message renderer in Overview, AI Studio, and floating assistant", () => {
-    expect(app.match(/<ConversationMessages\\b/g)).toHaveLength(3);
+    expect(app.split("<ConversationMessages").length - 1).toBe(3);
     expect(app).toContain('import ConversationMessages from "./components/ConversationMessages";');
   });
 
