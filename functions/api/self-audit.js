@@ -233,12 +233,19 @@ async function runRepositoryCodeAudit(env) {
 
 const AI_AUDIT_FILES = [
   "functions/api/chat.js",
-  "functions/api/drama/generate.js",
+  "functions/_lib/one-brain/production.js",
+  "functions/_lib/one-brain/core.js",
+  "functions/_lib/one-brain/router.js",
+  "functions/_lib/one-brain/capability-registry.js",
+  "functions/_lib/one-brain/input-understanding.js",
   "functions/_lib/engines/index.js",
   "functions/_lib/engines/gemini.js",
   "functions/_lib/engines/groq.js",
   "functions/_lib/engines/openai.js",
   "functions/_lib/engines/anthropic.js",
+  "functions/_lib/image-generation.js",
+  "functions/_lib/image-model.js",
+  "functions/api/drama/generate.js",
   "src/components/DramaCreator.jsx"
 ];
 
@@ -256,16 +263,28 @@ async function runAIConsistencyAudit(env) {
     const findings = [];
     const add = (id, title, status, detail, files = []) => findings.push({ id, title, status, detail, files });
     const chat = byPath["functions/api/chat.js"] || "";
+    const production = byPath["functions/_lib/one-brain/production.js"] || "";
+    const core = byPath["functions/_lib/one-brain/core.js"] || "";
+    const router = byPath["functions/_lib/one-brain/router.js"] || "";
+    const registry = byPath["functions/_lib/one-brain/capability-registry.js"] || "";
+    const input = byPath["functions/_lib/one-brain/input-understanding.js"] || "";
+    const image = byPath["functions/_lib/image-generation.js"] || "";
+    const imageModel = byPath["functions/_lib/image-model.js"] || "";
     const drama = byPath["functions/api/drama/generate.js"] || "";
-    const router = byPath["functions/_lib/engines/index.js"] || "";
 
-    const coreFilesAvailable = Boolean(chat && drama && router);
-    add("shared-engine-router", "Shared AI engine router",
-      coreFilesAvailable && /runEngine/.test(chat) && /runEngine/.test(drama) && /ENGINES\s*=/.test(router) ? "pass" : "warning",
+    const coreFilesAvailable = Boolean(chat && production && core && router && registry && input);
+    add("one-brain-production-core", "One Brain production orchestration",
+      coreFilesAvailable &&
+      /createProductionOneBrain/.test(chat) &&
+      /createOneBrain/.test(production) &&
+      /routeOneBrainIntent/.test(core) &&
+      /createCapabilityRegistry/.test(production) &&
+      /resolveOneBrainCapability/.test(router)
+        ? "pass" : "warning",
       coreFilesAvailable
-        ? "Checks whether the main chat and Story & Scene Creator both use the shared provider router. This does not prove identical prompts or behavior."
-        : "One or more core routing files could not be inspected.",
-      ["functions/api/chat.js", "functions/api/drama/generate.js", "functions/_lib/engines/index.js"]);
+        ? "Checks that the authenticated chat endpoint reaches the production One Brain, intent router, capability registry, and input-understanding layer. This verifies source wiring, not live response quality."
+        : "One or more current One Brain core files could not be inspected.",
+      ["functions/api/chat.js", "functions/_lib/one-brain/production.js", "functions/_lib/one-brain/core.js", "functions/_lib/one-brain/router.js", "functions/_lib/one-brain/capability-registry.js", "functions/_lib/one-brain/input-understanding.js"]);
 
     const hasConversationContext = /body\.conversationId\b/.test(chat) &&
       /loadOwnedConversationContext/.test(chat) &&
@@ -275,8 +294,8 @@ async function runAIConsistencyAudit(env) {
       hasConversationContext ? "pass" : "warning",
       hasConversationContext
         ? "The chat endpoint loads a bounded recent transcript only after confirming the conversation belongs to the authenticated member. Verify provider-level behavior and long-thread quality separately."
-        : "The main chat endpoint does not show the expected ownership-checked, bounded conversation context flow. Follow-up questions may lose earlier context.",
-      ["functions/api/chat.js", "functions/_lib/engines/index.js"]);
+        : "The main chat endpoint does not show the expected ownership-checked, bounded conversation context flow.",
+      ["functions/api/chat.js"]);
 
     const providerFiles = ["gemini", "groq", "openai", "anthropic"];
     const providerStatus = providerFiles.map(name => {
@@ -288,17 +307,50 @@ async function runAIConsistencyAudit(env) {
     add("provider-identity-policy", "Consistent GERSA identity instructions",
       missingIdentity.length || unavailableProviders.length ? "warning" : "pass",
       missingIdentity.length
-        ? `GERSA identity instructions were not detected in: ${missingIdentity.join(", ")}. Provider responses may differ in identity and safety guidance.`
+        ? `GERSA identity instruction markers were not detected in: ${missingIdentity.join(", ")}.`
         : unavailableProviders.length
           ? `Could not inspect provider adapters: ${unavailableProviders.join(", ")}.`
           : "GERSA identity instruction markers were detected in all inspected provider adapters. Prompt equivalence still requires deeper review.",
       providerFiles.map(name => `functions/_lib/engines/${name}.js`));
 
-    add("specialist-workflow", "Specialist workspace routing",
-      /\/api\/drama\/generate/.test(byPath["src/components/DramaCreator.jsx"] || "") && /runEngine/.test(drama) ? "pass" : "warning",
-      "Story & Scene Creator uses a dedicated workflow and task prompt over the shared provider router. This is a specialist execution path, not proof of a separate AI brain.",
-      ["src/components/DramaCreator.jsx", "functions/api/drama/generate.js"]);
+    const imageBindingGuard = /env\.AI\s*&&\s*typeof\s+env\.AI\.run\s*===\s*["']function["']/.test(production);
+    const imageHandlerConnected = /generateImageForAuthenticatedUser/.test(production) &&
+      /image_generation/.test(production) && /generateImageForAuthenticatedUser/.test(image);
+    add("image-generation-wiring", "Image generation capability and runtime binding",
+      imageHandlerConnected && imageBindingGuard && /IMAGE_MODEL/.test(image) && /IMAGE_MODEL\s*=/.test(imageModel)
+        ? "pass" : "warning",
+      imageHandlerConnected && imageBindingGuard
+        ? "Image generation is registered only when the Cloudflare AI binding exists and is connected to the authenticated image handler. This does not prove that the deployed binding or model quota is available."
+        : "Image generation wiring or its runtime binding guard could not be confirmed.",
+      ["functions/_lib/one-brain/production.js", "functions/_lib/image-generation.js", "functions/_lib/image-model.js"]);
 
+    const imageUnavailableHonesty = /capability_unavailable/.test(core) &&
+      /needsClarification|clarification/.test(core);
+    add("capability-availability-honesty", "Unavailable capability handling",
+      imageUnavailableHonesty ? "pass" : "warning",
+      imageUnavailableHonesty
+        ? "The One Brain core has a capability-unavailable path. Verify that the chat API exposes it clearly without allowing a text model to claim an unavailable image tool."
+        : "Could not confirm an explicit unavailable-capability response path in the One Brain core.",
+      ["functions/_lib/one-brain/core.js", "functions/_lib/one-brain/capability-registry.js"]);
+
+    const naturalImageRouting = /image_generation/.test(router) &&
+      /dragon/.test(router) && /gawan/.test(router) &&
+      /isIncompleteImageRequest/.test(router);
+    add("natural-image-intent-routing", "Natural Filipino and English image requests",
+      naturalImageRouting ? "pass" : "warning",
+      naturalImageRouting
+        ? "Source patterns cover natural-language image requests and incomplete image prompts. Run behavioral tests for representative Filipino, English, and Taglish prompts."
+        : "Natural-language or incomplete image request routing patterns were not fully detected.",
+      ["functions/_lib/one-brain/router.js"]);
+
+    const specialistWorkflow = /\/api\/drama\/generate/.test(byPath["src/components/DramaCreator.jsx"] || "") &&
+      Boolean(drama) && /runEngine|createProductionOneBrain/.test(drama);
+    add("specialist-workflow", "Story & Scene Creator workflow",
+      specialistWorkflow ? "pass" : "warning",
+      specialistWorkflow
+        ? "Story & Scene Creator has a dedicated server workflow. This is a specialist execution path, not proof of a separate AI brain."
+        : "The Story & Scene Creator server workflow could not be confirmed.",
+      ["src/components/DramaCreator.jsx", "functions/api/drama/generate.js"]);
     const failed = entries.filter(entry => !entry.source).map(entry => entry.path);
     const warnings = findings.some(item => item.status === "warning");
     return {
