@@ -233,7 +233,7 @@ describe("GERSA full website Self-Audit scope", () => {
     const serialized = JSON.stringify(result);
     expect(response.status).toBe(200);
     expect(result.mode).toBe("read-only-full-website-audit");
-    expect(result.sections).toHaveLength(5);
+    expect(result.sections).toHaveLength(6);
     expect(result.summary.paid_ai_calls).toBe(0);
     expect(result.summary.code_or_database_changes).toBe(0);
     expect(serialized).not.toContain("must-not-leak-provider-secret");
@@ -256,13 +256,13 @@ describe("GERSA full website Self-Audit scope", () => {
     expect(response.status).toBe(200);
     expect(result.mode).toBe("read-only-full-website-audit");
     expect(result.sections).toHaveLength(5);
-    expect(result.summary.sections_completed).toBeLessThan(5);
+    expect(result.summary.sections_completed).toBeLessThan(6);
     expect(result.overall_status).toBe("partial");
     expect(result.sections.some(section => section.completed === false)).toBe(true);
   });
 
   it("checks the public website and key web assets without authentication secrets", async () => {
-    const homepage = new Response('<!doctype html><html lang="en"><head><title>GERSA</title><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="GERSA workspace"><link rel="canonical" href="https://gersa-internet-space.pages.dev"><meta property="og:title" content="GERSA"></head><body><main><p>AI workspace is being built</p></main></body></html>', {
+    const homepage = new Response('<!doctype html><html lang="en"><head><title>GERSA</title><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="GERSA workspace"><link rel="canonical" href="https://gersa-internet-space.pages.dev"><meta property="og:title" content="GERSA"></head><body><main><p>future AI workspace</p></main></body></html>', {
       status: 200,
       headers: {
         "content-type": "text/html; charset=utf-8",
