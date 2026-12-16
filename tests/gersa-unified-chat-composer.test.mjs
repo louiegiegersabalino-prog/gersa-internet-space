@@ -7,7 +7,7 @@ const styles = readFileSync(new URL("../src/components/ChatComposer.css", import
 
 describe("GERSA unified chat composer", () => {
   it("uses the same shared composer in the home, AI Studio, and floating AI Assistant", () => {
-    expect(app.match(/<ChatComposer\\b/g)).toHaveLength(3);
+    expect(app.match(/<ChatComposer\b/g)).toHaveLength(3);
     expect(app).toContain('import ChatComposer from "./components/ChatComposer";');
     expect(app).not.toContain('className="gersa-home-prompt"');
     expect(app).not.toContain('className="ai-studio-composer"');
@@ -19,7 +19,7 @@ describe("GERSA unified chat composer", () => {
     expect(app.match(/onChange={setChatInput}/g)).toHaveLength(3);
     expect(app.match(/onSubmit={sendChat}/g)).toHaveLength(3);
     expect(app.match(/onGenerateImage={generateImage}/g)).toHaveLength(3);
-    const composerUses = app.match(/<ChatComposer\\b[\\s\\S]*?\\/>/g) || [];
+    const composerUses = app.match(/<ChatComposer\b[\s\S]*?\/>/g) || [];
     expect(composerUses).toHaveLength(3);
     for (const use of composerUses) expect(use).toContain("disabled={chatBusy}");
   });
