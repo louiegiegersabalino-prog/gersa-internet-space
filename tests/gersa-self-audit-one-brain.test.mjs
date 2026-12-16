@@ -17,6 +17,13 @@ describe("GERSA Self-Audit current One Brain coverage", () => {
     expect(audit).not.toContain('const router = byPath["functions/_lib/engines/index.js"]');
   });
 
+  it("matches the current owner-scoped bounded conversation-history implementation", () => {
+    expect(audit).toContain("/loadConversationHistory/.test(chat)");
+    expect(audit).toContain("/messagesUrl\\.searchParams\\.set");
+    expect(audit).toContain("/totalCharacters\\s*>\\s*18000/");
+    expect(audit).not.toContain("loadOwnedConversationContext");
+  });
+
   it("checks image generation registration and Cloudflare AI binding without running a paid generation", () => {
     expect(audit).toContain("Image generation capability and runtime binding");
     expect(audit).toContain("capability-unavailable");
