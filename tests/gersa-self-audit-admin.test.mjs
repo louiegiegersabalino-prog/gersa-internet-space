@@ -34,6 +34,17 @@ describe("GERSA Self-Audit admin-only middleware", () => {
     expect(ctx.next).toHaveBeenCalledTimes(1);
   });
 
+  it("denies ordinary members on a trailing-slash endpoint path", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({
+      id: "member-user",
+      app_metadata: { role: "member" }
+    })));
+    const ctx = context("/api/self-audit/", "valid-token");
+    const response = await onRequest(ctx);
+    expect(response.status).toBe(404);
+    expect(ctx.next).not.toHaveBeenCalled();
+  });
+
   it("denies an ordinary signed-in member", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({
       id: "member-user",
