@@ -20,7 +20,7 @@ export default function ConversationMessages({
 
   return (
     <div
-      className={[\"gersa-conversation\", className].filter(Boolean).join(\" ")}
+      className={["gersa-conversation", className].filter(Boolean).join(" ")}
       ref={scrollRef}
       role="log"
       aria-live="polite"
