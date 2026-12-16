@@ -1,0 +1,69 @@
+ .gersa-admin-shell {
+  min-height: 100vh;
+  color: var(--text-primary, #f4f6ff);
+  background:
+    radial-gradient(circle at 12% 0%, rgba(80, 105, 190, 0.16), transparent 34rem),
+    var(--app-bg, #080d1a);
+}
+.gersa-admin-topbar {
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px clamp(18px, 4vw, 56px);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(7, 12, 25, 0.82);
+}
+.gersa-admin-brand, .gersa-admin-account, .gersa-admin-secure-label,
+.gersa-admin-account button, .gersa-admin-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.gersa-admin-brand { color: inherit; text-decoration: none; }
+.gersa-admin-brand-mark {
+  width: 42px; height: 42px; display: grid; place-items: center;
+  border-radius: 13px; color: #a9bcff; background: rgba(101, 130, 235, 0.16);
+}
+.gersa-admin-brand strong, .gersa-admin-brand small { display: block; letter-spacing: .08em; }
+.gersa-admin-brand small { margin-top: 3px; font-size: 9px; opacity: .62; }
+.gersa-admin-account { flex-wrap: wrap; justify-content: flex-end; color: #cbd5e1; font-size: 12px; }
+.gersa-admin-secure-label { color: #9db4ff; font-size: 10px; font-weight: 800; letter-spacing: .12em; }
+.gersa-admin-email { opacity: .7; }
+.gersa-admin-account button, .gersa-admin-back {
+  border: 1px solid rgba(148, 163, 184, .25); border-radius: 10px;
+  padding: 9px 12px; color: inherit; background: rgba(255,255,255,.04);
+  cursor: pointer; font: inherit;
+}
+.gersa-admin-content { width: min(1440px, 100%); margin: 0 auto; padding: 34px clamp(16px, 4vw, 48px) 64px; }
+.gersa-admin-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 22px; }
+.gersa-admin-heading h1 { margin: 8px 0; font-size: clamp(28px, 4vw, 42px); }
+.gersa-admin-heading p { max-width: 680px; margin: 0; color: #9aa8c0; line-height: 1.65; }
+.gersa-admin-back { flex: 0 0 auto; }
+.gersa-admin-boundary {
+  display: flex; align-items: flex-start; gap: 12px; margin: 22px 0 28px;
+  padding: 14px 16px; border: 1px solid rgba(96, 165, 250, .25);
+  border-radius: 12px; color: #b9c9ed; background: rgba(59, 130, 246, .07);
+  font-size: 13px; line-height: 1.55;
+}
+.gersa-admin-boundary svg { flex: 0 0 auto; color: #93b4ff; }
+.gersa-admin-content .self-audit-page { margin: 0; }
+.admin-route-state {
+  min-height: 100vh; display: grid; place-items: center; padding: 24px;
+  color: #eef2ff; background: #080d1a;
+}
+.admin-access-card {
+  width: min(440px, 100%); display: flex; flex-direction: column; align-items: center;
+  gap: 14px; padding: 34px; text-align: center; border: 1px solid rgba(148,163,184,.2);
+  border-radius: 20px; background: rgba(20,29,49,.9);
+}
+.admin-access-card > svg { color: #9db4ff; }
+.admin-access-card h1 { margin: 0; font-size: 25px; }
+.admin-access-card p { margin: 0 0 8px; color: #aab6ca; line-height: 1.6; }
+.admin-access-signout { border: 0; background: transparent; color: #aab6ca; cursor: pointer; padding: 8px; }
+@media (max-width: 700px) {
+  .gersa-admin-topbar, .gersa-admin-heading { align-items: flex-start; flex-direction: column; }
+  .gersa-admin-account { justify-content: flex-start; }
+  .gersa-admin-heading { gap: 16px; }
+}
