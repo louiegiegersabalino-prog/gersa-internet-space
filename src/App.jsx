@@ -12,6 +12,7 @@ import MyFiles from "./components/MyFiles";
 import DramaCreator from "./components/DramaCreator";
 import MetaVideoGenerator from "./components/MetaVideoGenerator";
 import ConversationSidebar from "./components/ConversationSidebar";
+import AdminDashboard from "./components/AdminDashboard";
 
 const CHAT_MESSAGE_SELECT = "id,role,content,provider,created_at,attachment_path,attachment_mime_type,model";
 const LEGACY_CHAT_MESSAGE_SELECT = "id,role,content,provider,created_at";
@@ -41,6 +42,8 @@ async function loadChatMessages(conversationId, userId) {
 
 export default function App() {
   const [session, setSession] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+  const isAdminRoute = typeof window !== "undefined" && (window.location.pathname === "/admin" || window.location.pathname === "/admin/");
   const [authOpen, setAuthOpen] = useState(false);
   const [mode, setMode] = useState("login");
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -95,18 +98,34 @@ export default function App() {
   const conversationLoadRequestRef = useRef(0);
 
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase) {
+      setAuthReady(true);
+      return;
+    }
 
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setAuthReady(true);
+    }).catch(() => setAuthReady(true));
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
-      setAuthOpen(false);
-      setNotice("");
+      setAuthReady(true);
+      if (next) {
+        setAuthOpen(false);
+        setNotice("");
+      }
     });
 
     return () => listener.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (isAdminRoute && authReady && !session) {
+      setMode("login");
+      setAuthOpen(true);
+    }
+  }, [isAdminRoute, authReady, session]);
 
   useEffect(() => {
     let cancelled = false;
@@ -471,7 +490,31 @@ export default function App() {
   }
 
 
-  const navItems = [
+  const isGersaAdmin = session?.user?.app_metadata?.role === "admin";
+
+  if (isAdminRoute && !authReady) {
+    return <main className="admin-route-state" aria-live="polite">Checking administrator access…</main>;
+  }
+
+  if (isAdminRoute && session && isGersaAdmin) {
+    return <AdminDashboard userEmail={session.user.email || ""} onBack={() => window.location.assign("/")} onSignOut={signOut} />;
+  }
+
+  if (isAdminRoute && session && !isGersaAdmin) {
+    return (
+      <main className="admin-route-state">
+        <section className="admin-access-card" role="alert">
+          <ShieldCheck size={30} />
+          <h1>Administrator access required</h1>
+          <p>This area is reserved for authorized GERSA administrators.</p>
+          <button className="button" onClick={() => window.location.assign("/")}>Back to Workspace</button>
+          <button className="admin-access-signout" onClick={signOut}>Sign out</button>
+        </section>
+      </main>
+    );
+  }
+
+  const navItems = 
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "ai", label: "AI Studio", icon: Sparkles },
     { id: "files", label: "My Files", icon: FolderOpen },
@@ -558,6 +601,7 @@ export default function App() {
                 </button>
                 {profileMenuOpen && <div className="profile-menu" role="menu">
                   <div className="profile-menu-email">{session.user.email}</div>
+                  {isGersaAdmin && <button role="menuitem" onClick={() => { setProfileMenuOpen(false); window.location.assign("/admin"); }}>Admin Dashboard</button>}
                   <button role="menuitem" onClick={() => { setActiveSection("settings"); setProfileMenuOpen(false); }}>Settings</button>
                   <button role="menuitem" onClick={() => { setProfileMenuOpen(false); signOut(); }}>Sign out</button>
                 </div>}
