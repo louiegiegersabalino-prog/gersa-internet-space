@@ -46,7 +46,8 @@ export default function SelfAudit() {
   const isDatabaseReport = report?.mode === "read-only-database-schema";
   const isSourceReport = isCodeReport || isDatabaseReport;
   const isAIReport = report?.mode === "read-only-ai-consistency";
-  const overallLabel = isCodeReport
+  const isFullReport = report?.mode === "read-only-full-website-audit";
+  const overallLabel = isFullReport ? report.overall_status === "healthy" ? "Full website audit completed" : report.overall_status === "partial" ? "Full audit partially completed" : "Website findings need review" : isCodeReport
     ? report.overall_status === "healthy" ? "No flagged patterns found" : report.overall_status === "partial" ? "Partial scan completed" : "Findings need review"
     : isDatabaseReport ? report.overall_status === "healthy" ? "Tracked database schema checks passed" : report.overall_status === "partial" ? "Partial database scan completed" : "Database policy review needed"
     : isAIReport ? report.overall_status === "healthy" ? "AI architecture checks passed" : report.overall_status === "partial" ? "Partial AI audit completed" : "AI consistency needs attention" : report?.overall_status === "healthy" ? "Runtime checks passed" : report?.overall_status === "attention" ? "Some checks need attention" : "Audit not run";
@@ -64,11 +65,15 @@ export default function SelfAudit() {
 
       <article className="self-audit-summary">
         <div className="self-audit-summary-copy">
-          <span className="self-audit-eyebrow"><Activity size={15} /> {isCodeReport ? "CODE & SECURITY AUDIT" : isDatabaseReport ? "DATABASE & RLS AUDIT" : isAIReport ? "AI CONSISTENCY AUDIT" : report?.mode === "read-only-workspace-integration" ? "WORKSPACE INTEGRATION AUDIT" : "SYSTEM HEALTH"}</span>
+          <span className="self-audit-eyebrow"><Activity size={15} /> {isFullReport ? "FULL WEBSITE AUDIT" : isCodeReport ? "CODE & SECURITY AUDIT" : isDatabaseReport ? "DATABASE & RLS AUDIT" : isAIReport ? "AI CONSISTENCY AUDIT" : report?.mode === "read-only-workspace-integration" ? "WORKSPACE INTEGRATION AUDIT" : "SYSTEM HEALTH"}</span>
           <h2>{overallLabel}</h2>
           <p>{report?.generated_at ? `Last checked: ${new Date(report.generated_at).toLocaleString()}` : "Choose an audit to inspect the current GERSA system."}</p>
         </div>
         <div className="self-audit-actions">
+          <button className="self-audit-run-button" onClick={() => runAudit("full")} disabled={Boolean(loading)}>
+            {loading === "full" ? <LoaderCircle className="self-audit-spin" size={17} /> : <ClipboardCheck size={17} />}
+            Full Website Audit
+          </button>
           <button className="self-audit-run-button" onClick={() => runAudit("runtime")} disabled={Boolean(loading)}>
             {loading === "runtime" ? <LoaderCircle className="self-audit-spin" size={17} /> : <RefreshCw size={17} />}
             Runtime Audit
@@ -94,7 +99,7 @@ export default function SelfAudit() {
 
       {error && <div className="self-audit-error" role="alert">{error}</div>}
 
-      {report && !isSourceReport && (
+      {report && !isSourceReport && !isFullReport && (
         <div className="self-audit-check-grid">
           {report.checks.map(check => (
             <article className={`self-audit-check self-audit-${check.status}`} key={check.id}>
@@ -105,6 +110,49 @@ export default function SelfAudit() {
         </div>
       )}
 
+      {report && isFullReport && (
+        <>
+          <div className="self-audit-check-grid">
+            <article className="self-audit-check">
+              <div className="self-audit-check-top"><Activity size={18} /><span>SECTIONS COMPLETED</span></div>
+              <h3>{report.summary?.sections_completed ?? report.sections?.length ?? 0} / 5</h3>
+              <p>Runtime, AI architecture, workspace integration, database/RLS, and source-code security.</p>
+            </article>
+            <article className="self-audit-check">
+              <div className="self-audit-check-top"><AlertTriangle size={18} /><span>FINDINGS & WARNINGS</span></div>
+              <h3>{report.summary?.findings_and_warnings ?? 0}</h3>
+              <p>Items that need review; static matches are not automatically confirmed vulnerabilities.</p>
+            </article>
+          </div>
+          <div className="self-audit-check-grid">
+            {(report.sections || []).map(section => (
+              <article className="self-audit-check" key={section.mode}>
+                <div className="self-audit-check-top"><StatusIcon status={section.overall_status} /><span>{String(section.overall_status || "not checked").toUpperCase()}</span></div>
+                <h3>{section.title}</h3>
+                <p>{section.findings?.length || 0} static findings · {section.checks?.filter(item => item.status === "warning").length || 0} warnings</p>
+              </article>
+            ))}
+          </div>
+          <article className="self-audit-scope">
+            <div className="self-audit-scope-title"><FileSearch size={18} /><h3>Full audit report</h3></div>
+            {(report.sections || []).map(section => (
+              <div className="self-audit-finding" key={section.mode}>
+                <div className="self-audit-finding-heading"><strong>{section.title}</strong><span>{String(section.overall_status || "not checked").toUpperCase()}</span></div>
+                {(section.checks || []).filter(item => ["warning", "attention"].includes(item.status)).slice(0, 5).map((item, index) => (
+                  <p key={item.id || index}>{item.title}: {item.detail}</p>
+                ))}
+                {(section.findings || []).slice(0, 8).map((item, index) => (
+                  <p key={item.id + "-" + index}><strong>{String(item.severity || "review").toUpperCase()} · {item.title}</strong>{" — "}{item.file || "source"}{item.line ? ":" + item.line : ""}. {item.detail}</p>
+                ))}
+                {section.truncated && <p>Partial scan: more eligible files may remain outside the scan limit.</p>}
+                {section.failed_files?.length > 0 && <p>Files not inspected: {section.failed_files.length}</p>}
+              </div>
+            ))}
+            <p className="self-audit-disclaimer">{report.disclaimer}</p>
+            <span className="self-audit-readonly"><ShieldCheck size={14} /> READ-ONLY · NO AUTOMATIC REPAIRS</span>
+          </article>
+        </>
+      )}
       {report && isSourceReport && (
         <>
           <div className="self-audit-check-grid">
