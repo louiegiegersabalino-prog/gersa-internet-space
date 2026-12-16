@@ -15,13 +15,25 @@ const authRequest = (scope = "runtime") => new Request(`https://gersa.example/ap
 });
 
 describe("GERSA Self-Audit runtime endpoint", () => {
+  it("denies a verified ordinary member even when the handler is called directly", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({
+      id: "member-1",
+      app_metadata: { role: "member" },
+      user_metadata: { role: "admin" }
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await onRequestGet({ request: authRequest("runtime"), env });
+    expect(response.status).toBe(404);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("requires an authenticated session", async () => {
     const response = await onRequestGet({ request: new Request("https://gersa.example/api/self-audit"), env });
     expect(response.status).toBe(401);
   });
 
   it("reports runtime configuration without exposing secret values or running paid services", async () => {
-    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ id: "member-1" }));
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ id: "admin-1", app_metadata: { role: "admin" } }));
     vi.stubGlobal("fetch", fetchMock);
     const response = await onRequestGet({
       request: authRequest(),
@@ -50,7 +62,7 @@ describe("GERSA Self-Audit runtime endpoint", () => {
   });
 
   it("rejects unknown audit scopes", async () => {
-    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ id: "member-1" }));
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ id: "admin-1", app_metadata: { role: "admin" } }));
     vi.stubGlobal("fetch", fetchMock);
     const response = await onRequestGet({ request: authRequest("unknown"), env });
     expect(response.status).toBe(400);
@@ -67,7 +79,7 @@ describe("GERSA Self-Audit runtime endpoint", () => {
       ]
     };
     const fetchMock = vi.fn()
-      .mockResolvedValueOnce(Response.json({ id: "member-1" }))
+      .mockResolvedValueOnce(Response.json({ id: "admin-1", app_metadata: { role: "admin" } }))
       .mockResolvedValueOnce(Response.json(tree))
       .mockResolvedValueOnce(new Response('const value = eval(input);\nconst API_KEY = "super-secret-value-123456789";', { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
@@ -98,7 +110,7 @@ describe("GERSA Self-Audit AI consistency scope", () => {
       "functions/_lib/engines/anthropic.js": 'export async function generateWithAnthropic() {}',
       "src/components/DramaCreator.jsx": 'fetch("/api/drama/generate")'
     };
-    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ id: "member-1" }));
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ id: "admin-1", app_metadata: { role: "admin" } }));
     for (const path of [
       "functions/api/chat.js", "functions/api/drama/generate.js", "functions/_lib/engines/index.js",
       "functions/_lib/engines/gemini.js", "functions/_lib/engines/groq.js",
@@ -132,7 +144,7 @@ describe("GERSA Self-Audit database policy scope", () => {
     const unprotected = `create table public.unprotected_records (id uuid primary key);`;
     const proposal = `-- PROPOSAL ONLY: do not apply\ncreate table public.proposed_records (id uuid primary key);`;
     const fetchMock = vi.fn()
-      .mockResolvedValueOnce(Response.json({ id: "member-1" }))
+      .mockResolvedValueOnce(Response.json({ id: "admin-1", app_metadata: { role: "admin" } }))
       .mockResolvedValueOnce(Response.json(tree))
       .mockResolvedValueOnce(new Response(unprotected, { status: 200 }))
       .mockResolvedValueOnce(new Response(proposal, { status: 200 }))
@@ -174,7 +186,7 @@ describe("GERSA Self-Audit workspace integration scope", () => {
       ["src/components/DramaCreator.jsx", "export default function DramaCreator() {}"],
       ["src/components/MetaVideoGenerator.jsx", "export default function MetaVideoGenerator() {}"]
     ];
-    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ id: "member-1" }));
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ id: "admin-1", app_metadata: { role: "admin" } }));
     for (const [, source] of files) fetchMock.mockResolvedValueOnce(new Response(source, { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
@@ -208,7 +220,7 @@ describe("GERSA full website Self-Audit scope", () => {
     const tree = { truncated: false, tree: [] };
     const fetchMock = vi.fn(async (url) => {
       const target = String(url);
-      if (target.endsWith("/auth/v1/user")) return Response.json({ id: "member-1" });
+      if (target.endsWith("/auth/v1/user")) return Response.json({ id: "admin-1", app_metadata: { role: "admin" } });
       if (target.includes("/git/trees/main")) return Response.json(tree);
       if (target.includes("raw.githubusercontent.com")) {
         const path = target.split("/main/")[1];
@@ -243,7 +255,7 @@ describe("GERSA full website Self-Audit scope", () => {
   it("preserves completed sections when one independent full-audit section fails", async () => {
     const fetchMock = vi.fn(async (url) => {
       const target = String(url);
-      if (target.endsWith("/auth/v1/user")) return Response.json({ id: "member-1" });
+      if (target.endsWith("/auth/v1/user")) return Response.json({ id: "admin-1", app_metadata: { role: "admin" } });
       if (target.includes("/git/trees/main")) return Response.json({ truncated: false, tree: [] });
       if (target.endsWith("/src/App.jsx")) throw new Error("simulated source retrieval failure");
       if (target.includes("raw.githubusercontent.com")) return new Response("export default function Empty() {}", { status: 200 });
@@ -275,7 +287,7 @@ describe("GERSA full website Self-Audit scope", () => {
       }
     });
     const fetchMock = vi.fn()
-      .mockResolvedValueOnce(Response.json({ id: "member-1" }))
+      .mockResolvedValueOnce(Response.json({ id: "admin-1", app_metadata: { role: "admin" } }))
       .mockResolvedValueOnce(homepage)
       .mockResolvedValueOnce(new Response("User-agent: *\\nAllow: /", { status: 200, headers: { "content-type": "text/plain" } }))
       .mockResolvedValueOnce(new Response("<urlset></urlset>", { status: 200, headers: { "content-type": "application/xml" } }))
