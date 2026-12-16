@@ -516,7 +516,7 @@ export default function App() {
     );
   }
 
-  const navItems = 
+  const navItems = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "ai", label: "AI Studio", icon: Sparkles },
     { id: "files", label: "My Files", icon: FolderOpen },
