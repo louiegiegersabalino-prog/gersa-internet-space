@@ -239,4 +239,25 @@ describe("GERSA full website Self-Audit scope", () => {
     expect(serialized).not.toContain("must-not-leak-provider-secret");
     expect(serialized).not.toContain("another-hidden-secret");
   });
+
+  it("preserves completed sections when one independent full-audit section fails", async () => {
+    const fetchMock = vi.fn(async (url) => {
+      const target = String(url);
+      if (target.endsWith("/auth/v1/user")) return Response.json({ id: "member-1" });
+      if (target.includes("/git/trees/main")) return Response.json({ truncated: false, tree: [] });
+      if (target.endsWith("/src/App.jsx")) throw new Error("simulated source retrieval failure");
+      if (target.includes("raw.githubusercontent.com")) return new Response("export default function Empty() {}", { status: 200 });
+      return new Response("", { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await onRequestGet({ request: authRequest("full"), env });
+    const result = await response.json();
+    expect(response.status).toBe(200);
+    expect(result.mode).toBe("read-only-full-website-audit");
+    expect(result.sections).toHaveLength(5);
+    expect(result.summary.sections_completed).toBeLessThan(5);
+    expect(result.overall_status).toBe("partial");
+    expect(result.sections.some(section => section.completed === false)).toBe(true);
+  });
 });
