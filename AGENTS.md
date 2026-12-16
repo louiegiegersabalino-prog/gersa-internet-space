@@ -30,6 +30,8 @@ Never read, print, summarize, upload, or send to the model:
 
 Inspect source code and migration files as text only. A schema or migration review does not authorize applying SQL or connecting to production data. Do not ask the user to paste secrets into chat or the repository.
 
+During the audit, use Plan mode for source inspection. When recording the completed findings, switch to Build mode only for the report-writing step; the project permissions allow edits only under `docs/audits/**`. Never switch modes to bypass the file restrictions.
+
 ## Evidence and reporting
 
 - Record the exact commit SHA, file paths, line ranges, commands, test results, timestamps, and limitations for each finding.
