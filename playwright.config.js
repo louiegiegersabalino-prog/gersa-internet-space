@@ -12,7 +12,7 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop-chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1365, height: 900 } } },
-    { name: "mobile-chromium", use: { ...devices["iPhone 13"], defaultBrowserType: "chromium" } }
+    { name: "mobile-chromium", use: { ...devices["iPhone 13"], browserName: "chromium" } }
   ],
   webServer: {
     command: "npm run preview -- --host 127.0.0.1 --port 4173",
