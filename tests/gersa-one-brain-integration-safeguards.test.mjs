@@ -12,7 +12,7 @@ describe("GERSA One Brain integration safeguards", () => {
     expect(app).toContain('import ChatComposer from "./components/ChatComposer";');
     expect(app.match(/<ChatComposer\b/g) || []).toHaveLength(3);
     expect(app).not.toMatch(/onGenerateImage=|aria-label="Generate image"/);
-    expect(app.match(/<ConversationMessages\\b/g) || []).toHaveLength(3);
+    expect(app.match(/<ConversationMessages\b/g) || []).toHaveLength(3);
     expect(messages).toContain("providerLabel(message)");
     expect(messages).toContain("message.imageDataUrl");
     expect(messages).toContain("Download image");
