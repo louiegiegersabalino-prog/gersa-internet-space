@@ -294,6 +294,10 @@ describe("GERSA full website Self-Audit scope", () => {
     expect(result.checks.find(item => item.id === "asset-robots.txt").status).toBe("pass");
     expect(result.checks.find(item => item.id === "asset-sitemap.xml").status).toBe("pass");
     expect(result.checks.find(item => item.id === "asset-manifest.webmanifest").status).toBe("pass");
+    expect(result.checks.find(item => item.id === "browser-mobile-rendering").status).toBe("not_checked");
+    expect(result.checks.find(item => item.id === "browser-keyboard-access").status).toBe("not_checked");
+    expect(result.checks.find(item => item.id === "browser-interactions").status).toBe("not_checked");
+    expect(result.checks.find(item => item.id === "browser-performance").status).toBe("not_checked");
     expect(fetchMock).toHaveBeenCalledTimes(5);
   });
 });
