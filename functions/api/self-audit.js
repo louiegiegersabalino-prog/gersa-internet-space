@@ -239,12 +239,15 @@ async function runAIConsistencyAudit() {
         : "One or more core routing files could not be inspected.",
       ["functions/api/chat.js", "functions/api/drama/generate.js", "functions/_lib/engines/index.js"]);
 
-    const hasConversationContext = /body\.(?:messages|history|conversation|context)\b/.test(chat);
+    const hasConversationContext = /body\.conversationId\b/.test(chat) &&
+      /loadOwnedConversationContext/.test(chat) &&
+      /user_id/.test(chat) &&
+      /MAX_CONTEXT_MESSAGES/.test(chat);
     add("conversation-context", "Conversation context forwarding",
       hasConversationContext ? "pass" : "warning",
       hasConversationContext
-        ? "The chat endpoint appears to accept a conversation-context field. Verify its validation, limits, ownership, and provider forwarding."
-        : "The main chat endpoint appears to send only the current message to the engine. Follow-up questions may lose earlier context.",
+        ? "The chat endpoint loads a bounded recent transcript only after confirming the conversation belongs to the authenticated member. Verify provider-level behavior and long-thread quality separately."
+        : "The main chat endpoint does not show the expected ownership-checked, bounded conversation context flow. Follow-up questions may lose earlier context.",
       ["functions/api/chat.js", "functions/_lib/engines/index.js"]);
 
     const providerFiles = ["gemini", "groq", "openai", "anthropic"];
