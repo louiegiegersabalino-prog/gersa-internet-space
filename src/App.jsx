@@ -34,7 +34,7 @@ function formatGersaSelfAuditReport(report) {
     const status = String(section.overall_status || "not_checked").toUpperCase();
     lines.push(`• ${section.title || section.mode}: ${status}`);
     const checks = section.checks || [];
-    for (const check of checks.filter(item => ["warning", "attention"].includes(item.status)).slice(0, 5)) {
+    for (const check of checks.filter(item => ["warning", "attention", "not_checked"].includes(item.status)).slice(0, 8)) {
       lines.push(`  - ${check.title}: ${check.detail}`);
     }
     for (const finding of (section.findings || []).slice(0, 5)) {
