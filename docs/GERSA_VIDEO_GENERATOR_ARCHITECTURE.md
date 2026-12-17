@@ -176,3 +176,39 @@ This is an architecture and verification plan, not a claim that a native generat
 - Admin-wide totals must be served only by a server-side endpoint that validates Supabase `app_metadata.role === "admin"`. Ordinary members must not receive cross-user rows or aggregate totals from a client-visible query.
 - Add retention, idempotency, provider reconciliation, refunds/failed-job handling, and audit logs before using this ledger for billing or wallet deductions.
 - No database migration, RLS policy, billing, wallet debit, provider API, or admin dashboard data source is activated by the current PR.
+
+## Creative-studio design references: Open Generative AI
+
+Reference reviewed: https://github.com/Anil-matcha/Open-Generative-AI
+
+The repository demonstrates a broad creative workspace spanning image, video, cinema/camera controls, audio, lip-sync, multi-image references, workflows, and optional local inference. Its releases describe 14 studios and 600+ model offerings; repository metadata/marketing copy also contains a different 800+ figure. Treat model counts as changing catalog claims, not proof that every model is available, free, or usable through an API.
+
+The project README explicitly identifies MuAPI as its hosted generation backbone and requires a MuAPI access key for cloud generation. The desktop app also offers local engines, including sd.cpp for image inference and a separately installed Wan2GP GPU server for video. Therefore, the open-source studio UI does not make all hosted models free. GERSA will not adopt MuAPI, its white-label subscription, or any paid model route without separate owner approval.
+
+### Creative capabilities worth adopting in GERSA
+1. **Image Studio (future workspace):** text-to-image and image-to-image, with prompt, aspect ratio, resolution, seed/model settings only where the chosen engine supports them.
+2. **Video Studio (current priority):** text-to-video and image-to-video, scene-based generation jobs, per-scene status, retry/cancel where supported, preview and output validation.
+3. **Cinema controls:** camera movement, shot type, lens/focal length, aperture/depth-of-field, framing, and motion direction as structured creative controls. Pass only parameters supported by the selected engine; otherwise preserve them as prompt guidance and label them clearly.
+4. **Character/reference manager:** multiple reference images, named character identity, reference roles (face, costume, environment, prop), and per-scene reuse. Preserve references as private My Files assets; never make the bucket public.
+5. **Lip Sync Studio:** connect a generated/approved voice track to a portrait or video only when a real, licensed engine supports it. Include consent checks for real people's likeness and voice, and clear generated-media labels.
+6. **Audio Studio:** dialogue/voice, ambience, effects, and music tracks with source/license metadata. Do not imply a video model creates usable audio unless its API returns audio and that capability has been verified.
+7. **Timeline and assembly:** ordered clips, transitions, captions/subtitles, audio tracks, duration alignment, preview, and final render/export. Keep this distinct from Story & Scene Creator's script/storyboard editor.
+8. **Workflow orchestration:** multi-step jobs (reference preparation → scene render → lip sync/audio → assembly → validation → save) with visible progress, resumability, and per-stage errors.
+
+### GERSA-specific architecture rules
+- Story & Scene Creator remains the source of story, characters, scene order, dialogue, prompts, and reference selection. Generate Video transfers the complete project to Video Generator once; do not duplicate story authoring.
+- GERSA Video Generator owns render settings, provider/engine capability selection, job queue, progress, preview, assembly, and final export.
+- Use a provider capability registry so unavailable features are disabled or clearly marked; never display fake model choices.
+- Keep provider credentials server-side. Store job ownership and outputs in Supabase with private per-user storage and RLS.
+- Multi-image reference URLs, audio, portraits, and source clips are private data. A third-party cloud provider receives them only after explicit user consent, short-lived scoped access, and a documented provider privacy/retention review.
+- Add local inference only as an optional desktop/remote-engine path after a hardware check. Do not assume the member has an NVIDIA/AMD GPU; a hosted browser UI cannot run a desktop GPU engine merely because the desktop project supports it.
+- The GERSA workflow remains the product. Open Generative AI is a design reference, not a dependency to install wholesale or a replacement for GERSA.
+
+### Proposed staged delivery
+- **Stage A — Project continuity:** stable character/reference IDs, multi-image selection, scene-to-reference mapping, and one-click project handoff.
+- **Stage B — Actual video renderer:** connect one verified zero-cost API or owner-approved engine; implement async queue, polling, safe retries, and validated private output storage.
+- **Stage C — Assembly timeline:** scene clips, transitions, audio tracks, captions, and final export using a validated renderer/FFmpeg workflow.
+- **Stage D — Cinema and lip-sync:** expose only supported controls and engines; include consent and provenance.
+- **Stage E — Optional local engines:** desktop/remote GPU integration with hardware diagnostics, secure local-network setup, and no assumption of free cloud compute.
+
+No Open Generative AI code, MuAPI key, model key, local model, or external generation service was installed or connected to GERSA during this research.
