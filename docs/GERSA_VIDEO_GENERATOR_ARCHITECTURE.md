@@ -58,6 +58,55 @@ Official references:
 - Replicate Try-for-Free collection and conditions: https://replicate.com/collections/try-for-free
 - Replicate billing: https://replicate.com/docs/topics/billing
 
+
+## Recommended first integration: BigModel CogVideoX-Flash (disabled until owner-approved)
+
+The first implementation target should be BigModel's documented free `cogvideox-flash` API. This section is an implementation blueprint, not an active integration. Do not send provider requests until the owner has verified the account's free entitlement and explicitly approved a zero-cost test.
+
+### Provider contract
+- Create jobs only from a server-side Pages Function. The browser must never receive or store `BIGMODEL_API_KEY`.
+- Use only the fixed official endpoint `https://open.bigmodel.cn/api/paas/v4/videos/generations` and fixed model ID `cogvideox-flash`; do not accept arbitrary provider URLs or model IDs from the browser.
+- Treat create-job as asynchronous. Persist the provider task ID, then poll the documented async-result endpoint from a separate status request / bounded scheduled worker. Never hold a single Pages request open while the provider renders.
+- The documented CogVideoX prompt limit is 512 characters. Validate and prepare each scene prompt server-side. Do not silently truncate a scene prompt; return a clear validation error or require a user-approved prompt rewrite.
+- Start with text-to-video only. Image/reference upload is a separate phase because provider-accessible URLs disclose media to a third party. Do not generate signed URLs or transmit private GERSA media without explicit consent.
+- Confirm exact supported output duration, size, FPS, response fields, result URL expiry, retention, and licensing against the live model schema before writing the adapter. Do not assume that CogVideoX-3 request fields also apply to CogVideoX-Flash.
+
+### Required GERSA job lifecycle
+`queued → submitting → provider_processing → downloading → validating → saved`
+with terminal alternatives `failed`, `cancelled`, or `expired`.
+
+A job record should minimally store:
+- `id`, `user_id`, `project_id` (optional until project persistence is wired), `scene_id`, `provider`, `model`, `provider_task_id`
+- `status`, `safe_error_code`, `created_at`, `updated_at`, `completed_at`
+- `output_storage_path`, `output_mime_type`, `output_size_bytes`, `output_duration_seconds`
+- a small `request_metadata` JSON object containing only validated non-secret settings (never API keys, bearer tokens, signed URLs, or raw private media)
+
+Use a new Supabase migration with RLS enabled and owner-only policies. Revoke table access from `anon`; use authenticated ownership checks for member reads. Provider task IDs and server-only processing metadata should not be writable by clients. Do not use a service-role key in browser code.
+
+### Zero-cost and abuse controls
+- Feature is disabled by default. Require both a server-side enable flag and a valid server-side API secret; absence of either returns a clear `capability_unavailable` response.
+- Add a hard model allowlist and a hard zero-cost policy gate. Do not accept price, billing mode, provider URL, or model override from client input.
+- If the provider's free entitlement cannot be verified, if the API reports insufficient balance/credits, or if the response indicates a paid plan is required, stop immediately. Never retry against a paid model and never fall back to Agnes or Replicate.
+- Add a per-user quota and a global concurrency cap before provider submission. Reserve quota atomically before sending the request; release the reservation only for confirmed pre-submission failures. Prevent duplicate submissions with an idempotency key.
+- Queue jobs and poll with exponential backoff plus jitter. Respect provider 1302/1305-style rate/overload errors. Cap retries and expose a safe retry state; do not create retry storms.
+- Log request ID, user ID, provider/model, state transitions, latency and safe error code only. Never log prompts, tokens, credentials, signed URLs, or provider response bodies that may contain sensitive data.
+
+### Output and storage safeguards
+- Download provider output only from an allowlisted BigModel HTTPS host. Reject redirects to non-allowlisted hosts, private-network destinations, unexpected MIME types, oversized files, and invalid media.
+- Validate MP4/container signature and size before saving to the existing private `gersa-personal-storage` bucket under the authenticated user's own folder. Keep storage private; do not weaken current Storage RLS.
+- Provider result URLs are temporary third-party links, not permanent GERSA files. Copy validated output into private storage before marking the job `saved`.
+- Preserve provider attribution in metadata and UI. Never describe provider-rendered clips as rendered by GERSA's native engine.
+- Scene-by-scene clips require a later assembly stage. FFmpeg/Cloudflare Stream can assemble, transcode, and deliver video but do not replace the generative model.
+
+### Safe implementation phases
+1. **Phase A — schema and contract tests:** add the owner-scoped render-job migration, server validation helpers, mock-only tests, idempotency and zero-cost gates. No provider network call.
+2. **Phase B — dormant adapter:** implement the fixed BigModel adapter and async polling code behind disabled-by-default environment flags. Tests must stub network calls; no live key or provider call.
+3. **Phase C — owner-approved zero-cost smoke test:** only after the owner verifies account entitlement in BigModel console and explicitly approves a single minimal text-only test. Confirm no payment method/paid balance requirement and stop on any billing ambiguity.
+4. **Phase D — private output and UI:** only after Phase C succeeds, add secure output download/storage and real progress UI. Keep reference-image uploads disabled until separate consent and privacy review.
+5. **Phase E — multi-scene orchestration and assembly:** add bounded per-scene jobs, retry/cancel controls, timeline assembly, audio, subtitles, preview, and export. Never start dozens of scene jobs in parallel.
+
+**Current state:** Phase A is the next code task. No provider key exists in GERSA, no API request has been made, and no video engine is connected. Keep the Generate Video action disabled until the real provider connection and account entitlement are verified.
+
 ## Rendering-engine gate (not yet selected)
 A real renderer is still required. The current site does not have a verified free video-generation API or a configured GPU rendering host. It must support the intended workflow: scene generation or source-media composition, clip sequencing, transitions, audio/dialogue/music, captions, encoding, and reliable final MP4/WEBM output. FFmpeg can assemble, transcode, mix, and encode media; FFmpeg alone does not create generative video scenes from a text prompt.
 
