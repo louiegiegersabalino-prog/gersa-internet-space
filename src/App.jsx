@@ -646,7 +646,7 @@ export default function App() {
 
             {activeSection === "projects" && <DramaCreator />}
 
-            {activeSection === "meta-video" && <MetaVideoGenerator userId={session.user.id} onOpenFiles={() => setActiveSection("files")} onSendToBrain={setChatInput} />}
+            {activeSection === "meta-video" && <MetaVideoGenerator key={session.user.id} userId={session.user.id} onOpenFiles={() => setActiveSection("files")} onSendToBrain={setChatInput} />}
 
             {activeSection === "security" && (
               <section className="workspace-settings-page">
