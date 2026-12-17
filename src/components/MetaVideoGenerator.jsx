@@ -185,7 +185,7 @@ export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain 
     const next = { ...scores };
     delete next[scoreKey];
     setScores(next);
-    try { window.localStorage.setItem(SCORE_KEY, JSON.stringify(next)); } catch { /* Storage may be disabled. */ }
+    try { window.localStorage.setItem(`${SCORE_KEY}:${userId || "local"}`, JSON.stringify(next)); } catch { /* Storage may be disabled. */ }
   }
 
   return (
