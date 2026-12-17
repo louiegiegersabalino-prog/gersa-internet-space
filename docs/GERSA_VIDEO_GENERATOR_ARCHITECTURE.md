@@ -212,3 +212,36 @@ The project README explicitly identifies MuAPI as its hosted generation backbone
 - **Stage E — Optional local engines:** desktop/remote GPU integration with hardware diagnostics, secure local-network setup, and no assumption of free cloud compute.
 
 No Open Generative AI code, MuAPI key, model key, local model, or external generation service was installed or connected to GERSA during this research.
+
+## Character continuity and production assets — priority requirements
+
+The following requirements are adopted from the multi-reference and workflow concepts reviewed in Open Generative AI, adapted to GERSA's private, one-click workflow.
+
+### Character and reference identity
+- Create stable IDs for each project character and each reusable asset. A display name is not a reliable identity key.
+- Allow multiple reference images per character and label their purpose: face/identity, hairstyle, costume, body/full view, expression, voice reference (if supported), environment, and prop.
+- Let the creator choose a preferred/canonical reference and optional alternates. Preserve the original private asset; do not overwrite it when a new reference is added.
+- Map selected references to individual scenes and, where supported, to shots within a scene. A scene may reference several characters, locations, and props.
+- Store reference metadata (asset ID, owner, role, version, scene links) separately from prompts. Avoid duplicating image bytes or relying on unstable public URLs.
+- Provide a continuity checklist before rendering: identity reference present, costume/location references selected, scene mapping complete, and unsupported reference features clearly identified.
+- Do not promise identical faces or costumes across generated clips; consistency depends on the selected engine and must be evaluated in actual outputs.
+
+### One-click project handoff
+- Transfer a versioned project snapshot, not just a prompt string: project ID/version, title, story synopsis, character IDs, scene order, dialogue, durations, prompts, shot/camera notes, selected reference IDs, audio notes, and aspect ratio.
+- Handoff must be idempotent. Repeated clicks should reopen the same imported production draft rather than create duplicate projects or duplicate render jobs.
+- Show an import summary and any missing/unsupported fields before a user starts rendering. Do not silently drop scene data.
+- Story & Scene Creator remains the authoring source. Video Generator must not become a second storyboard editor.
+
+### Render queue and timeline
+- Create one job per scene/shot where the provider contract requires it; enforce per-user and global concurrency caps.
+- Show queued, submitting, processing, downloading, validating, saved, failed, cancelled, and expired states with safe retry/cancel behavior.
+- Keep the timeline separate from the story editor: order rendered clips, trim, add transitions, align dialogue/audio, captions, and export only with a real assembly engine.
+- Validate duration, resolution, MIME/container, file size, and audio/video integrity before marking final output complete.
+- Keep source assets and rendered outputs private in per-user storage. Temporary provider access requires explicit consent and a narrowly scoped, short-lived URL only when unavoidable.
+
+### Release acceptance
+- A test project with at least two characters, multiple reference images, and several scenes retains stable IDs and the correct per-scene mapping after handoff.
+- Duplicate handoff does not create duplicate drafts or jobs.
+- Missing references and unsupported engine capabilities are visible before render.
+- A failed scene can be retried without re-running successful scenes unless the user chooses to.
+- Final export is not marked complete until the assembled file is validated and saved privately.
