@@ -2,7 +2,7 @@ name: GERSA tests and build
 
 on:
   push:
-    branches: [main]
+    branches: [main, integration/one-brain-admin-mobile, feat/gersa-video-studio-foundation]
   pull_request:
     branches: [main, integration/one-brain-admin-mobile]
   workflow_dispatch:
