@@ -6,7 +6,7 @@ export function classifyProviderFailure(error) {
   const code = typeof error?.code === "string" ? error.code.toUpperCase() : "";
   const message = typeof error?.message === "string" ? error.message : "";
   const combined = code + " " + message;
-  const statusMatch = combined.match(/(?:HTTP[_ ]?)([0-9]{3})\\b/i);
+  const statusMatch = combined.match(/(?:HTTP[_ ]?)([0-9]{3})\b/i);
   const status = Number.isInteger(error?.statusCode)
     ? error.statusCode
     : statusMatch ? Number(statusMatch[1]) : null;
