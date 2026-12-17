@@ -30,6 +30,8 @@ Provider websites with free consumer access are not automatically free APIs. Tre
 
 Candidate evaluation order: Google Flow, Krea, PixVerse and other eligible free consumer services for manual quality comparison; Wan/WanGP as an open-source self-hosted candidate subject to GPU availability and setup. Meta AI remains a manual destination unless an official, permitted, no-cost integration is verified. Do not assume these candidates expose public free APIs.
 
+**Current leading self-hosted candidate: WanGP.** Its official project documentation describes local video generation, a queue, browser UI, and an agent/MCP interface; selected low-memory models may run with as little as 6 GB of VRAM, depending on model, resolution, frame count, and quantization. It is free to install/run locally under its Community License, but it still requires compatible GPU hardware, storage, electricity, setup, and the host computer to remain available. This makes it a possible GERSA-connected private engine, not a cloud API and not a guarantee that the user's current computer can run it. Before implementing, verify hardware, exact license/model terms, remote-access security, and whether the host can remain online. Official references: https://wangp.ai/ and https://github.com/WinWinLabs/Wan2GP.
+
 ## External provider testing (manual handoff only)
 
 The Video Studio provider test lab should offer these destinations:
