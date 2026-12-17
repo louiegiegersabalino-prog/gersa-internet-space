@@ -35,3 +35,9 @@ export function isProviderConfiguredForAutomaticRouting(provider, env = {}) {
   if (!definition || !["primary", "fallback"].includes(definition.automaticRouting)) return false;
   return typeof env[definition.envKey] === "string" && env[definition.envKey].trim().length > 0;
 }
+
+export function isProviderEligibleForAutomaticFallback(provider, env = {}) {
+  const definition = getProviderDefinition(provider);
+  if (!definition || definition.automaticRouting !== "fallback") return false;
+  return typeof env[definition.envKey] === "string" && env[definition.envKey].trim().length > 0;
+}
