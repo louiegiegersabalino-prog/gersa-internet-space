@@ -28,7 +28,22 @@
 
 Provider websites with free consumer access are not automatically free APIs. Treat each provider as one of three separate access types: (1) official API integration with a verified free quota, (2) consumer website/manual access, or (3) open-source self-hosted engine requiring compatible compute. Never label type (2) as a GERSA API. Do not use a paid API, trial that requires payment details, or paid fallback. A generation request may run automatically only when a real free API/engine is configured, its quota/cost terms are verified, and the user's media can be transferred securely.
 
-Candidate evaluation order: Google Flow, Krea, PixVerse and other eligible free consumer services for manual quality comparison; Wan/WanGP as an open-source self-hosted candidate subject to GPU availability and setup. Do not assume these candidates expose public free APIs.
+Candidate evaluation order: first test official cloud APIs with a published free model/quota, then limited trial APIs only for controlled evaluation, then free consumer websites for manual quality comparison, and finally self-hosted engines only if compatible hardware becomes available. Do not assume consumer credits expose public APIs.
+
+### Newly added cloud API candidates (research only; not connected)
+| Candidate | Current evidence | Free-access classification | GERSA decision |
+|---|---|---|---|
+| Agnes AI Video | Official Agnes model catalog documents video models and the `POST /v1/videos` workflow. Its published FAQ describes free/default access with a low request-per-minute limit; exact current quotas and model availability must be confirmed in the live console. | Potential free official API; rate-limited, quota terms may change. | **Priority test candidate.** Verify current model ID, API key requirements, regional availability, output limits, retention, commercial license, and whether free access remains usable without payment details. |
+| Zhipu BigModel CogVideoX-Flash | Official BigModel model documentation/catalog identifies `cogvideox-flash` as a free text/image-to-video model, with an asynchronous video-generation API. Public request/day quota and rate limits were not found. | Official free model; actual limits/eligibility need account-console verification. | **Priority test candidate.** Confirm account region, API availability from GERSA's server, exact endpoint/schema, rate limits, output duration/resolution, data handling, and license before implementation. |
+| Replicate Try-for-Free video models | Replicate's official Try for Free collection includes video models, but says free runs are limited and billing/credits are required after the free allowance. General Replicate model pricing is usage-based. | Limited promotional/free test runs, not a dependable permanently free tier. | **Evaluation only, not an active/default provider.** Do not add billing or call a model that may charge. Use only if an explicit, no-charge test allowance is confirmed and owner approves the test. |
+
+No provider key, account, prompt, or private GERSA asset has been submitted to these services. These are documentation-based candidates only; no live API call or generation test has been performed. Do not display them as connected providers in the member UI.
+
+Official references:
+- Agnes AI developer/model documentation: https://agnes-ai.com/doc/overview and https://github.com/AgnesAI-Labs/AgnesAI-Models
+- BigModel CogVideoX-Flash official documentation: https://docs.bigmodel.cn/cn/guide/models/free/cogvideox-flash
+- Replicate Try-for-Free collection and conditions: https://replicate.com/collections/try-for-free
+- Replicate pricing: https://replicate.com/pricing
 
 **Current leading self-hosted candidate: WanGP.** The upstream project currently documents a browser UI, video-generation queue, headless mode, a WanGP API for integrating generation into other apps, and MCP access. Its README says selected supported models can run locally with as little as 4 GB VRAM and 8 GB system RAM; that is a best-case floor for selected models, not a guarantee of useful video quality, speed, or compatibility on every PC. Other models and workflows need substantially more memory. The project also describes local, no-subscription use under its license. It is self-hosted, not a free cloud API: it requires compatible hardware, model downloads/storage, electricity, setup, and the host computer to remain available. Before implementing a GERSA connector, verify the user's exact GPU, VRAM, system RAM, OS, drivers, target model, resolution, clip duration, current license, API authentication/security, and whether the host can remain online. Never expose an unauthenticated WanGP endpoint to the public internet. Official project: https://github.com/0x524c/Wan2GP.
 
