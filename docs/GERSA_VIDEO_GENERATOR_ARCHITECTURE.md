@@ -79,8 +79,9 @@ Official references:
 - Existing image-generation code calls `env.AI.run` for image generation only; this is not proof of video-generation support.
 - Existing My Files code uses the private `gersa-personal-storage` bucket and caps uploads at 50 MiB. Its current file UI supports images, documents, MP4, and WEBM.
 - Story & Scene Creator already owns saved drama projects, episodes, characters, scenes, prompts, and image-reference metadata; its `Generate Video` action hands the selected project into the Video Generator workspace.
-- Video Generator UI has been refocused to receive the project, show its imported production summary, offer provider candidates, and preserve the manual usage/scorecard tools.
+- Video Generator UI has been refocused to receive the project, show its imported production summary, and provide a production-only engine status and usage dashboard. The old AI Image & Video Test Lab, external provider launch buttons, manual prompt comparison, and scorecard UI are removed.
 - Current Video Generator does **not** yet have a verified free video-render API, GPU host, authenticated video job API, cloud-synced render jobs, secure provider image transfer, clip timeline rendering, audio assembly, or final rendered video export. The Generate Video control remains disabled until a real free engine is connected; it must not simulate generation.
+- Removing the old manual test-lab UI does not remove or modify existing GERSA chat, image-generation, authentication, storage, or other API routes. Keep API/server files intact unless a separately reviewed API change is explicitly required.
 - Repository configuration alone cannot verify the live Cloudflare account's bindings or Supabase project's deployed bucket/policies. Those need a read-only dashboard/account check before implementation.
 
 ## Safe implementation sequence
