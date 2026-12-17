@@ -3,10 +3,13 @@
  * upstream response bodies. This classification is used only for routing.
  */
 export function classifyProviderFailure(error) {
-  const status = Number.isInteger(error?.statusCode) ? error.statusCode : null;
   const code = typeof error?.code === "string" ? error.code.toUpperCase() : "";
   const message = typeof error?.message === "string" ? error.message : "";
   const combined = code + " " + message;
+  const statusMatch = combined.match(/(?:HTTP[_ ]?)([0-9]{3})\\b/i);
+  const status = Number.isInteger(error?.statusCode)
+    ? error.statusCode
+    : statusMatch ? Number(statusMatch[1]) : null;
 
   if (status === 401 || status === 403 ||
       /(?:INVALID|MISSING|UNAUTHORIZED|FORBIDDEN).*API.?KEY|API.?KEY.*(?:INVALID|MISSING)/i.test(combined)) {
