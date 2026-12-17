@@ -34,6 +34,20 @@ Before selecting or connecting an engine, verify:
 
 **No paid service, account upgrade, billing, or external provider integration is authorized by this document.** Do not enable one without explicit owner approval.
 
+## Verified platform findings (December 2026)
+
+- The current Cloudflare Workers AI model catalog lists text, image, audio, speech, and vision tasks, but no video-generation task/model. Do not treat the existing `AI` binding or FLUX image model as a native video renderer. Re-check the catalog before future implementation because it can change.
+- Workers AI includes a free allocation of 10,000 Neurons per day. Usage above that requires Workers Paid and is charged; some catalog models require a paid billing method. GERSA must not enable billing or select a model that requires paid billing without explicit approval. The free allocation is a quota, not unlimited free rendering.
+- Cloudflare Workflows is a suitable candidate for durable multi-step job orchestration: it persists step results and retries failed steps. It coordinates work; it does not itself provide a generative video model or GPU video-rendering engine.
+- Supabase recommends TUS resumable uploads for files above 6 MB, unstable connections, and upload progress. It can improve reliability for source-video uploads, but it does not increase the project's global upload ceiling. Supabase Free projects are limited to 50 MB per file; the current bucket's 50 MiB limit is already at that ceiling. Do not promise larger source-video uploads without an approved storage/plan change.
+
+Official references:
+- Cloudflare Workers AI model catalog: https://developers.cloudflare.com/workers-ai/models/
+- Cloudflare Workers AI pricing and free allocation: https://developers.cloudflare.com/workers-ai/platform/pricing/
+- Cloudflare Workflows / async processing: https://developers.cloudflare.com/workflows/
+- Supabase resumable uploads: https://supabase.com/docs/guides/storage/uploads/resumable-uploads
+- Supabase file size limits: https://supabase.com/docs/guides/storage/uploads/file-limits
+
 ## Required job lifecycle
 - Authenticated request -> validate project and asset ownership -> check quota/budget -> create idempotent job -> enqueue asynchronous render -> persist progress/events -> allow cancel/retry where safe -> validate output type, dimensions, duration, audio/video sync and file integrity -> save output privately -> mark complete only after validation -> provide authorized preview/download.
 - Enforce per-user concurrency, duration, file-size, and resource limits.
