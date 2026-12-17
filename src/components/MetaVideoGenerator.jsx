@@ -12,12 +12,6 @@ import {
 import "./MetaVideoGenerator.css";
 
 const PROVIDERS = {
-  meta: {
-    name: "Meta AI",
-    url: "https://www.meta.ai/",
-    tier: "Free / limited",
-    note: "Free consumer access may be available; exact video limits, regional access, watermark and terms are not guaranteed. Manual account-based test only."
-  },
   googleFlow: {
     name: "Google Flow",
     url: "https://labs.google/fx/tools/flow",
@@ -225,7 +219,7 @@ function buildImportedVideoDraft(handoff) {
 }
 
 export default function MetaVideoGenerator({ userId, handoff, onOpenFiles, onSendToBrain }) {
-  const [provider, setProvider] = useState("meta");
+  const [provider, setProvider] = useState("googleFlow");
   const [providerFilter, setProviderFilter] = useState("all");
   const [draft, setDraft] = useState(() => readDraft(userId));
   const [scores, setScores] = useState(() => readScores(userId));
@@ -472,7 +466,7 @@ export default function MetaVideoGenerator({ userId, handoff, onOpenFiles, onSen
             <small>{item.note}</small>
           </button>)}
         </div>
-        <div className="meta-video-disclaimer"><Info size={18}/><p><b>Integration status:</b> Wala pang verified free video-generation API o GPU renderer na nakakabit sa GERSA. Ang Meta AI, Flow, Krea at PixVerse entries ay provider destinations/test candidates lamang, hindi in-app API integrations. Hindi kami magpapanggap na nagge-generate ang GERSA o magpapadala ng private files sa external provider.</p></div>
+        <div className="meta-video-disclaimer"><Info size={18}/><p><b>Integration status:</b> Wala pang verified free video-generation API o GPU renderer na nakakabit sa GERSA. Ang Flow, Krea at PixVerse entries ay provider destinations/test candidates lamang, hindi in-app API integrations. Hindi kami magpapanggap na nagge-generate ang GERSA o magpapadala ng private files sa external provider.</p></div>
       </section>
 
       <section className="video-studio-export">
