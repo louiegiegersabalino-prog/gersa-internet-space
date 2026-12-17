@@ -25,7 +25,7 @@ const PROVIDERS = {
   runway: {
     name: "Runway",
     url: "https://runway.com/",
-    note: "Test cinematic motion and visual quality. Free plan has a one-time credit allowance; check current balance before generating."
+    note: "Test cinematic motion and visual quality. Check the current plan, remaining credits, and pricing before generating; free access can change."
   },
   googleVids: {
     name: "Google Vids / Veo",
