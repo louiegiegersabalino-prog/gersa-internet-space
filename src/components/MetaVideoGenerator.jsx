@@ -15,54 +15,106 @@ const PROVIDERS = {
   meta: {
     name: "Meta AI",
     url: "https://www.meta.ai/",
-    note: "Free consumer access may be available; exact video limits, regional access, watermark and terms are not publicly guaranteed. Manual account-based test only."
+    tier: "Free / limited",
+    note: "Free consumer access may be available; exact video limits, regional access, watermark and terms are not guaranteed. Manual account-based test only."
   },
   googleFlow: {
     name: "Google Flow",
     url: "https://labs.google/fx/tools/flow",
-    note: "FREE DAILY: 50 Flow credits for non-subscribers. Video generation may be unavailable during peak hours; credits and model costs can change."
+    tier: "Free daily + paid plans",
+    note: "Free daily credits are available to eligible non-subscribers; paid Google AI plans offer larger allowances. Model, credit cost and peak-hour access can change."
   },
   googleVids: {
     name: "Google Vids",
     url: "https://vids.new/",
-    note: "FREE OFFER: up to 25 AI videos through January 31, 2027 for personal Google and Workspace accounts. Offer is temporary, not a GERSA API."
+    tier: "Temporary free offer",
+    note: "Up to 25 AI videos through January 31, 2027 under the published offer. Account eligibility and terms apply; not a GERSA API."
   },
   krea: {
     name: "Krea",
     url: "https://www.krea.ai/",
-    note: "FREE DAILY: 100 units/day on Free plan; video models are listed, but each model has its own unit cost and limits. Check before generating."
+    tier: "Free daily + paid plans",
+    note: "Free daily units and paid plans; video model access and unit costs vary by model and plan. Check current pricing before generating."
   },
   pixverse: {
     name: "PixVerse",
     url: "https://app.pixverse.ai/",
-    note: "FREE DAILY: official FAQ lists 60 credits/day for members and 30/day for non-members. Credits expire daily; check model cost and watermark."
+    tier: "Free daily + paid plans",
+    note: "Free daily credits are listed for eligible accounts; paid subscriptions/top-ups may offer more. Credit cost, model and watermark vary."
   },
   firefly: {
     name: "Adobe Firefly",
     url: "https://firefly.adobe.com/",
-    note: "LIMITED FREE: Adobe offers a limited free video/AI Assistant experience; exact free video allowance is not clearly published. Verify before use."
+    tier: "Limited free + paid plans",
+    note: "Limited free generative credits; paid Firefly plans provide additional credits and video features. Check current regional plan and credit usage."
   },
   kling: {
     name: "Kling AI",
     url: "https://kling.ai/",
-    note: "LIMITED FREE ACCESS: free credits depend on account eligibility and current offers. Confirm remaining credits and any charge before generating."
+    tier: "Limited free + paid plans",
+    note: "Free credits depend on account eligibility; paid plans/top-ups expand usage. Current model family includes Kling 4.5; check official account pricing."
   },
   runway: {
     name: "Runway",
     url: "https://runway.com/",
-    note: "ONE-TIME FREE TRIAL: published Free tier has 125 credits, not a daily renewable allowance. Check current plan and credit balance."
+    tier: "One-time free + paid plans",
+    note: "Free tier has limited one-time credits; paid plans add recurring credits. Current flagship includes Gen-4.5; Runway API also exposes partner models. API pricing is separate."
   },
   wan: {
-    name: "WanGP (Local)",
-    url: "https://github.com/deepbeepmeep/WanGP",
-    note: "FREE OPEN-SOURCE: run supported Wan and other video models on your own computer/GPU. No per-video API fee, but hardware and electricity are required."
+    name: "Wan / WanGP (Local)",
+    url: "https://github.com/Wan-Video/Wan2.2",
+    tier: "Open-source / self-hosted",
+    note: "Run open models on your own compatible GPU. No per-video provider fee, but hardware, electricity and setup are required. Newer Wan model availability must be verified."
+  },
+  veo: {
+    name: "Google Veo 3.1",
+    url: "https://ai.google.dev/gemini-api/docs/video",
+    tier: "Paid API / eligible plan access",
+    note: "Google's current Veo generation family supports video with optional native audio. API is usage-priced; verify current model, region and price before enabling."
+  },
+  seedance: {
+    name: "ByteDance Seedance 2.5",
+    url: "https://www.volcengine.com/product/ark",
+    tier: "Paid API / platform plans",
+    note: "Latest Seedance 2.5 family supports cinematic video with references and audio options through supported platforms. Pricing and regional availability vary."
+  },
+  minimax: {
+    name: "MiniMax H3 / Hailuo",
+    url: "https://www.minimax.io/",
+    tier: "Paid plans + API",
+    note: "Hailuo / MiniMax H3 video generation with multimodal references; API and app pricing differ. Check current duration, resolution and audio rates."
+  },
+  grok: {
+    name: "Grok Imagine Video 1.5",
+    url: "https://grok.com/",
+    tier: "Paid subscription / API",
+    note: "xAI video generation options include Imagine Video 1.5 and Lite; availability and subscription/API usage limits differ. Verify current account pricing."
+  },
+  luma: {
+    name: "Luma Dream Machine",
+    url: "https://lumalabs.ai/dream-machine",
+    tier: "Paid plans + limited trial if offered",
+    note: "Ray video models and editing tools; plan credits and model access vary. Check current pricing, generation limits and commercial-use terms."
+  },
+  heygen: {
+    name: "HeyGen",
+    url: "https://www.heygen.com/",
+    tier: "Limited free + paid plans",
+    note: "Best suited to avatar, presenter, translation and marketing videos rather than cinematic scene generation. Paid plans expand video minutes and features."
+  },
+  synthesia: {
+    name: "Synthesia",
+    url: "https://www.synthesia.io/",
+    tier: "Limited free + paid plans",
+    note: "AI presenter and business video platform; free access is limited and paid plans add minutes, avatars and team features."
   },
   gersa: {
     name: "GERSA Native (planned)",
     url: null,
-    note: "Future in-site rendering target. Native video generation is not connected yet."
+    tier: "Future GERSA service",
+    note: "Future in-site rendering target. No native video-generation engine is connected yet."
   }
-};;
+};;;
 const STYLE_OPTIONS = ["Cinematic realistic", "Hollywood action", "Sci-fi", "Fantasy", "Anime", "3D animation", "Documentary", "Product commercial"];
 const STORAGE_KEY = "gersa.video-studio.draft.v1";
 const SCORE_KEY = "gersa.media-test-lab.v1";
