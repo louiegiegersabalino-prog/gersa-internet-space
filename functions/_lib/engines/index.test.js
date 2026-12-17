@@ -57,4 +57,38 @@ describe("GERSA provider selection and fallback", () => {
     })).rejects.toBe(failure);
     expect(generateWithGroq).not.toHaveBeenCalled();
   });
+  it("blocks a paid or unverified provider configured as fallback and uses only Groq for recoverable Gemini errors", async () => {
+    generateWithGemini.mockRejectedValue(new Error("Gemini HTTP 503"));
+    generateWithGroq.mockResolvedValue("Free-first recovery");
+    const { generateWithOpenAI } = await import("./openai.js");
+
+    await expect(runEngine({
+      provider: "gemini",
+      message: "Hi",
+      env: {
+        FALLBACK_AI_PROVIDER: "openai",
+        OPENAI_API_KEY: "configured-but-not-approved",
+        GROQ_API_KEY: "test-key"
+      }
+    })).resolves.toEqual({ reply: "Free-first recovery", provider: "groq" });
+
+    expect(generateWithOpenAI).not.toHaveBeenCalled();
+    expect(generateWithGroq).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not automatically fallback on authentication errors", async () => {
+    const failure = new Error("Gemini HTTP 401: Invalid API key");
+    generateWithGemini.mockRejectedValue(failure);
+    await expect(runEngine({
+      provider: "gemini",
+      message: "Hi",
+      env: {
+        FALLBACK_AI_PROVIDER: "openai",
+        OPENAI_API_KEY: "configured-but-not-approved",
+        GROQ_API_KEY: "test-key"
+      }
+    })).rejects.toBe(failure);
+    expect(generateWithGroq).not.toHaveBeenCalled();
+  });
+
 });
