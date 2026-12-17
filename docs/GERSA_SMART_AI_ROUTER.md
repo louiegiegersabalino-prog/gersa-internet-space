@@ -77,3 +77,37 @@ Use statuses: discovered, docs-reviewed, account-verified, zero-cost-tested, app
 - Check official provider docs and account console at implementation time; free tiers can change or disappear.
 
 **Decision:** Use RitOnchain as a discovery and review checklist, not as a live dependency or source of guaranteed free capacity. Start with a small, manually verified shortlist rather than integrating all 89 providers.
+
+## Additional smart-routing controls adopted from the API catalog research
+
+### Provider lifecycle and evidence
+Treat provider availability as a time-bounded evidence record, not a permanent boolean. Track discovered, docs-reviewed, account-verified, zero-cost-tested, approved, paused, and expired states. Keep separate labels for permanent free tier, renewable credits, one-time trial, paid-only, and discontinued. A trial is not a renewable free tier.
+
+For every provider/model route, retain official documentation and pricing links, exact model ID, supported modalities, region, quota/reset window, concurrency, card/phone requirements, data retention/training terms, commercial/multi-user permission, verification date, and reviewer. Unknown values stay explicitly unknown; do not infer a zero price or unlimited quota.
+
+### Routing decision order
+1. Validate the requested task and required modality.
+2. Filter to adapters that are actually implemented and tested for that modality.
+3. Exclude expired, paused, region-ineligible, trial-only, paid, cost-unknown, and policy-unverified routes from automatic selection.
+4. Check user consent and data sensitivity before any external transfer.
+5. Check per-user and provider-wide quota, concurrency, cooldown, and idempotency.
+6. Rank eligible routes using verified capability fit, health, latency, quota headroom, and recent reliability.
+7. Record the selected provider/model and the reason. If no safe eligible route remains, explain that the capability is unavailable rather than silently using a paid service.
+
+### Resilience and observability
+- Use bounded retries with exponential backoff and jitter; honor Retry-After and provider-specific reset headers.
+- Distinguish rate limit, temporary upstream outage, model unavailable, region restriction, authentication/configuration error, invalid request, policy rejection, and quota exhaustion.
+- Do not retry authentication, invalid-request, or policy failures as if they were transient.
+- Use circuit breakers/cooldowns for unhealthy routes; probe recovery conservatively.
+- Keep authoritative quota counters in durable server-side storage with atomic reservation/release. Cloudflare isolate memory is not a durable quota ledger.
+- Record request ID, user ID, provider/model, route decision, latency, retry count, safe error class, quota reservation result, and cost classification. Do not log prompt bodies, secrets, tokens, private files, or signed URLs by default.
+- Prevent duplicate billable jobs with idempotency keys, even though paid routes are currently blocked by policy.
+
+### User and admin boundaries
+- Members see only their own task status and their own usage records.
+- Provider inventory, global quotas, cost analysis, route health, security events, and GERSA Self-Audit remain admin-only, enforced server-side using trusted role claims.
+- Never trust a client-supplied provider price, credit balance, quota, admin role, or provider usage value.
+- No provider key, account, billing method, paid API, or third-party data transfer is created by this blueprint.
+
+### Catalog attribution and maintenance
+RitOnchain's awesome-free-ai-apis is a discovery index, not a runtime dependency or a pooled quota. If GERSA copies its curated provider data, preserve the repository's CC BY 4.0 attribution for written data; otherwise maintain GERSA-authored verification records with official-source links. Recheck provider terms and pricing before every activation because free tiers can change without notice.
