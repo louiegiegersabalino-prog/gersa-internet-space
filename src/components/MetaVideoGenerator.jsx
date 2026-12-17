@@ -1,30 +1,32 @@
-import { useMemo, useState } from "react";
-import { Check, Clipboard, ExternalLink, Film, Image as ImageIcon, Info, RotateCcw, Sparkles, Star } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  ArrowDown, ArrowUp, Check, Clipboard, Download, ExternalLink, Film,
+  FolderOpen, Info, Plus, RotateCcw, Sparkles, Star, Trash2
+} from "lucide-react";
+import {
+  buildStoryboardDocument,
+  createStoryboardScene,
+  moveStoryboardScene,
+  normalizeStoryboard
+} from "../lib/video-studio.js";
 import "./MetaVideoGenerator.css";
 
 const PROVIDERS = {
   meta: {
     name: "Meta AI",
     url: "https://www.meta.ai/",
-    note: "Meta AI / Vibes can create images and short videos, and can animate uploaded or generated images. Availability varies by account and region.",
-    image: true,
-    video: true
+    note: "Manual handoff to Meta AI. Available image/video tools can vary by account and region."
   },
   runway: {
     name: "Runway",
     url: "https://runway.com/",
-    note: "Runway offers image and video tools. Its free plan has a one-time 125-credit allowance, but the exact models available on Free can change; check the price shown before generating.",
-    image: true,
-    video: "limited"
+    note: "Manual handoff to Runway. Check the account's available models, credits, watermark and price before generating."
   }
 };
-
 const STYLE_OPTIONS = ["Cinematic realistic", "Hollywood action", "Sci-fi", "Fantasy", "Anime", "3D animation", "Documentary", "Product commercial"];
-const FRAME_OPTIONS = [
-  { value: "9:16 vertical", label: "Vertical · 9:16" },
-  { value: "16:9 widescreen", label: "Widescreen · 16:9" },
-  { value: "1:1 square", label: "Square · 1:1" }
-];
+const STORAGE_KEY = "gersa.video-studio.draft.v1";
+const SCORE_KEY = "gersa.media-test-lab.v1";
+const MAX_SCENES = 40;
 const SCORE_FIELDS = [
   ["prompt", "Prompt accuracy"],
   ["quality", "Visual quality"],
@@ -32,69 +34,137 @@ const SCORE_FIELDS = [
   ["motion", "Motion / details"],
   ["speed", "Generation speed"]
 ];
-const STORAGE_KEY = "gersa.media-test-lab.v1";
 
-function readScores() {
+function readJson(key, fallback) {
   try {
-    const value = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "{}");
-    return value && typeof value === "object" ? value : {};
-  } catch { return {}; }
+    const value = JSON.parse(window.localStorage.getItem(key) || "null");
+    return value && typeof value === "object" ? value : fallback;
+  } catch {
+    return fallback;
+  }
 }
 
-export default function MetaVideoGenerator() {
-  const [mediaType, setMediaType] = useState("video");
+function readDraft(userId) {
+  const saved = readJson(`${STORAGE_KEY}:${userId || "local"}`, {});
+  return {
+    title: typeof saved.title === "string" ? saved.title.slice(0, 120) : "",
+    idea: typeof saved.idea === "string" ? saved.idea.slice(0, 5000) : "",
+    style: STYLE_OPTIONS.includes(saved.style) ? saved.style : STYLE_OPTIONS[0],
+    aspectRatio: ["16:9", "9:16", "1:1"].includes(saved.aspectRatio) ? saved.aspectRatio : "16:9",
+    resolution: ["720p", "1080p", "4K"].includes(saved.resolution) ? saved.resolution : "1080p",
+    frameRate: ["24 fps", "30 fps", "60 fps"].includes(saved.frameRate) ? saved.frameRate : "30 fps",
+    format: ["MP4", "WEBM"].includes(saved.format) ? saved.format : "MP4",
+    scenes: normalizeStoryboard(saved.scenes).length
+      ? normalizeStoryboard(saved.scenes)
+      : [createStoryboardScene(0)]
+  };
+}
+
+function readScores() {
+  return readJson(SCORE_KEY, {});
+}
+
+export default function MetaVideoGenerator({ userId, onOpenFiles }) {
   const [provider, setProvider] = useState("meta");
-  const [idea, setIdea] = useState("");
-  const [style, setStyle] = useState(STYLE_OPTIONS[0]);
-  const [frame, setFrame] = useState(FRAME_OPTIONS[0].value);
+  const [draft, setDraft] = useState(() => readDraft(userId));
+  const [scores, setScores] = useState(readScores);
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState("");
-  const [scores, setScores] = useState(readScores);
+  const [selectedScene, setSelectedScene] = useState(0);
 
-  const finalPrompt = useMemo(() => {
-    const cleanIdea = idea.trim();
-    if (!cleanIdea) return "";
-    const direction = [
-      cleanIdea,
-      "",
-      "Visual style: " + style + ".",
-      "Composition: " + frame + ".",
-      mediaType === "video"
-        ? "Motion direction: natural continuous movement, stable subject identity, consistent clothing and facial features, coherent background, realistic physics, no flicker, no warping, no extra limbs, no abrupt scene changes."
-        : "Image direction: clear focal subject, coherent anatomy and proportions, clean details, balanced composition, consistent lighting, no distorted text or duplicate objects.",
-      "Quality target: polished, detailed, visually coherent, and faithful to the described idea."
-    ];
-    return direction.join("\n");
-  }, [idea, style, frame, mediaType]);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(`${STORAGE_KEY}:${userId || "local"}`, JSON.stringify(draft));
+    } catch {
+      setNotice("Hindi ma-save ang local draft sa browser na ito. I-export ang production plan bilang backup.");
+    }
+  }, [draft, userId]);
 
-  const scoreKey = mediaType + ":" + provider;
+  const updateDraft = (key, value) => setDraft(current => ({ ...current, [key]: value }));
+  const updateScene = (index, key, value) => {
+    setDraft(current => ({
+      ...current,
+      scenes: current.scenes.map((scene, sceneIndex) =>
+        sceneIndex === index ? { ...scene, [key]: value } : scene
+      )
+    }));
+  };
+
+  const selected = draft.scenes[selectedScene] || draft.scenes[0];
+  const totalSeconds = draft.scenes.reduce((total, scene) => total + scene.durationSeconds, 0);
+  const productionPlan = useMemo(() => buildStoryboardDocument({
+    title: draft.title,
+    idea: draft.idea,
+    scenes: draft.scenes,
+    provider: PROVIDERS[provider].name,
+    settings: {
+      aspectRatio: draft.aspectRatio,
+      resolution: draft.resolution,
+      frameRate: draft.frameRate,
+      format: draft.format
+    }
+  }), [draft, provider]);
+
+  const scoreKey = "video:" + provider;
   const currentScore = scores[scoreKey] || {};
 
-  async function copyPrompt() {
-    if (!finalPrompt) return;
-    setNotice("");
+  async function copyPlan() {
     try {
-      await navigator.clipboard.writeText(finalPrompt);
+      await navigator.clipboard.writeText(productionPlan);
       setCopied(true);
-      setNotice("Nakopya ang prompt. I-paste ito sa napiling generator.");
+      setNotice("Nakopya ang buong storyboard at production plan.");
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
       setCopied(false);
-      setNotice("Hindi ma-access ang clipboard. Piliin at kopyahin ang prompt mula sa preview.");
+      setNotice("Hindi ma-access ang clipboard. I-export ang plan bilang text file.");
     }
   }
 
-  function openProvider() {
-    window.open(PROVIDERS[provider].url, "_blank", "noopener,noreferrer");
+  function exportPlan() {
+    const blob = new Blob([productionPlan], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = (draft.title.trim() || "gersa-video-production-plan")
+      .replace(/[^a-z0-9-_]+/gi, "-").slice(0, 70) + ".txt";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setNotice("Na-export ang storyboard production plan. Hindi ito rendered video.");
+  }
+
+  function addScene() {
+    if (draft.scenes.length >= MAX_SCENES) {
+      setNotice(`Hanggang ${MAX_SCENES} scenes muna sa storyboard na ito.`);
+      return;
+    }
+    const nextIndex = draft.scenes.length;
+    updateDraft("scenes", [...draft.scenes, createStoryboardScene(nextIndex)]);
+    setSelectedScene(nextIndex);
+    setNotice("");
+  }
+
+  function removeScene(index) {
+    if (draft.scenes.length <= 1) {
+      setNotice("Kailangan may kahit isang scene sa storyboard.");
+      return;
+    }
+    const next = draft.scenes.filter((_, sceneIndex) => sceneIndex !== index);
+    updateDraft("scenes", next);
+    setSelectedScene(Math.min(index, next.length - 1));
+  }
+
+  function moveScene(index, direction) {
+    const next = moveStoryboardScene(draft.scenes, index, direction);
+    updateDraft("scenes", next);
+    setSelectedScene(index + direction);
   }
 
   function updateScore(field, value) {
-    const next = {
-      ...scores,
-      [scoreKey]: { ...currentScore, [field]: Number(value) }
-    };
+    const next = { ...scores, [scoreKey]: { ...currentScore, [field]: Number(value) } };
     setScores(next);
-    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); }
+    try { window.localStorage.setItem(SCORE_KEY, JSON.stringify(next)); }
     catch { setNotice("Hindi ma-save ang score sa browser na ito."); }
   }
 
@@ -102,126 +172,113 @@ export default function MetaVideoGenerator() {
     const next = { ...scores };
     delete next[scoreKey];
     setScores(next);
-    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* Browser storage may be disabled. */ }
+    try { window.localStorage.setItem(SCORE_KEY, JSON.stringify(next)); } catch { /* Storage may be disabled. */ }
   }
 
   return (
     <section className="meta-video-workspace panel">
       <header className="meta-video-heading">
         <div>
-          <div className="section-kicker">GERSA MEDIA LAB · PROVIDER COMPARISON</div>
-          <h1>AI Image & Video Test Lab</h1>
-          <p>Iisang prompt, iba't ibang generator. Subukan muna natin bago pumili ng ilalagay sa GERSA.</p>
+          <div className="section-kicker">GERSA CREATIVE PRODUCTION</div>
+          <h1>GERSA Video Studio</h1>
+          <p>Plan your story, arrange scenes, prepare prompts and organize media assets in one workspace.</p>
         </div>
         <div className="meta-video-mark"><Sparkles size={25}/></div>
       </header>
 
-      <div className="meta-video-status" role="status">
+      <div className="video-studio-status" role="status">
         <span className="meta-video-status-dot"/>
-        <div>
-          <b>Manual testing mode · Walang API billing</b>
-          <small>GERSA prepares the prompt and opens the provider. Ikaw ang magpapasimula ng generation sa provider website.</small>
-        </div>
+        <div><b>Storyboard and production planning</b><small>Drafts are saved in this browser for this signed-in account. No paid video API or automatic rendering is enabled.</small></div>
       </div>
 
-      <div className="media-test-tabs" role="tablist" aria-label="Media type">
-        <button type="button" role="tab" aria-selected={mediaType === "video"} className={mediaType === "video" ? "active" : ""} onClick={() => { setMediaType("video"); setNotice(""); }}>
-          <Film size={17}/> Video test
-        </button>
-        <button type="button" role="tab" aria-selected={mediaType === "image"} className={mediaType === "image" ? "active" : ""} onClick={() => { setMediaType("image"); setNotice(""); }}>
-          <ImageIcon size={17}/> Image test
-        </button>
-      </div>
-
-      <div className="media-provider-grid">
-        {Object.entries(PROVIDERS).map(([key, item]) => (
-          <button type="button" key={key} className={provider === key ? "media-provider-card selected" : "media-provider-card"} onClick={() => { setProvider(key); setNotice(""); }} aria-pressed={provider === key}>
-            <span className="media-provider-top"><b>{item.name}</b>{provider === key && <Check size={16}/>}</span>
-            <span>{key === "meta" ? "Meta AI · Vibes" : "Runway · AI creative tools"}</span>
-            <small>{mediaType === "video" && item.video === "limited" ? "Video tools: free-plan access varies" : mediaType === "video" ? "Image-to-video / text-to-video options" : "Image generation / editing options"}</small>
-          </button>
-        ))}
-      </div>
-
-      <div className="media-provider-note"><Info size={16}/><span>{PROVIDERS[provider].note}</span></div>
-
-      <div className="meta-video-layout">
-        <div className="meta-video-editor">
-          <label htmlFor="meta-video-idea">{mediaType === "video" ? "Describe the video you want to create" : "Describe the image you want to create"}</label>
-          <textarea
-            id="meta-video-idea"
-            value={idea}
-            onChange={event => setIdea(event.target.value)}
-            maxLength={5000}
-            placeholder={mediaType === "video"
-              ? "Halimbawa: Isang cinematic sci-fi scene sa isang futuristic city sa gabi, may lumilipad na sasakyan..."
-              : "Halimbawa: Isang futuristic Filipino coastal city sa gabi, cinematic lighting, ultra-detailed concept art..."}
-            rows={8}
-          />
-          <div className="meta-video-character-count">{idea.length.toLocaleString()} / 5,000</div>
-
-          <div className="meta-video-settings">
-            <div>
-              <label htmlFor="meta-video-style">Visual style</label>
-              <select id="meta-video-style" value={style} onChange={event => setStyle(event.target.value)}>
-                {STYLE_OPTIONS.map(option => <option key={option} value={option}>{option}</option>)}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="meta-video-frame">Format target</label>
-              <select id="meta-video-frame" value={frame} onChange={event => setFrame(event.target.value)}>
-                {FRAME_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </select>
-            </div>
-          </div>
-
-          <div className="meta-video-actions">
-            <button type="button" className="meta-video-copy" onClick={copyPrompt} disabled={!finalPrompt}>
-              {copied ? <Check size={17}/> : <Clipboard size={17}/>}
-              {copied ? "Copied" : "Copy prompt"}
-            </button>
-            <button type="button" className="meta-video-open" onClick={openProvider}>
-              Open {PROVIDERS[provider].name} <ExternalLink size={16}/>
-            </button>
-          </div>
-          {notice && <p className="meta-video-notice" role="status">{notice}</p>}
+      <section className="video-studio-project">
+        <div className="video-studio-section-heading"><div><div className="section-kicker">01 · PROJECT BRIEF</div><h2>Start your production</h2></div><span>{draft.scenes.length} scenes · {totalSeconds}s planned</span></div>
+        <label className="video-studio-field">Project title
+          <input value={draft.title} maxLength={120} onChange={event => updateDraft("title", event.target.value)} placeholder="e.g. The Last Dragon"/>
+        </label>
+        <label className="video-studio-field">Story idea / creative brief
+          <textarea value={draft.idea} maxLength={5000} rows={4} onChange={event => updateDraft("idea", event.target.value)} placeholder="Ilarawan ang kuwento, pangunahing characters, setting at gusto mong mangyari..."/>
+        </label>
+        <div className="video-studio-settings">
+          <label className="video-studio-field">Visual style
+            <select value={draft.style} onChange={event => updateDraft("style", event.target.value)}>{STYLE_OPTIONS.map(style => <option key={style}>{style}</option>)}</select>
+          </label>
+          <label className="video-studio-field">Aspect ratio
+            <select value={draft.aspectRatio} onChange={event => updateDraft("aspectRatio", event.target.value)}><option>16:9</option><option>9:16</option><option>1:1</option></select>
+          </label>
+          <label className="video-studio-field">Resolution target
+            <select value={draft.resolution} onChange={event => updateDraft("resolution", event.target.value)}><option>720p</option><option>1080p</option><option>4K</option></select>
+          </label>
+          <label className="video-studio-field">Frame rate target
+            <select value={draft.frameRate} onChange={event => updateDraft("frameRate", event.target.value)}><option>24 fps</option><option>30 fps</option><option>60 fps</option></select>
+          </label>
+          <label className="video-studio-field">Export container target
+            <select value={draft.format} onChange={event => updateDraft("format", event.target.value)}><option>MP4</option><option>WEBM</option></select>
+          </label>
         </div>
-
-        <aside className="meta-video-preview">
-          <div className="meta-video-preview-title"><Sparkles size={17}/><b>{mediaType === "video" ? "Video" : "Image"} prompt preview</b></div>
-          {finalPrompt ? <pre>{finalPrompt}</pre> : (
-            <div className="meta-video-empty">
-              {mediaType === "video" ? <Film size={30}/> : <ImageIcon size={30}/>}
-              <b>Your prompt will appear here</b>
-              <span>Maglagay ng subject, action, setting, at visual style.</span>
-            </div>
-          )}
-        </aside>
-      </div>
-
-      <section className="media-scorecard" aria-labelledby="media-scorecard-title">
-        <div className="media-scorecard-heading">
-          <div><div className="section-kicker">AFTER GENERATION</div><h2 id="media-scorecard-title">Result scorecard</h2><p>I-rate ang output ng {PROVIDERS[provider].name}. Naka-save ang scores sa browser na ito.</p></div>
-          <button type="button" className="media-score-reset" onClick={clearScores}><RotateCcw size={14}/> Reset</button>
+        <div className="video-studio-assets">
+          <div><FolderOpen size={19}/><span><b>Project media assets</b><small>Upload and manage images, source videos and supported media in My Files.</small></span></div>
+          <button type="button" onClick={onOpenFiles} disabled={!onOpenFiles}>Open My Files <ExternalLink size={15}/></button>
         </div>
-        <div className="media-score-grid">
-          {SCORE_FIELDS.map(([key, label]) => (
-            <label key={key} className="media-score-field">
-              <span>{label}</span>
-              <select aria-label={label} value={currentScore[key] || ""} onChange={event => updateScore(key, event.target.value)}>
-                <option value="">Not rated</option>
-                {[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value} / 5</option>)}
-              </select>
-            </label>
-          ))}
-        </div>
-        <p className="media-score-tip"><Star size={14}/> Gumamit ng parehong prompt sa Meta AI at Runway para patas ang comparison. I-rate ang bawat isa pagkatapos makita ang resulta.</p>
       </section>
 
-      <div className="meta-video-disclaimer">
-        <Info size={18}/>
-        <p><b>Importanteng limitasyon:</b> Hindi direktang kumokonekta o nagre-render ang GERSA sa Meta/Runway sa test version na ito. Walang automatic download o save sa My Files. Meta at Runway ang mismong gagawa ng media; maaaring mag-iba ang available features, credits, watermark at access depende sa account at region. Tingnan muna ang cost bago pindutin ang Generate. Hindi tayo mag-a-activate ng paid plan o API.</p>
-      </div>
+      <section className="video-studio-storyboard">
+        <div className="video-studio-section-heading"><div><div className="section-kicker">02 · STORYBOARD</div><h2>Scene builder</h2></div><button className="video-studio-add" type="button" onClick={addScene} disabled={draft.scenes.length >= MAX_SCENES}><Plus size={16}/> Add scene</button></div>
+        <p className="video-studio-help">Hatiin ang kuwento sa magkakasunod na eksena. Ang scene order at duration ay production plan pa lamang, hindi pa video timeline rendering.</p>
+        <div className="video-studio-scene-layout">
+          <nav className="video-studio-scene-list" aria-label="Storyboard scenes">
+            {draft.scenes.map((scene, index) => (
+              <button type="button" key={scene.id} className={selectedScene === index ? "video-studio-scene-tab active" : "video-studio-scene-tab"} onClick={() => setSelectedScene(index)}>
+                <span>{String(index + 1).padStart(2, "0")}</span><span><b>{scene.title || `Scene ${index + 1}`}</b><small>{scene.durationSeconds}s</small></span>
+              </button>
+            ))}
+          </nav>
+          {selected && <div className="video-studio-scene-editor">
+            <div className="video-studio-scene-editor-head"><b>Scene {selectedScene + 1}</b><div>
+              <button type="button" onClick={() => moveScene(selectedScene, -1)} disabled={selectedScene === 0} aria-label="Move scene up"><ArrowUp size={15}/></button>
+              <button type="button" onClick={() => moveScene(selectedScene, 1)} disabled={selectedScene === draft.scenes.length - 1} aria-label="Move scene down"><ArrowDown size={15}/></button>
+              <button type="button" onClick={() => removeScene(selectedScene)} disabled={draft.scenes.length <= 1} aria-label="Remove scene"><Trash2 size={15}/></button>
+            </div></div>
+            <div className="video-studio-settings">
+              <label className="video-studio-field">Scene title<input value={selected.title} maxLength={120} onChange={event => updateScene(selectedScene, "title", event.target.value)}/></label>
+              <label className="video-studio-field">Duration (seconds)<input type="number" min="1" max="600" value={selected.durationSeconds} onChange={event => updateScene(selectedScene, "durationSeconds", Math.min(600, Math.max(1, Number(event.target.value) || 1)))}/></label>
+            </div>
+            <label className="video-studio-field">Camera / shot direction<input value={selected.camera} maxLength={240} onChange={event => updateScene(selectedScene, "camera", event.target.value)} placeholder="Wide shot, close-up, tracking shot..."/></label>
+            <label className="video-studio-field">What happens in this scene?<textarea rows={3} maxLength={3000} value={selected.action} onChange={event => updateScene(selectedScene, "action", event.target.value)} placeholder="Describe character actions, movement and important events..."/></label>
+            <label className="video-studio-field">Visual generation prompt<textarea rows={3} maxLength={3000} value={selected.visualPrompt} onChange={event => updateScene(selectedScene, "visualPrompt", event.target.value)} placeholder="Describe character appearance, environment, lighting and visual continuity..."/></label>
+            <label className="video-studio-field">Dialogue / music / sound effects<textarea rows={2} maxLength={1500} value={selected.audioNotes} onChange={event => updateScene(selectedScene, "audioNotes", event.target.value)} placeholder="Dialogue, ambience, music or sound effect notes..."/></label>
+          </div>}
+        </div>
+      </section>
+
+      <section className="video-studio-handoff">
+        <div className="video-studio-section-heading"><div><div className="section-kicker">03 · GENERATOR HANDOFF</div><h2>Prepare prompts and test providers</h2></div></div>
+        <div className="media-provider-grid">
+          {Object.entries(PROVIDERS).map(([key, item]) => <button type="button" key={key} className={provider === key ? "media-provider-card selected" : "media-provider-card"} onClick={() => setProvider(key)} aria-pressed={provider === key}>
+            <span className="media-provider-top"><b>{item.name}</b>{provider === key && <Check size={16}/>}</span><span>{key === "meta" ? "Meta AI · Manual handoff" : "Runway · Manual handoff"}</span><small>{item.note}</small>
+          </button>)}
+        </div>
+        <div className="meta-video-disclaimer"><Info size={18}/><p><b>Rendering status:</b> GERSA currently prepares the storyboard and production prompts only. The selected provider opens separately; you must generate and download media there. No in-app video editor, timeline rendering, audio assembly or final MP4/WEBM export is connected yet.</p></div>
+      </section>
+
+      <section className="video-studio-export">
+        <div className="video-studio-section-heading"><div><div className="section-kicker">04 · PRODUCTION PLAN</div><h2>Preview and export storyboard</h2></div></div>
+        <div className="video-studio-export-actions">
+          <button type="button" onClick={copyPlan}><Clipboard size={16}/>{copied ? "Copied" : "Copy production plan"}</button>
+          <button type="button" onClick={exportPlan}><Download size={16}/> Export plan (.txt)</button>
+          <button type="button" onClick={() => window.open(PROVIDERS[provider].url, "_blank", "noopener,noreferrer")}><ExternalLink size={16}/> Open {PROVIDERS[provider].name}</button>
+        </div>
+        <pre className="video-studio-plan-preview">{productionPlan}</pre>
+      </section>
+
+      <section className="media-scorecard" aria-labelledby="media-scorecard-title">
+        <div className="media-scorecard-heading"><div><div className="section-kicker">AFTER GENERATION</div><h2 id="media-scorecard-title">Result scorecard</h2><p>I-rate ang output ng {PROVIDERS[provider].name}. Naka-save ang scores sa browser na ito.</p></div><button type="button" className="media-score-reset" onClick={clearScores}><RotateCcw size={14}/> Reset</button></div>
+        <div className="media-score-grid">{SCORE_FIELDS.map(([key, label]) => <label key={key} className="media-score-field"><span>{label}</span><select aria-label={label} value={currentScore[key] || ""} onChange={event => updateScore(key, event.target.value)}><option value="">Not rated</option>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value} / 5</option>)}</select></label>)}</div>
+        <p className="media-score-tip"><Star size={14}/> Gumamit ng parehong production prompt sa bawat provider para patas ang comparison.</p>
+      </section>
+
+      {notice && <p className="meta-video-notice" role="status">{notice}</p>}
+      <p className="video-studio-local-note">Privacy note: Ang draft at scorecard ay browser-local storage sa device na ito. Hindi pa ito cloud-synced o shared across devices. I-export ang plan bilang backup.</p>
     </section>
   );
 }
