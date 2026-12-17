@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getProviderDefinition, getProviderRegistry, isProviderConfiguredForAutomaticRouting, resolveProviderId } from "./registry.js";
+import { getProviderDefinition, getProviderRegistry, isProviderConfiguredForAutomaticRouting, isProviderEligibleForAutomaticFallback, resolveProviderId } from "./registry.js";
 import { classifyProviderFailure, isSafeAutomaticFallbackFailure } from "./router-policy.js";
 
 describe("GERSA provider registry", () => {
@@ -21,6 +21,9 @@ describe("GERSA provider registry", () => {
     expect(resolveProviderId(" CLAUDE ")).toBe("anthropic");
     expect(isProviderConfiguredForAutomaticRouting("groq", { GROQ_API_KEY: "configured" })).toBe(true);
     expect(isProviderConfiguredForAutomaticRouting("gemini", { GEMINI_API_KEY: "configured" })).toBe(true);
+    expect(isProviderEligibleForAutomaticFallback("groq", { GROQ_API_KEY: "configured" })).toBe(true);
+    expect(isProviderEligibleForAutomaticFallback("openai", { OPENAI_API_KEY: "configured" })).toBe(false);
+    expect(isProviderEligibleForAutomaticFallback("gemini", { GEMINI_API_KEY: "configured" })).toBe(false);
   });
 });
 
