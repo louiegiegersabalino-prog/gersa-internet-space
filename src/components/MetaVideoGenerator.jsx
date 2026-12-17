@@ -276,7 +276,8 @@ export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain 
 
       <section className="video-studio-export">
         <div className="video-studio-section-heading"><div><div className="section-kicker">04 · PRODUCTION PLAN</div><h2>Preview and export storyboard</h2></div></div>
-        <div className="video-studio-export-actions">\n          <button type="button" onClick={sendBriefToBrain} disabled={!onSendToBrain}><Sparkles size={16}/> Send brief to One Brain</button>
+        <div className="video-studio-export-actions">
+          <button type="button" onClick={sendBriefToBrain} disabled={!onSendToBrain}><Sparkles size={16}/> Send brief to One Brain</button>
           <button type="button" onClick={copyPlan}><Clipboard size={16}/>{copied ? "Copied" : "Copy production plan"}</button>
           <button type="button" onClick={exportPlan}><Download size={16}/> Export plan (.txt)</button>
           <button type="button" onClick={() => window.open(PROVIDERS[provider].url, "_blank", "noopener,noreferrer")}><ExternalLink size={16}/> Open {PROVIDERS[provider].name}</button>
