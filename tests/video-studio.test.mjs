@@ -39,12 +39,13 @@ describe("GERSA Video Studio storyboard helpers", () => {
       title: "Dragon",
       idea: "A dragon guards a mountain",
       provider: "Meta AI",
-      settings: { aspectRatio: "9:16", resolution: "1080p", frameRate: "30 fps", format: "MP4" },
+      settings: { style: "Anime", aspectRatio: "9:16", resolution: "1080p", frameRate: "30 fps", format: "MP4" },
       scenes: [{ title: "Arrival", durationSeconds: 12, action: "Dragon lands", camera: "Wide shot", visualPrompt: "Stormy mountain", audioNotes: "Thunder" }]
     });
     expect(document).toContain("Project: Dragon");
     expect(document).toContain("Planned duration: 12 seconds");
     expect(document).toContain("SCENE 1: Arrival");
+    expect(document).toContain("Visual style: Anime");
     expect(document).toContain("Aspect ratio: 9:16");
     expect(document).toContain("no video rendered");
   });
