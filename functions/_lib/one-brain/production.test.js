@@ -63,7 +63,9 @@ describe("GERSA production One Brain composition", () => {
     expect(result.capability).toBe("video_generation");
     expect(runEngineFn).toHaveBeenCalledTimes(1);
     expect(runEngineFn.mock.calls[0][0].message).toContain("prompt only");
-    expect(runEngineFn.mock.calls[0][0].message).toContain("https://www.meta.ai/");
+    expect(runEngineFn.mock.calls[0][0].message).toContain("Keep the workflow inside GERSA as the product target.");
+    expect(runEngineFn.mock.calls[0][0].message).toContain("native in-site rendering is not connected yet");
+    expect(runEngineFn.mock.calls[0][0].message).not.toContain("https://www.meta.ai/");
     expect(result.output.reply.reply).toContain("VIDEO PROMPT");
   });
   it("reports image generation unavailable when the Workers AI binding is missing", async () => {
