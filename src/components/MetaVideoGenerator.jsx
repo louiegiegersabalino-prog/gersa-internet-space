@@ -153,6 +153,11 @@ function readDraft(userId) {
   };
 }
 
+function readUsage(userId) {
+  const value = readJson(`${USAGE_KEY}:${userId || "local"}`, []);
+  return Array.isArray(value) ? value.filter(item => item && typeof item === "object") : [];
+}
+
 function readScores(userId) {
   return readJson(`${SCORE_KEY}:${userId || "local"}`, {});
 }
@@ -162,7 +167,7 @@ export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain 
   const [providerFilter, setProviderFilter] = useState("all");
   const [draft, setDraft] = useState(() => readDraft(userId));
   const [scores, setScores] = useState(() => readScores(userId));
-  const [usage, setUsage] = useState(() => readJson(`${USAGE_KEY}:${userId || "local"}`, []));
+  const [usage, setUsage] = useState(() => readUsage(userId));
   const [usageVideos, setUsageVideos] = useState("1");
   const [usageCredits, setUsageCredits] = useState("");
   const [copied, setCopied] = useState(false);
