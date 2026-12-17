@@ -361,7 +361,7 @@ export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain 
         <div className="video-studio-section-heading"><div><div className="section-kicker">03 · AI VIDEO TEST LAB</div><h2>Compare video generators</h2></div></div>
         <div className="media-provider-grid">
           {Object.entries(PROVIDERS).map(([key, item]) => <button type="button" key={key} className={provider === key ? "media-provider-card selected" : "media-provider-card"} onClick={() => setProvider(key)} aria-pressed={provider === key}>
-            <span className="media-provider-top"><b>{item.name}</b>{provider === key && <Check size={16}/>}</span><span>{key === "gersa" ? "Future in-site rendering target" : `${item.name} · Manual test`}</span><small>{item.note}</small>
+            <span className="media-provider-top"><b>{item.name}</b>{provider === key && <Check size={16}/>}</span><span>{item.tier || (key === "gersa" ? "Future in-site rendering target" : "Manual test")}</span><small>{item.note}</small>
           </button>)}
         </div>
         <div className="meta-video-disclaimer"><Info size={18}/><p><b>Testing status:</b> Choose a provider, copy the same production plan, then open its website and generate manually. GERSA does not automatically send your private files or prompts to these providers. Check account availability, credits, terms and possible charges before generating. Native GERSA rendering, in-app timeline rendering, audio assembly and final MP4/WEBM export are not connected yet.</p></div>
