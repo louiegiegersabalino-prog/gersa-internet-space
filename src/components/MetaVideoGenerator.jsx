@@ -373,8 +373,8 @@ export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain 
         <div className="video-studio-section-heading"><div><div className="section-kicker">03 · ONE VIDEO GENERATOR</div><h2>Choose your video AI</h2><p className="video-studio-help">Iisang GERSA Video Studio, maraming provider. Piliin ang libreng option o paid option.</p></div></div>
         <div className="video-provider-filters" role="group" aria-label="Filter video providers">
           <button type="button" className={providerFilter === "all" ? "active" : ""} onClick={() => setProviderFilter("all")}>All providers</button>
-          <button type="button" className={providerFilter === "free" ? "active" : ""} onClick={() => setProviderFilter("free")}>FREE</button>
-          <button type="button" className={providerFilter === "paid" ? "active" : ""} onClick={() => setProviderFilter("paid")}>PAID</button>
+          <button type="button" className={providerFilter === "free" ? "active" : ""} onClick={() => { setProviderFilter("free"); const first = providerEntries.find(entry => entry.freeAccess); if (first) setProvider(first.key); }}>FREE</button>
+          <button type="button" className={providerFilter === "paid" ? "active" : ""} onClick={() => { setProviderFilter("paid"); const first = providerEntries.find(entry => entry.paidAccess); if (first) setProvider(first.key); }}>PAID</button>
         </div>
         <div className="video-provider-legend"><span className="provider-badge free">FREE</span><span className="provider-badge mixed">FREE + PAID</span><span className="provider-badge paid">PAID</span><span className="provider-badge local">FREE · LOCAL</span><span className="provider-badge planned">PLANNED</span></div>
         <div className="media-provider-grid">
