@@ -37,6 +37,7 @@ export function buildStoryboardDocument({ title, idea, scenes, settings, provide
     `Creative brief: ${String(idea || "Not provided").trim()}`,
     "",
     "OUTPUT SETTINGS (targets only; no video rendered by this document)",
+    `Visual style: ${settings?.style || "Cinematic realistic"}`,
     `Aspect ratio: ${settings?.aspectRatio || "16:9"}`,
     `Resolution: ${settings?.resolution || "1080p"}`,
     `Frame rate: ${settings?.frameRate || "30 fps"}`,
