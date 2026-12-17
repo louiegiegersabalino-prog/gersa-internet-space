@@ -162,7 +162,69 @@ function readScores(userId) {
   return readJson(`${SCORE_KEY}:${userId || "local"}`, {});
 }
 
-export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain }) {
+function buildImportedVideoDraft(handoff) {
+  const project = handoff?.project || {};
+  const details = handoff?.details || {};
+  const characters = Array.isArray(details.characters) ? details.characters : [];
+  const episodes = Array.isArray(details.episodes) ? details.episodes : [];
+  const sourceScenes = Array.isArray(details.scenes) ? details.scenes : [];
+  const characterText = characters.map(character => [
+    character.name,
+    character.age_range ? `Age: ${character.age_range}` : "",
+    character.personality ? `Personality: ${character.personality}` : "",
+    character.visual_description ? `Visual identity: ${character.visual_description}` : "",
+    character.reference_image_path ? `Private reference image: ${character.reference_image_path}` : ""
+  ].filter(Boolean).join(" — ")).join("\\n");
+  const episodeText = episodes.map(episode => [
+    `Episode ${episode.episode_number || ""}: ${episode.title || "Untitled"}`,
+    episode.synopsis || ""
+  ].filter(Boolean).join("\\n")).join("\\n\\n");
+  const scenes = normalizeStoryboard(sourceScenes.map((scene, index) => {
+    const keys = Array.isArray(scene.metadata?.character_keys) ? scene.metadata.character_keys : [];
+    const linkedCharacters = characters.filter(character => keys.includes(character.character_key));
+    const referenceImages = [
+      ...linkedCharacters.map(character => character.reference_image_path),
+      ...(Array.isArray(scene.metadata?.reference_image_paths) ? scene.metadata.reference_image_paths : []),
+      ...(Array.isArray(scene.metadata?.referenceImages) ? scene.metadata.referenceImages : [])
+    ].filter(value => typeof value === "string" && value.trim());
+    const plan = scene.metadata?.scene_plan || {};
+    const dialogue = Array.isArray(scene.dialogue)
+      ? scene.dialogue.map(line => `${line.speaker || "Speaker"}: ${line.line || ""}`).join("\\n")
+      : "";
+    return {
+      id: scene.id || `imported-scene-${index + 1}`,
+      title: scene.title || `Scene ${scene.scene_number || index + 1}`,
+      durationSeconds: Number.isInteger(scene.duration_seconds) ? scene.duration_seconds : 8,
+      action: [scene.purpose, scene.location, scene.time_of_day, scene.action].filter(Boolean).join(" · "),
+      camera: [plan.shot_type, plan.camera_angle, plan.camera_movement].filter(Boolean).join(", ") || "Cinematic shot",
+      visualPrompt: [scene.positive_prompt, scene.negative_prompt ? `Avoid: ${scene.negative_prompt}` : ""].filter(Boolean).join("\\n"),
+      audioNotes: [dialogue, ...(Array.isArray(plan.audio_cues) ? plan.audio_cues : [])].filter(Boolean).join("\\n"),
+      referenceImages
+    };
+  }));
+  const styleText = String(project.visual_style || "").toLowerCase();
+  const style = STYLE_OPTIONS.find(option => option.toLowerCase() === styleText)
+    || STYLE_OPTIONS.find(option => styleText && option.toLowerCase().includes(styleText))
+    || STYLE_OPTIONS[0];
+  const idea = [
+    project.premise || "",
+    episodeText ? `EPISODES\\n${episodeText}` : "",
+    characterText ? `CHARACTER REFERENCES\\n${characterText}` : ""
+  ].filter(Boolean).join("\\n\\n").slice(0, 5000);
+  return {
+    title: String(project.title || "Imported GERSA story project").slice(0, 120),
+    idea,
+    style,
+    aspectRatio: ["16:9", "9:16", "1:1"].includes(project.metadata?.production_profile?.aspectRatio)
+      ? project.metadata.production_profile.aspectRatio : "16:9",
+    resolution: "1080p",
+    frameRate: "30 fps",
+    format: "MP4",
+    scenes: scenes.length ? scenes : [createStoryboardScene(0)]
+  };
+}
+
+export default function MetaVideoGenerator({ userId, handoff, onOpenFiles, onSendToBrain }) {
   const [provider, setProvider] = useState("meta");
   const [providerFilter, setProviderFilter] = useState("all");
   const [draft, setDraft] = useState(() => readDraft(userId));
@@ -173,6 +235,15 @@ export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain 
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState("");
   const [selectedScene, setSelectedScene] = useState(0);
+
+  useEffect(() => {
+    if (!handoff || handoff.source !== "story-scene-creator") return;
+    const importedDraft = buildImportedVideoDraft(handoff);
+    setDraft(importedDraft);
+    setSelectedScene(0);
+    const referenceCount = importedDraft.scenes.reduce((total, scene) => total + scene.referenceImages.length, 0);
+    setNotice(`Na-import ang "${importedDraft.title}" mula sa Story & Scene Creator kasama ang ${importedDraft.scenes.length} scenes at ${referenceCount} image reference path(s). Hindi pa awtomatikong ipinapadala ang private images sa provider.`);
+  }, [handoff]);
 
   useEffect(() => {
     try {
@@ -347,8 +418,8 @@ export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain 
       <header className="meta-video-heading">
         <div>
           <div className="section-kicker">GERSA CREATIVE PRODUCTION</div>
-          <h1>GERSA Video Studio</h1>
-          <p>Plan your story, arrange scenes, prepare prompts and organize media assets in one workspace.</p>
+          <h1>GERSA Video Generator</h1>
+          <p>Receive a prepared project from Story & Scene Creator, choose a video provider, and prepare generation.</p>
         </div>
         <div className="meta-video-mark"><Sparkles size={25}/></div>
       </header>
@@ -414,6 +485,7 @@ export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain 
             <label className="video-studio-field">What happens in this scene?<textarea rows={3} maxLength={3000} value={selected.action} onChange={event => updateScene(selectedScene, "action", event.target.value)} placeholder="Describe character actions, movement and important events..."/></label>
             <label className="video-studio-field">Visual generation prompt<textarea rows={3} maxLength={3000} value={selected.visualPrompt} onChange={event => updateScene(selectedScene, "visualPrompt", event.target.value)} placeholder="Describe character appearance, environment, lighting and visual continuity..."/></label>
             <label className="video-studio-field">Dialogue / music / sound effects<textarea rows={2} maxLength={1500} value={selected.audioNotes} onChange={event => updateScene(selectedScene, "audioNotes", event.target.value)} placeholder="Dialogue, ambience, music or sound effect notes..."/></label>
+            {selected.referenceImages?.length > 0 && <div className="video-studio-imported-references"><b>Imported image references ({selected.referenceImages.length})</b>{selected.referenceImages.map((path, index) => <small key={`${path}-${index}`}>{path}</small>)}<small>Private storage references are preserved. Secure signed-image transfer to a video provider is not connected yet.</small></div>}
           </div>}
         </div>
       </section>
