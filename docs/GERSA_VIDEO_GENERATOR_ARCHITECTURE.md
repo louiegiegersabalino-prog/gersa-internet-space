@@ -84,3 +84,18 @@ Official references:
 
 ## Release boundary
 This is an architecture and verification plan, not a claim that a native generator is already working. Keep all changes in the review branch. Do not merge, deploy to production, alter Supabase policies, change Cloudflare settings, or activate paid services without explicit approval.
+
+## Video generation usage dashboard and accounting
+
+### Current Video Studio implementation
+- The member-facing Video Usage Dashboard records completed manual generations, the selected provider, the number of videos, and optional credits reported by the member.
+- These entries are browser-local per signed-in user/device and are explicitly marked **Manual**. They are not verified provider billing records, do not debit a GERSA wallet, and do not automatically read external provider balances.
+- Do not aggregate browser-local records as platform-wide usage or present them as authoritative admin analytics.
+
+### Required server-backed usage ledger (future phase; not enabled by this PR)
+- Add a server-owned usage ledger keyed by authenticated user, provider, generation/job ID, timestamp, status, output count, provider-reported usage units, currency, and actual provider cost where the provider API supplies authoritative values.
+- Record a distinct source/verification state: `provider_api_verified`, `member_manual`, or `estimated`. Never mix these totals without clear labels.
+- Members may read only their own ledger rows. Writes for API-backed jobs must be performed by authenticated server functions after provider responses/webhooks are verified; do not trust client-submitted cost or credit values as billable truth.
+- Admin-wide totals must be served only by a server-side endpoint that validates Supabase `app_metadata.role === "admin"`. Ordinary members must not receive cross-user rows or aggregate totals from a client-visible query.
+- Add retention, idempotency, provider reconciliation, refunds/failed-job handling, and audit logs before using this ledger for billing or wallet deductions.
+- No database migration, RLS policy, billing, wallet debit, provider API, or admin dashboard data source is activated by the current PR.
