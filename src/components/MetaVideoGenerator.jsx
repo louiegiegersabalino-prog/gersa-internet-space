@@ -12,6 +12,11 @@ import {
 import "./MetaVideoGenerator.css";
 
 const PROVIDERS = {
+  gersa: {
+    name: "GERSA Native (planned)",
+    url: null,
+    note: "Primary GERSA-native target. In-site rendering is not connected yet; no external provider is opened."
+  },
   meta: {
     name: "Meta AI",
     url: "https://www.meta.ai/",
@@ -65,7 +70,7 @@ function readScores(userId) {
 }
 
 export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain }) {
-  const [provider, setProvider] = useState("meta");
+  const [provider, setProvider] = useState("gersa");
   const [draft, setDraft] = useState(() => readDraft(userId));
   const [scores, setScores] = useState(() => readScores(userId));
   const [copied, setCopied] = useState(false);
@@ -98,6 +103,7 @@ export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain 
     scenes: draft.scenes,
     provider: PROVIDERS[provider].name,
     settings: {
+      style: draft.style,
       aspectRatio: draft.aspectRatio,
       resolution: draft.resolution,
       frameRate: draft.frameRate,
@@ -265,13 +271,13 @@ export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain 
       </section>
 
       <section className="video-studio-handoff">
-        <div className="video-studio-section-heading"><div><div className="section-kicker">03 · GENERATOR HANDOFF</div><h2>Prepare prompts and test providers</h2></div></div>
+        <div className="video-studio-section-heading"><div><div className="section-kicker">03 · GERSA-NATIVE GENERATION TARGET</div><h2>GERSA first · optional provider comparison</h2></div></div>
         <div className="media-provider-grid">
           {Object.entries(PROVIDERS).map(([key, item]) => <button type="button" key={key} className={provider === key ? "media-provider-card selected" : "media-provider-card"} onClick={() => setProvider(key)} aria-pressed={provider === key}>
-            <span className="media-provider-top"><b>{item.name}</b>{provider === key && <Check size={16}/>}</span><span>{key === "meta" ? "Meta AI · Manual handoff" : "Runway · Manual handoff"}</span><small>{item.note}</small>
+            <span className="media-provider-top"><b>{item.name}</b>{provider === key && <Check size={16}/>}</span><span>{key === "gersa" ? "Primary in-site workflow target" : `${item.name} · Optional manual comparison`}</span><small>{item.note}</small>
           </button>)}
         </div>
-        <div className="meta-video-disclaimer"><Info size={18}/><p><b>Rendering status:</b> GERSA currently prepares the storyboard and production prompts only. The selected provider opens separately; you must generate and download media there. No in-app video editor, timeline rendering, audio assembly or final MP4/WEBM export is connected yet.</p></div>
+        <div className="meta-video-disclaimer"><Info size={18}/><p><b>Rendering status:</b> GERSA-native video rendering is the primary target but is not connected yet. Storyboard and prompt preparation work inside GERSA; Meta AI and Runway remain optional manual comparison paths only. No in-app timeline rendering, audio assembly or final MP4/WEBM export is connected yet.</p></div>
       </section>
 
       <section className="video-studio-export">
@@ -280,7 +286,7 @@ export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain 
           <button type="button" onClick={sendBriefToBrain} disabled={!onSendToBrain}><Sparkles size={16}/> Send brief to One Brain</button>
           <button type="button" onClick={copyPlan}><Clipboard size={16}/>{copied ? "Copied" : "Copy production plan"}</button>
           <button type="button" onClick={exportPlan}><Download size={16}/> Export plan (.txt)</button>
-          <button type="button" onClick={() => window.open(PROVIDERS[provider].url, "_blank", "noopener,noreferrer")}><ExternalLink size={16}/> Open {PROVIDERS[provider].name}</button>
+          {PROVIDERS[provider].url && <button type="button" onClick={() => window.open(PROVIDERS[provider].url, "_blank", "noopener,noreferrer")}><ExternalLink size={16}/> Open {PROVIDERS[provider].name}</button>}
         </div>
         <pre className="video-studio-plan-preview">{productionPlan}</pre>
       </section>
