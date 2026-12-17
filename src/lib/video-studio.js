@@ -8,7 +8,8 @@ export function createStoryboardScene(index = 0) {
     action: "",
     camera: "Cinematic medium shot",
     visualPrompt: "",
-    audioNotes: ""
+    audioNotes: "",
+    referenceImages: []
   };
 }
 
@@ -23,7 +24,10 @@ export function normalizeStoryboard(value) {
     action: typeof scene?.action === "string" ? scene.action.slice(0, 3000) : "",
     camera: typeof scene?.camera === "string" ? scene.camera.slice(0, 240) : "Cinematic medium shot",
     visualPrompt: typeof scene?.visualPrompt === "string" ? scene.visualPrompt.slice(0, 3000) : "",
-    audioNotes: typeof scene?.audioNotes === "string" ? scene.audioNotes.slice(0, 1500) : ""
+    audioNotes: typeof scene?.audioNotes === "string" ? scene.audioNotes.slice(0, 1500) : "",
+    referenceImages: Array.isArray(scene?.referenceImages)
+      ? scene.referenceImages.filter(value => typeof value === "string" && value.trim()).slice(0, 10).map(value => value.trim().slice(0, 512))
+      : []
   }));
 }
 
@@ -55,7 +59,8 @@ export function buildStoryboardDocument({ title, idea, scenes, settings, provide
       `Camera: ${scene.camera || "Not specified"}`,
       `Action: ${scene.action || "Not specified"}`,
       `Visual prompt: ${scene.visualPrompt || "Not specified"}`,
-      `Audio notes: ${scene.audioNotes || "Not specified"}`
+      `Audio notes: ${scene.audioNotes || "Not specified"}`,
+      `Reference image storage paths: ${scene.referenceImages.length ? scene.referenceImages.join("; ") : "None attached"}`
     );
   });
   lines.push(
