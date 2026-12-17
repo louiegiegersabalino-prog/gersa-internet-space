@@ -15,29 +15,54 @@ const PROVIDERS = {
   meta: {
     name: "Meta AI",
     url: "https://www.meta.ai/",
-    note: "First test option. Availability of video tools varies by account and region; confirm any credit or usage limit before generating."
+    note: "Free consumer access may be available; exact video limits, regional access, watermark and terms are not publicly guaranteed. Manual account-based test only."
+  },
+  googleFlow: {
+    name: "Google Flow",
+    url: "https://labs.google/fx/tools/flow",
+    note: "FREE DAILY: 50 Flow credits for non-subscribers. Video generation may be unavailable during peak hours; credits and model costs can change."
+  },
+  googleVids: {
+    name: "Google Vids",
+    url: "https://vids.new/",
+    note: "FREE OFFER: up to 25 AI videos through January 31, 2027 for personal Google and Workspace accounts. Offer is temporary, not a GERSA API."
+  },
+  krea: {
+    name: "Krea",
+    url: "https://www.krea.ai/",
+    note: "FREE DAILY: 100 units/day on Free plan; video models are listed, but each model has its own unit cost and limits. Check before generating."
+  },
+  pixverse: {
+    name: "PixVerse",
+    url: "https://app.pixverse.ai/",
+    note: "FREE DAILY: official FAQ lists 60 credits/day for members and 30/day for non-members. Credits expire daily; check model cost and watermark."
+  },
+  firefly: {
+    name: "Adobe Firefly",
+    url: "https://firefly.adobe.com/",
+    note: "LIMITED FREE: Adobe offers a limited free video/AI Assistant experience; exact free video allowance is not clearly published. Verify before use."
   },
   kling: {
     name: "Kling AI",
     url: "https://kling.ai/",
-    note: "Test character consistency, motion, and scene continuity. Free credits depend on account eligibility and current balance."
+    note: "LIMITED FREE ACCESS: free credits depend on account eligibility and current offers. Confirm remaining credits and any charge before generating."
   },
   runway: {
     name: "Runway",
     url: "https://runway.com/",
-    note: "Test cinematic motion and visual quality. Check the current plan, remaining credits, and pricing before generating; free access can change."
+    note: "ONE-TIME FREE TRIAL: published Free tier has 125 credits, not a daily renewable allowance. Check current plan and credit balance."
   },
-  googleVids: {
-    name: "Google Vids / Veo",
-    url: "https://workspace.google.com/products/vids/",
-    note: "Test Veo-powered clips and generated audio where available. Free access and regional eligibility must be checked in the Google account."
+  wan: {
+    name: "WanGP (Local)",
+    url: "https://github.com/deepbeepmeep/WanGP",
+    note: "FREE OPEN-SOURCE: run supported Wan and other video models on your own computer/GPU. No per-video API fee, but hardware and electricity are required."
   },
   gersa: {
     name: "GERSA Native (planned)",
     url: null,
     note: "Future in-site rendering target. Native video generation is not connected yet."
   }
-};
+};;
 const STYLE_OPTIONS = ["Cinematic realistic", "Hollywood action", "Sci-fi", "Fantasy", "Anime", "3D animation", "Documentary", "Product commercial"];
 const STORAGE_KEY = "gersa.video-studio.draft.v1";
 const SCORE_KEY = "gersa.media-test-lab.v1";
