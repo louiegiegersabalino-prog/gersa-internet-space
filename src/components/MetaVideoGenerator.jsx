@@ -128,7 +128,7 @@ export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain 
     const message = [
       "Create a video from this storyboard. Refine it into a coherent, ready-to-paste video-generation prompt. Preserve scene order, character identity, visual continuity, and the creative brief. Return the prompt and concise suggested settings. Do not claim to render or export the video.",
       productionPlan
-    ].join("\\n\\n");
+    ].join("\n\n");
     onSendToBrain?.(message);
     setNotice("Nailagay ang storyboard brief sa GERSA AI chat composer. Pindutin ang Send para iproseso ng One Brain.");
   }
