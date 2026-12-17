@@ -47,3 +47,33 @@ The router must not:
 - Paid/unknown providers are not selected by automatic routing.
 - Retryable failures are distinguished from authentication and request errors.
 - No database migration, billing, new provider key, external upload, paid API, or production deployment is activated by this foundation.
+
+## Free-model catalog research: RitOnchain
+
+Reference reviewed: https://github.com/RitOnchain/awesome-free-ai-apis
+
+The repository README currently describes 89 providers and 458 free model routes (263 distinct models), grouped into permanent free tiers, renewing credits, and one-time trials. It also tracks rate limits, signup requirements, API compatibility, provider changes, and discontinued free tiers. These are catalog-maintained figures, not GERSA entitlements or guaranteed quotas. Its displayed verification date is 2026-12-10; every provider entry must be rechecked before GERSA relies on it.
+
+### Adopt these catalog features
+- Provider lifecycle classes: permanent free tier, renewable allowance, limited one-time trial, paid-only, and discontinued.
+- Capability matrix: text/chat, reasoning, coding, vision, embeddings, speech, image, and video. A listed model is only a candidate; GERSA must verify its actual API contract before routing.
+- Rate-limit metadata: RPM, RPD, TPM, TPD, concurrency, reset window, and provider-specific Retry-After behavior when published.
+- Access friction: email/OAuth, phone verification, payment method required, no-account access, and region restrictions.
+- API compatibility: OpenAI-compatible, Anthropic-compatible, or provider-native. Compatibility alone does not establish equivalent behavior or permissions.
+- Change history and graveyard: record when a free tier changes, is paused, or ends; never leave an expired offer marked active.
+- Failover candidates: allow multiple hosts for a model only after checking model identity, quality, data policy, region, rate limits, and free eligibility independently.
+
+### GERSA verification record
+Every candidate needs: provider name, official docs/pricing URL, exact model ID, capability evidence, free-tier class, quota and reset period (or unknown), card/phone requirement, region eligibility, commercial/multi-user terms, data retention/training policy, last-verified timestamp, verification status, and reviewer/source.
+
+Use statuses: discovered, docs-reviewed, account-verified, zero-cost-tested, approved, paused, expired. Discovery in a public catalog is never enough to enable routing.
+
+### Hard safeguards
+- Do not treat the README aggregate request/token estimates as a pool GERSA can consume.
+- Do not use a trial requiring payment details as a free production route.
+- Do not use user-specific API keys as shared infrastructure or proxy one person's free quota for all GERSA members.
+- No automatic rotation across providers until each provider explicitly permits the intended multi-user/commercial use and the privacy review is complete.
+- Respect the source repo's data license and attribution requirements if curated provider data is copied. Prefer maintaining GERSA's own reviewed records rather than importing the whole catalog blindly.
+- Check official provider docs and account console at implementation time; free tiers can change or disappear.
+
+**Decision:** Use RitOnchain as a discovery and review checklist, not as a live dependency or source of guaranteed free capacity. Start with a small, manually verified shortlist rather than integrating all 89 providers.
