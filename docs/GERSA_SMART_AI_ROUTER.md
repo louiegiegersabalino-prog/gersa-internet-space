@@ -24,7 +24,7 @@ FreeLLMAPI describes itself as a personal experimentation/learning proxy, not a 
 The registry reports only whether a server-side key is configured and the selected model label. It never returns key values. A configured key does not prove that the provider is free, available, compliant for multi-user use, or within quota.
 
 ## Safe fallback policy
-Automatic fallback is appropriate for transient rate limits, upstream 5xx failures, network failures, unsupported regions, or unavailable models. Authentication failures and invalid requests are not treated as recoverable automatic-fallback conditions. The existing explicit FALLBACK_AI_PROVIDER environment setting remains backward-compatible; deployments that configure it retain their current override behavior.
+Automatic fallback is appropriate for transient rate limits, upstream 5xx failures, network failures, unsupported regions, or unavailable models. Authentication failures and invalid requests are not treated as recoverable automatic-fallback conditions. The explicit FALLBACK_AI_PROVIDER setting is honored only when it names a configured provider approved for free-first automatic fallback (currently Groq). Paid or cost-unverified providers are never accepted as automatic fallback targets.
 
 The router must not:
 - silently select a paid or cost-unknown provider;
