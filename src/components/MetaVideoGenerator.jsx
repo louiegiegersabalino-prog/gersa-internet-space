@@ -60,14 +60,14 @@ function readDraft(userId) {
   };
 }
 
-function readScores() {
-  return readJson(SCORE_KEY, {});
+function readScores(userId) {
+  return readJson(`${SCORE_KEY}:${userId || "local"}`, {});
 }
 
 export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain }) {
   const [provider, setProvider] = useState("meta");
   const [draft, setDraft] = useState(() => readDraft(userId));
-  const [scores, setScores] = useState(readScores);
+  const [scores, setScores] = useState(() => readScores(userId));
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState("");
   const [selectedScene, setSelectedScene] = useState(0);
@@ -177,7 +177,7 @@ export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain 
   function updateScore(field, value) {
     const next = { ...scores, [scoreKey]: { ...currentScore, [field]: Number(value) } };
     setScores(next);
-    try { window.localStorage.setItem(SCORE_KEY, JSON.stringify(next)); }
+    try { window.localStorage.setItem(`${SCORE_KEY}:${userId || "local"}`, JSON.stringify(next)); }
     catch { setNotice("Hindi ma-save ang score sa browser na ito."); }
   }
 
