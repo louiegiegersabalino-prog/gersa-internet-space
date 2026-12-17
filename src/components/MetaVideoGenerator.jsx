@@ -413,19 +413,25 @@ export default function MetaVideoGenerator({ userId, handoff, onOpenFiles, onSen
         <div>
           <div className="section-kicker">GERSA CREATIVE PRODUCTION</div>
           <h1>GERSA Video Generator</h1>
-          <p>One-click destination for projects from Story & Scene Creator. Choose a verified free engine when available and generate without rebuilding scenes.</p>
+          <p>Direktang video-production workspace. Ang story, characters, scenes, prompts at image references ay manggagaling sa Story &amp; Scene Creator.</p>
         </div>
-        <div className="meta-video-mark"><Sparkles size={25}/></div>
+        <div className="meta-video-mark"><Film size={25}/></div>
       </header>
 
       <div className="video-studio-status" role="status">
         <span className="meta-video-status-dot"/>
-        <div><b>Video production workspace · Free-first</b><small>Story and scene planning stays in Story & Scene Creator. Native video generation is not connected yet; paid APIs remain disabled.</small></div>
+        <div>
+          <b>Free-first video generation</b>
+          <small>Inalis ang lumang AI Image &amp; Video Test Lab at manual provider website handoff. Walang paid API o billing na ia-activate.</small>
+        </div>
       </div>
 
       <section className="video-studio-project">
         <div className="video-studio-section-heading">
-          <div><div className="section-kicker">01 · INCOMING PROJECT</div><h2>{handoff?.source === "story-scene-creator" ? "Project received" : "Ready for a project"}</h2></div>
+          <div>
+            <div className="section-kicker">01 · IMPORTED PROJECT</div>
+            <h2>{handoff?.source === "story-scene-creator" ? "Project received" : "Waiting for your story project"}</h2>
+          </div>
           <span>{draft.scenes.length} scenes · {totalSeconds}s planned</span>
         </div>
         {handoff?.source === "story-scene-creator" ? (
@@ -433,8 +439,8 @@ export default function MetaVideoGenerator({ userId, handoff, onOpenFiles, onSen
             <div className="video-studio-imported-references">
               <b>{draft.title || "GERSA story project"}</b>
               <p>{draft.idea || "Story brief imported."}</p>
-              <small>Story, characters, scene prompts, dialogue, durations and image-reference paths were transferred automatically.</small>
-              <small>{draft.scenes.reduce((total, scene) => total + (scene.referenceImages?.length || 0), 0)} image reference path(s) included. Private images are not uploaded to a provider until a secure integration is available.</small>
+              <small>Characters, scene order, prompts, durations, dialogue and image-reference paths have been transferred from Story &amp; Scene Creator.</small>
+              <small>{draft.scenes.reduce((total, scene) => total + (scene.referenceImages?.length || 0), 0)} image reference path(s). Private media will only be sent to a provider through a secure, approved API integration.</small>
             </div>
             <div className="video-studio-settings">
               <div className="video-studio-field"><b>Visual style</b><span>{draft.style}</span></div>
@@ -442,72 +448,63 @@ export default function MetaVideoGenerator({ userId, handoff, onOpenFiles, onSen
               <div className="video-studio-field"><b>Target resolution</b><span>{draft.resolution}</span></div>
               <div className="video-studio-field"><b>Frame rate target</b><span>{draft.frameRate}</span></div>
             </div>
+            <div className="video-studio-scene-list">
+              <b>Scenes ready for generation</b>
+              {draft.scenes.map((scene, index) => (
+                <article className="video-studio-imported-references" key={scene.id || index}>
+                  <b>{index + 1}. {scene.title || `Scene ${index + 1}`} · {scene.durationSeconds}s</b>
+                  <p>{scene.visualPrompt || scene.action || "No scene prompt supplied."}</p>
+                  <small>{scene.referenceImages?.length || 0} image reference(s)</small>
+                </article>
+              ))}
+            </div>
           </>
         ) : (
-          <p className="video-studio-help">Bumalik sa Story & Scene Creator at buksan ang saved project. Pindutin ang Generate Video para awtomatikong maipasa rito ang buong project.</p>
+          <p className="video-studio-help">Pumunta sa Story &amp; Scene Creator, buksan ang natapos mong project, at pindutin ang Generate Video. Awtomatikong ipapasa rito ang project.</p>
         )}
         <div className="video-studio-assets">
-          <div><FolderOpen size={19}/><span><b>Project media assets</b><small>Source media stays private in My Files until a secure provider integration is available.</small></span></div>
+          <div><FolderOpen size={19}/><span><b>Project media assets</b><small>Mananatiling private ang source media hangga't walang secure provider API integration.</small></span></div>
           <button type="button" onClick={onOpenFiles} disabled={!onOpenFiles}>Open My Files <ExternalLink size={15}/></button>
         </div>
       </section>
 
-      <section className="video-studio-handoff">
-        <div className="video-studio-section-heading"><div><div className="section-kicker">02 · VIDEO ENGINE</div><h2>Select a video provider</h2><p className="video-studio-help">Free-first ang GERSA. Ang free website access ay hindi awtomatikong nangangahulugang may libreng API integration.</p></div></div>
-        <div className="video-provider-filters" role="group" aria-label="Filter video providers">
-          <button type="button" className={providerFilter === "all" ? "active" : ""} onClick={() => setProviderFilter("all")}>All providers</button>
-          <button type="button" className={providerFilter === "free" ? "active" : ""} onClick={() => { setProviderFilter("free"); const first = providerEntries.find(entry => entry.freeAccess); if (first) setProvider(first.key); }}>FREE / OPEN SOURCE</button>
-          <button type="button" className={providerFilter === "paid" ? "active" : ""} onClick={() => { setProviderFilter("paid"); const first = providerEntries.find(entry => entry.paidAccess); if (first) setProvider(first.key); }}>PAID (LATER)</button>
-        </div>
-        <div className="media-provider-grid">
-          {visibleProviders.map(({ key, item, badge }) => <button type="button" key={key} className={provider === key ? "media-provider-card selected" : "media-provider-card"} onClick={() => setProvider(key)} aria-pressed={provider === key}>
-            <span className="media-provider-top"><b>{item.name}</b>{provider === key && <Check size={16}/>}</span>
-            <span className="provider-card-meta"><span className={`provider-badge ${badge === "PAID" ? "paid" : badge === "FREE + PAID" ? "mixed" : badge === "FREE · LOCAL" ? "local" : badge === "PLANNED" ? "planned" : "free"}`}>{badge}</span><span>{item.tier}</span></span>
-            <small>{item.note}</small>
-          </button>)}
-        </div>
-        <div className="meta-video-disclaimer"><Info size={18}/><p><b>Integration status:</b> Wala pang verified free video-generation API o GPU renderer na nakakabit sa GERSA. Ang Flow, Krea at PixVerse entries ay provider destinations/test candidates lamang, hindi in-app API integrations. Hindi kami magpapanggap na nagge-generate ang GERSA o magpapadala ng private files sa external provider.</p></div>
-      </section>
-
       <section className="video-studio-export">
-        <div className="video-studio-section-heading"><div><div className="section-kicker">03 · GENERATION</div><h2>Generate your video</h2><p className="video-studio-help">Isang click ang target workflow. I-e-enable ang generation kapag may tunay na free engine na nakakonekta at nasubukan.</p></div></div>
-        <div className="video-studio-export-actions">
-          <button type="button" disabled title="A real free video-generation engine is not connected yet"><Film size={16}/> Generate Video · Engine not connected</button>
-          <button type="button" onClick={copyPlan}><Clipboard size={16}/>{copied ? "Copied" : "Copy video prompt"}</button>
-          <button type="button" onClick={exportPlan}><Download size={16}/> Export prompt (.txt)</button>
-          {PROVIDERS[provider].url && <button type="button" onClick={() => window.open(PROVIDERS[provider].url, "_blank", "noopener,noreferrer")}><ExternalLink size={16}/> Open {PROVIDERS[provider].name} manually</button>}
+        <div className="video-studio-section-heading">
+          <div>
+            <div className="section-kicker">02 · VIDEO GENERATION ENGINE</div>
+            <h2>Generate video</h2>
+            <p className="video-studio-help">Dito direktang tatakbo ang generation API kapag nakakabit na ang verified free provider.</p>
+          </div>
         </div>
-        <div className="video-studio-plan-preview">{productionPlan}</div>
-        <p className="video-usage-disclaimer">Walang paid fallback. Walang API billing. Hindi magsisimula ang paid generation nang walang hiwalay na pahintulot.</p>
-      </section>
-
-      <section className="media-scorecard" aria-labelledby="media-scorecard-title">
-        <div className="media-scorecard-heading"><div><div className="section-kicker">AFTER GENERATION</div><h2 id="media-scorecard-title">Result scorecard</h2><p>I-rate ang output ng {PROVIDERS[provider].name}. Naka-save ang scores sa browser na ito.</p></div><button type="button" className="media-score-reset" onClick={clearScores}><RotateCcw size={14}/> Reset</button></div>
-        <div className="media-score-grid">{SCORE_FIELDS.map(([key, label]) => <label key={key} className="media-score-field"><span>{label}</span><select aria-label={label} value={currentScore[key] || ""} onChange={event => updateScore(key, event.target.value)}><option value="">Not rated</option>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value} / 5</option>)}</select></label>)}</div>
-        <p className="media-score-tip"><Star size={14}/> Gumamit ng parehong production prompt at parehong settings sa bawat provider para patas ang comparison. I-rate lang pagkatapos mong makita ang aktuwal na output.</p>
+        <div className="video-studio-imported-references">
+          <b>Engine connection status</b>
+          <p>Wala pang verified free video-generation API o GPU renderer na nakakabit sa application. Hindi pa maaaring simulan ang tunay na render.</p>
+          <small>Hindi ito gumagamit ng external website buttons. Hindi rin gagalawin o aalisin ang kasalukuyang GERSA chat, image-generation at iba pang API endpoints.</small>
+        </div>
+        <div className="video-studio-export-actions">
+          <button type="button" disabled title="Waiting for a verified free video engine"><Film size={16}/> Generate Video · Engine not connected</button>
+          <button type="button" onClick={exportPlan}><Download size={16}/> Export project prompt (.txt)</button>
+        </div>
+        <p className="video-usage-disclaimer">Free-first only. Walang paid fallback, automatic purchase o API billing nang walang pahintulot.</p>
       </section>
 
       <section className="video-usage-dashboard" aria-labelledby="video-usage-title">
-        <div className="video-studio-section-heading"><div><div className="section-kicker">05 · MEMBER USAGE</div><h2 id="video-usage-title">Video Usage Dashboard</h2><p className="video-studio-help">Sarili mong generation history sa browser/device na ito.</p></div><button type="button" className="usage-clear-button" onClick={clearUsage} disabled={!usage.length}>Clear history</button></div>
+        <div className="video-studio-section-heading">
+          <div><div className="section-kicker">03 · USAGE</div><h2 id="video-usage-title">Video Usage Dashboard</h2><p className="video-studio-help">Existing local records are preserved. Verified API usage will be shown separately when a real engine is connected.</p></div>
+          <button type="button" className="usage-clear-button" onClick={clearUsage} disabled={!usage.length}>Clear history</button>
+        </div>
         <div className="video-usage-stats">
           <article><small>Videos recorded</small><strong>{totalVideosLogged}</strong></article>
           <article><small>Generations logged</small><strong>{totalGenerationsLogged}</strong></article>
-          <article><small>Credits reported used</small><strong>{totalCreditsReported.toLocaleString()}</strong></article>
+          <article><small>Credits reported</small><strong>{totalCreditsReported.toLocaleString()}</strong></article>
         </div>
-        <div className="video-usage-entry">
-          <div><b>Record a completed generation</b><small>Pagkatapos mong gumawa ng video sa napiling provider, ilagay dito ang bilang ng videos at credits na ipinakita nitong nagamit.</small></div>
-          <label>Videos generated<input type="number" min="1" max="100" step="1" value={usageVideos} onChange={event => setUsageVideos(event.target.value)}/></label>
-          <label>Credits consumed (optional)<input type="number" min="0" step="any" value={usageCredits} onChange={event => setUsageCredits(event.target.value)} placeholder="Ilagay kung alam"/></label>
-          <button type="button" onClick={recordGeneration}>Record usage</button>
+        <div className="video-usage-history"><b>Recent records</b>
+          {usage.length ? usage.slice(0, 8).map(entry => <div className="video-usage-row" key={entry.id}><span><b>{entry.provider}</b><small>{new Date(entry.date).toLocaleString()}</small></span><span>{entry.videos} video{entry.videos === 1 ? "" : "s"}</span><span>{entry.credits === null ? "Credits not entered" : `${entry.credits} credits`}</span><em>Manual record</em></div>) : <p>Wala pang generation records.</p>}
         </div>
-        <div className="video-usage-history"><b>Recent usage</b>
-          {usage.length ? usage.slice(0, 8).map(entry => <div className="video-usage-row" key={entry.id}><span><b>{entry.provider}</b><small>{new Date(entry.date).toLocaleString()}</small></span><span>{entry.videos} video{entry.videos === 1 ? "" : "s"}</span><span>{entry.credits === null ? "Credits not entered" : `${entry.credits} credits`}</span><em>Manual</em></div>) : <p>No generation records yet. Pagkatapos ng manual generation, i-record dito ang result.</p>}
-        </div>
-        <p className="video-usage-disclaimer">Accuracy note: Manual records lang ito. Hindi pa awtomatikong nababasa ng GERSA ang tunay na credit deductions, billing o generation count mula sa Google Flow, Google Vids, Wan host at iba pang external providers. Hindi pa cloud-synced ang history at hindi pa ito admin-wide report.</p>
+        <p className="video-usage-disclaimer">Ang dating manual records ay hindi verified provider billing data. Hindi pa cloud-synced ang mga ito.</p>
       </section>
 
       {notice && <p className="meta-video-notice" role="status">{notice}</p>}
-      <p className="video-studio-local-note">Privacy note: Ang draft at scorecard ay browser-local storage sa device na ito. Hindi pa ito cloud-synced o shared across devices. I-export ang plan bilang backup.</p>
     </section>
   );
 }
