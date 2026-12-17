@@ -118,6 +118,7 @@ const PROVIDERS = {
 const STYLE_OPTIONS = ["Cinematic realistic", "Hollywood action", "Sci-fi", "Fantasy", "Anime", "3D animation", "Documentary", "Product commercial"];
 const STORAGE_KEY = "gersa.video-studio.draft.v1";
 const SCORE_KEY = "gersa.media-test-lab.v1";
+const USAGE_KEY = "gersa.video-usage.v1";
 const MAX_SCENES = 40;
 const SCORE_FIELDS = [
   ["prompt", "Prompt accuracy"],
@@ -161,6 +162,9 @@ export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain 
   const [providerFilter, setProviderFilter] = useState("all");
   const [draft, setDraft] = useState(() => readDraft(userId));
   const [scores, setScores] = useState(() => readScores(userId));
+  const [usage, setUsage] = useState(() => readJson(`${USAGE_KEY}:${userId || "local"}`, []));
+  const [usageVideos, setUsageVideos] = useState("1");
+  const [usageCredits, setUsageCredits] = useState("");
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState("");
   const [selectedScene, setSelectedScene] = useState(0);
@@ -211,6 +215,9 @@ export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain 
   });
   const visibleProviders = providerEntries.filter(entry => providerFilter === "all" || (providerFilter === "free" && entry.freeAccess) || (providerFilter === "paid" && entry.paidAccess));
   const scoreKey = "video:" + provider;
+  const totalVideosLogged = usage.reduce((sum, item) => sum + (Number(item.videos) || 0), 0);
+  const totalCreditsReported = usage.reduce((sum, item) => sum + (Number(item.credits) || 0), 0);
+  const totalGenerationsLogged = usage.length;
   const currentScore = scores[scoreKey] || {};
 
   async function copyPlan() {
@@ -284,6 +291,43 @@ export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain 
     setScores(next);
     try { window.localStorage.setItem(`${SCORE_KEY}:${userId || "local"}`, JSON.stringify(next)); }
     catch { setNotice("Hindi ma-save ang score sa browser na ito."); }
+  }
+
+  function recordGeneration() {
+    const videos = Math.floor(Number(usageVideos));
+    const credits = usageCredits.trim() === "" ? null : Number(usageCredits);
+    if (!Number.isFinite(videos) || videos < 1 || videos > 100) {
+      setNotice("Ilagay ang bilang ng natapos na video (1–100).");
+      return;
+    }
+    if (credits !== null && (!Number.isFinite(credits) || credits < 0)) {
+      setNotice("Hindi valid ang credits. Gumamit ng zero o mas mataas na bilang.");
+      return;
+    }
+    const entry = {
+      id: `${Date.now()}-${usage.length}`,
+      provider: PROVIDERS[provider].name,
+      videos,
+      credits,
+      date: new Date().toISOString(),
+      source: "manual"
+    };
+    const next = [entry, ...usage].slice(0, 200);
+    setUsage(next);
+    try {
+      window.localStorage.setItem(`${USAGE_KEY}:${userId || "local"}`, JSON.stringify(next));
+      setUsageVideos("1");
+      setUsageCredits("");
+      setNotice("Na-record ang generation sa usage dashboard. Manual report ito, hindi verified provider billing data.");
+    } catch {
+      setNotice("Hindi na-save ang usage record sa browser na ito.");
+    }
+  }
+
+  function clearUsage() {
+    setUsage([]);
+    try { window.localStorage.setItem(`${USAGE_KEY}:${userId || "local"}`, "[]"); }
+    catch { setNotice("Hindi ma-update ang local usage history."); }
   }
 
   function clearScores() {
@@ -400,6 +444,25 @@ export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain 
         <div className="media-scorecard-heading"><div><div className="section-kicker">AFTER GENERATION</div><h2 id="media-scorecard-title">Result scorecard</h2><p>I-rate ang output ng {PROVIDERS[provider].name}. Naka-save ang scores sa browser na ito.</p></div><button type="button" className="media-score-reset" onClick={clearScores}><RotateCcw size={14}/> Reset</button></div>
         <div className="media-score-grid">{SCORE_FIELDS.map(([key, label]) => <label key={key} className="media-score-field"><span>{label}</span><select aria-label={label} value={currentScore[key] || ""} onChange={event => updateScore(key, event.target.value)}><option value="">Not rated</option>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value} / 5</option>)}</select></label>)}</div>
         <p className="media-score-tip"><Star size={14}/> Gumamit ng parehong production prompt at parehong settings sa bawat provider para patas ang comparison. I-rate lang pagkatapos mong makita ang aktuwal na output.</p>
+      </section>
+
+      <section className="video-usage-dashboard" aria-labelledby="video-usage-title">
+        <div className="video-studio-section-heading"><div><div className="section-kicker">05 · MEMBER USAGE</div><h2 id="video-usage-title">Video Usage Dashboard</h2><p className="video-studio-help">Sarili mong generation history sa browser/device na ito.</p></div><button type="button" className="usage-clear-button" onClick={clearUsage} disabled={!usage.length}>Clear history</button></div>
+        <div className="video-usage-stats">
+          <article><small>Videos recorded</small><strong>{totalVideosLogged}</strong></article>
+          <article><small>Generations logged</small><strong>{totalGenerationsLogged}</strong></article>
+          <article><small>Credits reported used</small><strong>{totalCreditsReported.toLocaleString()}</strong></article>
+        </div>
+        <div className="video-usage-entry">
+          <div><b>Record a completed generation</b><small>Pagkatapos mong gumawa ng video sa napiling provider, ilagay dito ang bilang ng videos at credits na ipinakita nitong nagamit.</small></div>
+          <label>Videos generated<input type="number" min="1" max="100" step="1" value={usageVideos} onChange={event => setUsageVideos(event.target.value)}/></label>
+          <label>Credits consumed (optional)<input type="number" min="0" step="any" value={usageCredits} onChange={event => setUsageCredits(event.target.value)} placeholder="Ilagay kung alam"/></label>
+          <button type="button" onClick={recordGeneration}>Record usage</button>
+        </div>
+        <div className="video-usage-history"><b>Recent usage</b>
+          {usage.length ? usage.slice(0, 8).map(entry => <div className="video-usage-row" key={entry.id}><span><b>{entry.provider}</b><small>{new Date(entry.date).toLocaleString()}</small></span><span>{entry.videos} video{entry.videos === 1 ? "" : "s"}</span><span>{entry.credits === null ? "Credits not entered" : `${entry.credits} credits`}</span><em>Manual</em></div>) : <p>No generation records yet. Pagkatapos ng manual generation, i-record dito ang result.</p>}
+        </div>
+        <p className="video-usage-disclaimer">Accuracy note: Manual records lang ito. Hindi pa awtomatikong nababasa ng GERSA ang tunay na credit deductions, billing o generation count mula sa Google Flow, Google Vids, Wan host at iba pang external providers. Hindi pa cloud-synced ang history at hindi pa ito admin-wide report.</p>
       </section>
 
       {notice && <p className="meta-video-notice" role="status">{notice}</p>}
