@@ -114,7 +114,7 @@ const PROVIDERS = {
     tier: "Future GERSA service",
     note: "Future in-site rendering target. No native video-generation engine is connected yet."
   }
-};;;
+};
 const STYLE_OPTIONS = ["Cinematic realistic", "Hollywood action", "Sci-fi", "Fantasy", "Anime", "3D animation", "Documentary", "Product commercial"];
 const STORAGE_KEY = "gersa.video-studio.draft.v1";
 const SCORE_KEY = "gersa.media-test-lab.v1";
