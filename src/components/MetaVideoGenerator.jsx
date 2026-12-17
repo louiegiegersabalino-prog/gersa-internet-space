@@ -419,102 +419,72 @@ export default function MetaVideoGenerator({ userId, handoff, onOpenFiles, onSen
         <div>
           <div className="section-kicker">GERSA CREATIVE PRODUCTION</div>
           <h1>GERSA Video Generator</h1>
-          <p>Receive a prepared project from Story & Scene Creator, choose a video provider, and prepare generation.</p>
+          <p>One-click destination for projects from Story & Scene Creator. Choose a verified free engine when available and generate without rebuilding scenes.</p>
         </div>
         <div className="meta-video-mark"><Sparkles size={25}/></div>
       </header>
 
       <div className="video-studio-status" role="status">
         <span className="meta-video-status-dot"/>
-        <div><b>Storyboard and production planning</b><small>Drafts are saved in this browser for this signed-in account. No paid video API or automatic rendering is enabled.</small></div>
+        <div><b>Video production workspace · Free-first</b><small>Story and scene planning stays in Story & Scene Creator. Native video generation is not connected yet; paid APIs remain disabled.</small></div>
       </div>
 
       <section className="video-studio-project">
-        <div className="video-studio-section-heading"><div><div className="section-kicker">01 · PROJECT BRIEF</div><h2>Start your production</h2></div><span>{draft.scenes.length} scenes · {totalSeconds}s planned</span></div>
-        <label className="video-studio-field">Project title
-          <input value={draft.title} maxLength={120} onChange={event => updateDraft("title", event.target.value)} placeholder="e.g. The Last Dragon"/>
-        </label>
-        <label className="video-studio-field">Story idea / creative brief
-          <textarea value={draft.idea} maxLength={5000} rows={4} onChange={event => updateDraft("idea", event.target.value)} placeholder="Ilarawan ang kuwento, pangunahing characters, setting at gusto mong mangyari..."/>
-        </label>
-        <div className="video-studio-settings">
-          <label className="video-studio-field">Visual style
-            <select value={draft.style} onChange={event => updateDraft("style", event.target.value)}>{STYLE_OPTIONS.map(style => <option key={style}>{style}</option>)}</select>
-          </label>
-          <label className="video-studio-field">Aspect ratio
-            <select value={draft.aspectRatio} onChange={event => updateDraft("aspectRatio", event.target.value)}><option>16:9</option><option>9:16</option><option>1:1</option></select>
-          </label>
-          <label className="video-studio-field">Resolution target
-            <select value={draft.resolution} onChange={event => updateDraft("resolution", event.target.value)}><option>720p</option><option>1080p</option><option>4K</option></select>
-          </label>
-          <label className="video-studio-field">Frame rate target
-            <select value={draft.frameRate} onChange={event => updateDraft("frameRate", event.target.value)}><option>24 fps</option><option>30 fps</option><option>60 fps</option></select>
-          </label>
-          <label className="video-studio-field">Export container target
-            <select value={draft.format} onChange={event => updateDraft("format", event.target.value)}><option>MP4</option><option>WEBM</option></select>
-          </label>
+        <div className="video-studio-section-heading">
+          <div><div className="section-kicker">01 · INCOMING PROJECT</div><h2>{handoff?.source === "story-scene-creator" ? "Project received" : "Ready for a project"}</h2></div>
+          <span>{draft.scenes.length} scenes · {totalSeconds}s planned</span>
         </div>
+        {handoff?.source === "story-scene-creator" ? (
+          <>
+            <div className="video-studio-imported-references">
+              <b>{draft.title || "GERSA story project"}</b>
+              <p>{draft.idea || "Story brief imported."}</p>
+              <small>Story, characters, scene prompts, dialogue, durations and image-reference paths were transferred automatically.</small>
+              <small>{draft.scenes.reduce((total, scene) => total + (scene.referenceImages?.length || 0), 0)} image reference path(s) included. Private images are not uploaded to a provider until a secure integration is available.</small>
+            </div>
+            <div className="video-studio-settings">
+              <div className="video-studio-field"><b>Visual style</b><span>{draft.style}</span></div>
+              <div className="video-studio-field"><b>Aspect ratio</b><span>{draft.aspectRatio}</span></div>
+              <div className="video-studio-field"><b>Target resolution</b><span>{draft.resolution}</span></div>
+              <div className="video-studio-field"><b>Frame rate target</b><span>{draft.frameRate}</span></div>
+            </div>
+          </>
+        ) : (
+          <p className="video-studio-help">Bumalik sa Story & Scene Creator at buksan ang saved project. Pindutin ang Generate Video para awtomatikong maipasa rito ang buong project.</p>
+        )}
         <div className="video-studio-assets">
-          <div><FolderOpen size={19}/><span><b>Project media assets</b><small>Upload and manage images, source videos and supported media in My Files.</small></span></div>
+          <div><FolderOpen size={19}/><span><b>Project media assets</b><small>Source media stays private in My Files until a secure provider integration is available.</small></span></div>
           <button type="button" onClick={onOpenFiles} disabled={!onOpenFiles}>Open My Files <ExternalLink size={15}/></button>
         </div>
       </section>
 
-      <section className="video-studio-storyboard">
-        <div className="video-studio-section-heading"><div><div className="section-kicker">02 · STORYBOARD</div><h2>Scene builder</h2></div><button className="video-studio-add" type="button" onClick={addScene} disabled={draft.scenes.length >= MAX_SCENES}><Plus size={16}/> Add scene</button></div>
-        <p className="video-studio-help">Hatiin ang kuwento sa magkakasunod na eksena. Ang scene order at duration ay production plan pa lamang, hindi pa video timeline rendering.</p>
-        <div className="video-studio-scene-layout">
-          <nav className="video-studio-scene-list" aria-label="Storyboard scenes">
-            {draft.scenes.map((scene, index) => (
-              <button type="button" key={scene.id} className={selectedScene === index ? "video-studio-scene-tab active" : "video-studio-scene-tab"} onClick={() => setSelectedScene(index)}>
-                <span>{String(index + 1).padStart(2, "0")}</span><span><b>{scene.title || `Scene ${index + 1}`}</b><small>{scene.durationSeconds}s</small></span>
-              </button>
-            ))}
-          </nav>
-          {selected && <div className="video-studio-scene-editor">
-            <div className="video-studio-scene-editor-head"><b>Scene {selectedScene + 1}</b><div>
-              <button type="button" onClick={() => moveScene(selectedScene, -1)} disabled={selectedScene === 0} aria-label="Move scene up"><ArrowUp size={15}/></button>
-              <button type="button" onClick={() => moveScene(selectedScene, 1)} disabled={selectedScene === draft.scenes.length - 1} aria-label="Move scene down"><ArrowDown size={15}/></button>
-              <button type="button" onClick={() => removeScene(selectedScene)} disabled={draft.scenes.length <= 1} aria-label="Remove scene"><Trash2 size={15}/></button>
-            </div></div>
-            <div className="video-studio-settings">
-              <label className="video-studio-field">Scene title<input value={selected.title} maxLength={120} onChange={event => updateScene(selectedScene, "title", event.target.value)}/></label>
-              <label className="video-studio-field">Duration (seconds)<input type="number" min="1" max="600" value={selected.durationSeconds} onChange={event => updateScene(selectedScene, "durationSeconds", Math.min(600, Math.max(1, Number(event.target.value) || 1)))}/></label>
-            </div>
-            <label className="video-studio-field">Camera / shot direction<input value={selected.camera} maxLength={240} onChange={event => updateScene(selectedScene, "camera", event.target.value)} placeholder="Wide shot, close-up, tracking shot..."/></label>
-            <label className="video-studio-field">What happens in this scene?<textarea rows={3} maxLength={3000} value={selected.action} onChange={event => updateScene(selectedScene, "action", event.target.value)} placeholder="Describe character actions, movement and important events..."/></label>
-            <label className="video-studio-field">Visual generation prompt<textarea rows={3} maxLength={3000} value={selected.visualPrompt} onChange={event => updateScene(selectedScene, "visualPrompt", event.target.value)} placeholder="Describe character appearance, environment, lighting and visual continuity..."/></label>
-            <label className="video-studio-field">Dialogue / music / sound effects<textarea rows={2} maxLength={1500} value={selected.audioNotes} onChange={event => updateScene(selectedScene, "audioNotes", event.target.value)} placeholder="Dialogue, ambience, music or sound effect notes..."/></label>
-            {selected.referenceImages?.length > 0 && <div className="video-studio-imported-references"><b>Imported image references ({selected.referenceImages.length})</b>{selected.referenceImages.map((path, index) => <small key={`${path}-${index}`}>{path}</small>)}<small>Private storage references are preserved. Secure signed-image transfer to a video provider is not connected yet.</small></div>}
-          </div>}
-        </div>
-      </section>
-
       <section className="video-studio-handoff">
-        <div className="video-studio-section-heading"><div><div className="section-kicker">03 · ONE VIDEO GENERATOR</div><h2>Choose your video AI</h2><p className="video-studio-help">Iisang GERSA Video Studio, maraming provider. Piliin ang libreng option o paid option.</p></div></div>
+        <div className="video-studio-section-heading"><div><div className="section-kicker">02 · VIDEO ENGINE</div><h2>Select a video provider</h2><p className="video-studio-help">Free-first ang GERSA. Ang free website access ay hindi awtomatikong nangangahulugang may libreng API integration.</p></div></div>
         <div className="video-provider-filters" role="group" aria-label="Filter video providers">
           <button type="button" className={providerFilter === "all" ? "active" : ""} onClick={() => setProviderFilter("all")}>All providers</button>
-          <button type="button" className={providerFilter === "free" ? "active" : ""} onClick={() => { setProviderFilter("free"); const first = providerEntries.find(entry => entry.freeAccess); if (first) setProvider(first.key); }}>FREE</button>
-          <button type="button" className={providerFilter === "paid" ? "active" : ""} onClick={() => { setProviderFilter("paid"); const first = providerEntries.find(entry => entry.paidAccess); if (first) setProvider(first.key); }}>PAID</button>
+          <button type="button" className={providerFilter === "free" ? "active" : ""} onClick={() => { setProviderFilter("free"); const first = providerEntries.find(entry => entry.freeAccess); if (first) setProvider(first.key); }}>FREE / OPEN SOURCE</button>
+          <button type="button" className={providerFilter === "paid" ? "active" : ""} onClick={() => { setProviderFilter("paid"); const first = providerEntries.find(entry => entry.paidAccess); if (first) setProvider(first.key); }}>PAID (LATER)</button>
         </div>
-        <div className="video-provider-legend"><span className="provider-badge free">FREE</span><span className="provider-badge mixed">FREE + PAID</span><span className="provider-badge paid">PAID</span><span className="provider-badge local">FREE · LOCAL</span><span className="provider-badge planned">PLANNED</span></div>
         <div className="media-provider-grid">
           {visibleProviders.map(({ key, item, badge }) => <button type="button" key={key} className={provider === key ? "media-provider-card selected" : "media-provider-card"} onClick={() => setProvider(key)} aria-pressed={provider === key}>
-            <span className="media-provider-top"><b>{item.name}</b>{provider === key && <Check size={16}/>}</span><span className="provider-card-meta"><span className={`provider-badge ${badge === "PAID" ? "paid" : badge === "FREE + PAID" ? "mixed" : badge === "FREE · LOCAL" ? "local" : badge === "PLANNED" ? "planned" : "free"}`}>{badge}</span><span>{item.tier}</span></span><small>{item.note}</small>
+            <span className="media-provider-top"><b>{item.name}</b>{provider === key && <Check size={16}/>}</span>
+            <span className="provider-card-meta"><span className={`provider-badge ${badge === "PAID" ? "paid" : badge === "FREE + PAID" ? "mixed" : badge === "FREE · LOCAL" ? "local" : badge === "PLANNED" ? "planned" : "free"}`}>{badge}</span><span>{item.tier}</span></span>
+            <small>{item.note}</small>
           </button>)}
         </div>
-        <div className="meta-video-disclaimer"><Info size={18}/><p><b>Testing status:</b> Choose a provider, copy the same production plan, then open its website and generate manually. GERSA does not automatically send your private files or prompts to these providers. Check account availability, credits, terms and possible charges before generating. Native GERSA rendering, in-app timeline rendering, audio assembly and final MP4/WEBM export are not connected yet.</p></div>
+        <div className="meta-video-disclaimer"><Info size={18}/><p><b>Integration status:</b> Wala pang verified free video-generation API o GPU renderer na nakakabit sa GERSA. Ang Meta AI, Flow, Krea at PixVerse entries ay provider destinations/test candidates lamang, hindi in-app API integrations. Hindi kami magpapanggap na nagge-generate ang GERSA o magpapadala ng private files sa external provider.</p></div>
       </section>
 
       <section className="video-studio-export">
-        <div className="video-studio-section-heading"><div><div className="section-kicker">04 · PRODUCTION PLAN</div><h2>Preview and export storyboard</h2></div></div>
+        <div className="video-studio-section-heading"><div><div className="section-kicker">03 · GENERATION</div><h2>Generate your video</h2><p className="video-studio-help">Isang click ang target workflow. I-e-enable ang generation kapag may tunay na free engine na nakakonekta at nasubukan.</p></div></div>
         <div className="video-studio-export-actions">
-          <button type="button" onClick={sendBriefToBrain} disabled={!onSendToBrain}><Sparkles size={16}/> Send brief to One Brain</button>
-          <button type="button" onClick={copyPlan}><Clipboard size={16}/>{copied ? "Copied" : "Copy production plan"}</button>
-          <button type="button" onClick={exportPlan}><Download size={16}/> Export plan (.txt)</button>
-          {PROVIDERS[provider].url && <button type="button" onClick={() => window.open(PROVIDERS[provider].url, "_blank", "noopener,noreferrer")}><ExternalLink size={16}/> Open {PROVIDERS[provider].name}</button>}
+          <button type="button" disabled title="A real free video-generation engine is not connected yet"><Film size={16}/> Generate Video · Engine not connected</button>
+          <button type="button" onClick={copyPlan}><Clipboard size={16}/>{copied ? "Copied" : "Copy video prompt"}</button>
+          <button type="button" onClick={exportPlan}><Download size={16}/> Export prompt (.txt)</button>
+          {PROVIDERS[provider].url && <button type="button" onClick={() => window.open(PROVIDERS[provider].url, "_blank", "noopener,noreferrer")}><ExternalLink size={16}/> Open {PROVIDERS[provider].name} manually</button>}
         </div>
-        <pre className="video-studio-plan-preview">{productionPlan}</pre>
+        <div className="video-studio-plan-preview">{productionPlan}</div>
+        <p className="video-usage-disclaimer">Walang paid fallback. Walang API billing. Hindi magsisimula ang paid generation nang walang hiwalay na pahintulot.</p>
       </section>
 
       <section className="media-scorecard" aria-labelledby="media-scorecard-title">
