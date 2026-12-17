@@ -174,11 +174,11 @@ function buildImportedVideoDraft(handoff) {
     character.personality ? `Personality: ${character.personality}` : "",
     character.visual_description ? `Visual identity: ${character.visual_description}` : "",
     character.reference_image_path ? `Private reference image: ${character.reference_image_path}` : ""
-  ].filter(Boolean).join(" — ")).join("\\n");
+  ].filter(Boolean).join(" — ")).join("\n");
   const episodeText = episodes.map(episode => [
     `Episode ${episode.episode_number || ""}: ${episode.title || "Untitled"}`,
     episode.synopsis || ""
-  ].filter(Boolean).join("\\n")).join("\\n\\n");
+  ].filter(Boolean).join("\n")).join("\n\n");
   const scenes = normalizeStoryboard(sourceScenes.map((scene, index) => {
     const keys = Array.isArray(scene.metadata?.character_keys) ? scene.metadata.character_keys : [];
     const linkedCharacters = characters.filter(character => keys.includes(character.character_key));
@@ -189,7 +189,7 @@ function buildImportedVideoDraft(handoff) {
     ].filter(value => typeof value === "string" && value.trim());
     const plan = scene.metadata?.scene_plan || {};
     const dialogue = Array.isArray(scene.dialogue)
-      ? scene.dialogue.map(line => `${line.speaker || "Speaker"}: ${line.line || ""}`).join("\\n")
+      ? scene.dialogue.map(line => `${line.speaker || "Speaker"}: ${line.line || ""}`).join("\n")
       : "";
     return {
       id: scene.id || `imported-scene-${index + 1}`,
@@ -197,8 +197,8 @@ function buildImportedVideoDraft(handoff) {
       durationSeconds: Number.isInteger(scene.duration_seconds) ? scene.duration_seconds : 8,
       action: [scene.purpose, scene.location, scene.time_of_day, scene.action].filter(Boolean).join(" · "),
       camera: [plan.shot_type, plan.camera_angle, plan.camera_movement].filter(Boolean).join(", ") || "Cinematic shot",
-      visualPrompt: [scene.positive_prompt, scene.negative_prompt ? `Avoid: ${scene.negative_prompt}` : ""].filter(Boolean).join("\\n"),
-      audioNotes: [dialogue, ...(Array.isArray(plan.audio_cues) ? plan.audio_cues : [])].filter(Boolean).join("\\n"),
+      visualPrompt: [scene.positive_prompt, scene.negative_prompt ? `Avoid: ${scene.negative_prompt}` : ""].filter(Boolean).join("\n"),
+      audioNotes: [dialogue, ...(Array.isArray(plan.audio_cues) ? plan.audio_cues : [])].filter(Boolean).join("\n"),
       referenceImages
     };
   }));
@@ -208,9 +208,9 @@ function buildImportedVideoDraft(handoff) {
     || STYLE_OPTIONS[0];
   const idea = [
     project.premise || "",
-    episodeText ? `EPISODES\\n${episodeText}` : "",
-    characterText ? `CHARACTER REFERENCES\\n${characterText}` : ""
-  ].filter(Boolean).join("\\n\\n").slice(0, 5000);
+    episodeText ? `EPISODES\n${episodeText}` : "",
+    characterText ? `CHARACTER REFERENCES\n${characterText}` : ""
+  ].filter(Boolean).join("\n\n").slice(0, 5000);
   return {
     title: String(project.title || "Imported GERSA story project").slice(0, 120),
     idea,
