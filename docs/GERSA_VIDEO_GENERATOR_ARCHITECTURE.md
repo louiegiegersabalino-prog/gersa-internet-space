@@ -27,7 +27,7 @@
 The Video Studio provider test lab should offer these destinations:
 - Meta AI — first test option; video features vary by account and region: https://www.meta.ai/
 - Kling AI — test character consistency, motion, and scene continuity: https://kling.ai/
-- Runway — test cinematic motion and visual quality; free plan has a one-time credit allowance: https://runway.com/
+- Runway — test cinematic motion and visual quality; verify current plan, remaining credits, and pricing before generating: https://runway.com/
 - Google Vids / Veo — test generated clips and audio where available: https://workspace.google.com/products/vids/
 
 Use the same storyboard prompt and comparable settings across providers, then record prompt accuracy, visual quality, subject consistency, motion/detail, and generation speed in the GERSA scorecard. Provider links open manually. GERSA must not silently upload private My Files assets, transmit user prompts, create accounts, purchase credits, or call provider APIs. Before each test, the member checks region/account access, remaining free credits, watermark, output limits, license, privacy terms, and any possible charge. No paid subscription or API integration is authorized.
