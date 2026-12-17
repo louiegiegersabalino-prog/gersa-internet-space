@@ -64,7 +64,7 @@ function readScores() {
   return readJson(SCORE_KEY, {});
 }
 
-export default function MetaVideoGenerator({ userId, onOpenFiles }) {
+export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain }) {
   const [provider, setProvider] = useState("meta");
   const [draft, setDraft] = useState(() => readDraft(userId));
   const [scores, setScores] = useState(readScores);
@@ -118,6 +118,19 @@ export default function MetaVideoGenerator({ userId, onOpenFiles }) {
       setCopied(false);
       setNotice("Hindi ma-access ang clipboard. I-export ang plan bilang text file.");
     }
+  }
+
+  function sendBriefToBrain() {
+    if (!draft.idea.trim()) {
+      setNotice("Maglagay muna ng story idea bago ipadala sa One Brain.");
+      return;
+    }
+    const message = [
+      "Create a video from this storyboard. Refine it into a coherent, ready-to-paste video-generation prompt. Preserve scene order, character identity, visual continuity, and the creative brief. Return the prompt and concise suggested settings. Do not claim to render or export the video.",
+      productionPlan
+    ].join("\\n\\n");
+    onSendToBrain?.(message);
+    setNotice("Nailagay ang storyboard brief sa GERSA AI chat composer. Pindutin ang Send para iproseso ng One Brain.");
   }
 
   function exportPlan() {
@@ -263,7 +276,7 @@ export default function MetaVideoGenerator({ userId, onOpenFiles }) {
 
       <section className="video-studio-export">
         <div className="video-studio-section-heading"><div><div className="section-kicker">04 · PRODUCTION PLAN</div><h2>Preview and export storyboard</h2></div></div>
-        <div className="video-studio-export-actions">
+        <div className="video-studio-export-actions">\n          <button type="button" onClick={sendBriefToBrain} disabled={!onSendToBrain}><Sparkles size={16}/> Send brief to One Brain</button>
           <button type="button" onClick={copyPlan}><Clipboard size={16}/>{copied ? "Copied" : "Copy production plan"}</button>
           <button type="button" onClick={exportPlan}><Download size={16}/> Export plan (.txt)</button>
           <button type="button" onClick={() => window.open(PROVIDERS[provider].url, "_blank", "noopener,noreferrer")}><ExternalLink size={16}/> Open {PROVIDERS[provider].name}</button>
