@@ -158,6 +158,7 @@ function readScores(userId) {
 
 export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain }) {
   const [provider, setProvider] = useState("meta");
+  const [providerFilter, setProviderFilter] = useState("all");
   const [draft, setDraft] = useState(() => readDraft(userId));
   const [scores, setScores] = useState(() => readScores(userId));
   const [copied, setCopied] = useState(false);
@@ -198,6 +199,17 @@ export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain 
     }
   }), [draft, provider]);
 
+  const providerEntries = Object.entries(PROVIDERS).map(([key, item]) => {
+    const tier = item.tier || "";
+    const mixed = /\+|\bpaid\b/i.test(tier) && /free|limited|trial|daily/i.test(tier);
+    const local = /open-source|self-hosted/i.test(tier);
+    const paid = /paid|subscription|plans|API/i.test(tier) && !mixed;
+    const badge = mixed ? "FREE + PAID" : local ? "FREE · LOCAL" : paid ? "PAID" : /planned/i.test(tier) ? "PLANNED" : "FREE";
+    const freeAccess = !paid && !/planned/i.test(tier);
+    const paidAccess = paid || mixed;
+    return { key, item, badge, freeAccess, paidAccess };
+  });
+  const visibleProviders = providerEntries.filter(entry => providerFilter === "all" || (providerFilter === "free" && entry.freeAccess) || (providerFilter === "paid" && entry.paidAccess));
   const scoreKey = "video:" + provider;
   const currentScore = scores[scoreKey] || {};
 
@@ -358,10 +370,16 @@ export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain 
       </section>
 
       <section className="video-studio-handoff">
-        <div className="video-studio-section-heading"><div><div className="section-kicker">03 · AI VIDEO TEST LAB</div><h2>Compare video generators</h2></div></div>
+        <div className="video-studio-section-heading"><div><div className="section-kicker">03 · ONE VIDEO GENERATOR</div><h2>Choose your video AI</h2><p className="video-studio-help">Iisang GERSA Video Studio, maraming provider. Piliin ang libreng option o paid option.</p></div></div>
+        <div className="video-provider-filters" role="group" aria-label="Filter video providers">
+          <button type="button" className={providerFilter === "all" ? "active" : ""} onClick={() => setProviderFilter("all")}>All providers</button>
+          <button type="button" className={providerFilter === "free" ? "active" : ""} onClick={() => setProviderFilter("free")}>FREE</button>
+          <button type="button" className={providerFilter === "paid" ? "active" : ""} onClick={() => setProviderFilter("paid")}>PAID</button>
+        </div>
+        <div className="video-provider-legend"><span className="provider-badge free">FREE</span><span className="provider-badge mixed">FREE + PAID</span><span className="provider-badge paid">PAID</span><span className="provider-badge local">FREE · LOCAL</span><span className="provider-badge planned">PLANNED</span></div>
         <div className="media-provider-grid">
-          {Object.entries(PROVIDERS).map(([key, item]) => <button type="button" key={key} className={provider === key ? "media-provider-card selected" : "media-provider-card"} onClick={() => setProvider(key)} aria-pressed={provider === key}>
-            <span className="media-provider-top"><b>{item.name}</b>{provider === key && <Check size={16}/>}</span><span>{item.tier || (key === "gersa" ? "Future in-site rendering target" : "Manual test")}</span><small>{item.note}</small>
+          {visibleProviders.map(({ key, item, badge }) => <button type="button" key={key} className={provider === key ? "media-provider-card selected" : "media-provider-card"} onClick={() => setProvider(key)} aria-pressed={provider === key}>
+            <span className="media-provider-top"><b>{item.name}</b>{provider === key && <Check size={16}/>}</span><span className="provider-card-meta"><span className={`provider-badge ${badge === "PAID" ? "paid" : badge === "FREE + PAID" ? "mixed" : badge === "FREE · LOCAL" ? "local" : badge === "PLANNED" ? "planned" : "free"}`}>{badge}</span><span>{item.tier}</span></span><small>{item.note}</small>
           </button>)}
         </div>
         <div className="meta-video-disclaimer"><Info size={18}/><p><b>Testing status:</b> Choose a provider, copy the same production plan, then open its website and generate manually. GERSA does not automatically send your private files or prompts to these providers. Check account availability, credits, terms and possible charges before generating. Native GERSA rendering, in-app timeline rendering, audio assembly and final MP4/WEBM export are not connected yet.</p></div>
