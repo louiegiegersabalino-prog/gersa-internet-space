@@ -12,20 +12,30 @@ import {
 import "./MetaVideoGenerator.css";
 
 const PROVIDERS = {
-  gersa: {
-    name: "GERSA Native (planned)",
-    url: null,
-    note: "Primary GERSA-native target. In-site rendering is not connected yet; no external provider is opened."
-  },
   meta: {
     name: "Meta AI",
     url: "https://www.meta.ai/",
-    note: "Manual handoff to Meta AI. Available image/video tools can vary by account and region."
+    note: "First test option. Availability of video tools varies by account and region; confirm any credit or usage limit before generating."
+  },
+  kling: {
+    name: "Kling AI",
+    url: "https://kling.ai/",
+    note: "Test character consistency, motion, and scene continuity. Free credits depend on account eligibility and current balance."
   },
   runway: {
     name: "Runway",
     url: "https://runway.com/",
-    note: "Manual handoff to Runway. Check the account's available models, credits, watermark and price before generating."
+    note: "Test cinematic motion and visual quality. Free plan has a one-time credit allowance; check current balance before generating."
+  },
+  googleVids: {
+    name: "Google Vids / Veo",
+    url: "https://workspace.google.com/products/vids/",
+    note: "Test Veo-powered clips and generated audio where available. Free access and regional eligibility must be checked in the Google account."
+  },
+  gersa: {
+    name: "GERSA Native (planned)",
+    url: null,
+    note: "Future in-site rendering target. Native video generation is not connected yet."
   }
 };
 const STYLE_OPTIONS = ["Cinematic realistic", "Hollywood action", "Sci-fi", "Fantasy", "Anime", "3D animation", "Documentary", "Product commercial"];
@@ -70,7 +80,7 @@ function readScores(userId) {
 }
 
 export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain }) {
-  const [provider, setProvider] = useState("gersa");
+  const [provider, setProvider] = useState("meta");
   const [draft, setDraft] = useState(() => readDraft(userId));
   const [scores, setScores] = useState(() => readScores(userId));
   const [copied, setCopied] = useState(false);
@@ -271,13 +281,13 @@ export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain 
       </section>
 
       <section className="video-studio-handoff">
-        <div className="video-studio-section-heading"><div><div className="section-kicker">03 · GERSA-NATIVE GENERATION TARGET</div><h2>GERSA first · optional provider comparison</h2></div></div>
+        <div className="video-studio-section-heading"><div><div className="section-kicker">03 · AI VIDEO TEST LAB</div><h2>Compare video generators</h2></div></div>
         <div className="media-provider-grid">
           {Object.entries(PROVIDERS).map(([key, item]) => <button type="button" key={key} className={provider === key ? "media-provider-card selected" : "media-provider-card"} onClick={() => setProvider(key)} aria-pressed={provider === key}>
-            <span className="media-provider-top"><b>{item.name}</b>{provider === key && <Check size={16}/>}</span><span>{key === "gersa" ? "Primary in-site workflow target" : `${item.name} · Optional manual comparison`}</span><small>{item.note}</small>
+            <span className="media-provider-top"><b>{item.name}</b>{provider === key && <Check size={16}/>}</span><span>{key === "gersa" ? "Future in-site rendering target" : `${item.name} · Manual test`}</span><small>{item.note}</small>
           </button>)}
         </div>
-        <div className="meta-video-disclaimer"><Info size={18}/><p><b>Rendering status:</b> GERSA-native video rendering is the primary target but is not connected yet. Storyboard and prompt preparation work inside GERSA; Meta AI and Runway remain optional manual comparison paths only. No in-app timeline rendering, audio assembly or final MP4/WEBM export is connected yet.</p></div>
+        <div className="meta-video-disclaimer"><Info size={18}/><p><b>Testing status:</b> Choose a provider, copy the same production plan, then open its website and generate manually. GERSA does not automatically send your private files or prompts to these providers. Check account availability, credits, terms and possible charges before generating. Native GERSA rendering, in-app timeline rendering, audio assembly and final MP4/WEBM export are not connected yet.</p></div>
       </section>
 
       <section className="video-studio-export">
@@ -294,7 +304,7 @@ export default function MetaVideoGenerator({ userId, onOpenFiles, onSendToBrain 
       <section className="media-scorecard" aria-labelledby="media-scorecard-title">
         <div className="media-scorecard-heading"><div><div className="section-kicker">AFTER GENERATION</div><h2 id="media-scorecard-title">Result scorecard</h2><p>I-rate ang output ng {PROVIDERS[provider].name}. Naka-save ang scores sa browser na ito.</p></div><button type="button" className="media-score-reset" onClick={clearScores}><RotateCcw size={14}/> Reset</button></div>
         <div className="media-score-grid">{SCORE_FIELDS.map(([key, label]) => <label key={key} className="media-score-field"><span>{label}</span><select aria-label={label} value={currentScore[key] || ""} onChange={event => updateScore(key, event.target.value)}><option value="">Not rated</option>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value} / 5</option>)}</select></label>)}</div>
-        <p className="media-score-tip"><Star size={14}/> Gumamit ng parehong production prompt sa bawat provider para patas ang comparison.</p>
+        <p className="media-score-tip"><Star size={14}/> Gumamit ng parehong production prompt at parehong settings sa bawat provider para patas ang comparison. I-rate lang pagkatapos mong makita ang aktuwal na output.</p>
       </section>
 
       {notice && <p className="meta-video-notice" role="status">{notice}</p>}
