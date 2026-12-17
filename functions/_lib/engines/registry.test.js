@@ -32,7 +32,7 @@ describe("provider failure classification", () => {
     [new Error("Gemini network request failed"), "network_error"],
     [new Error("User location is not supported for the API use"), "region_unavailable"],
     [Object.assign(new Error("Invalid API key"), { statusCode: 401 }), "authentication"],
-    [new Error("Invalid request payload"), "unknown"]
+    [new Error("Gemini HTTP 400: Invalid request payload"), "request_rejected"]
   ])("classifies provider failures", (error, expected) => {
     expect(classifyProviderFailure(error)).toBe(expected);
   });
