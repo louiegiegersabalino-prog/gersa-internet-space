@@ -27,6 +27,24 @@ describe("GERSA Video Studio storyboard helpers", () => {
     expect(scenes[1].durationSeconds).toBe(1);
   });
 
+  it("preserves safe image reference paths when importing scenes", () => {
+    const scenes = normalizeStoryboard([{
+      title: "Reference scene",
+      referenceImages: ["  user-id/characters/hero.png  ", "", 42, "user-id/scenes/one.webp"]
+    }]);
+    expect(scenes[0].referenceImages).toEqual([
+      "user-id/characters/hero.png",
+      "user-id/scenes/one.webp"
+    ]);
+    const document = buildStoryboardDocument({
+      title: "Image-led story",
+      idea: "A hero returns home",
+      scenes
+    });
+    expect(document).toContain("user-id/characters/hero.png");
+    expect(document).toContain("user-id/scenes/one.webp");
+  });
+
   it("moves scenes without mutating the original array or crossing its bounds", () => {
     const scenes = [{ id: "a" }, { id: "b" }, { id: "c" }];
     expect(moveStoryboardScene(scenes, 1, -1).map(item => item.id)).toEqual(["b", "a", "c"]);
