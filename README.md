@@ -125,3 +125,180 @@ Cloudflare, Supabase, and AI provider free tiers have limits and can change. AI 
 ## GERSA Documentation
 
 See the [documentation index](docs/README.md) for the consolidated master blueprint, repository-grounded audit, architecture, roadmap, security guidance, and development rules.
+
+---
+
+# GERSA MASTER DEVELOPMENT ROADMAP
+
+This section is the main project-wide guide for development. It records the intended scope, sequence, boundaries, and completion rules for GERSA Internet Space. The detailed technical specifications remain in the linked documents under `docs/`.
+
+## Project principles
+
+1. GERSA Internet Space is the platform; GERSA One Brain is its central intelligence.
+2. Workspaces are specialist tools orchestrated through One Brain. AI providers are engines behind the product, not separate product identities.
+3. Audit the existing repository before changing code. Preserve working features and APIs.
+4. Prefer additive, modular changes. Do not create duplicate workspaces for the same responsibility.
+5. Free and open-source options come first, but every provider's price, quota, account eligibility, privacy terms, and production/multi-user permission must be verified.
+6. Never activate a paid API, paid fallback, billing, or external transfer of private files without explicit owner/user approval.
+7. Never expose secrets in frontend code, logs, commits, or `VITE_` variables.
+8. Self-Audit is strictly administrator-only and must be protected by server-side authorization.
+9. A prompt or scene planner is not an operational media renderer. Mark generation operational only after a real end-to-end output test.
+10. Do not merge or deploy production changes without explicit approval.
+11. Mark a task complete only when implementation and appropriate verification evidence exist.
+12. Update this roadmap and the relevant technical documentation whenever scope or status changes.
+
+## Master development sequence
+
+### Phase 1 — Project foundation and documentation
+- [ ] Confirm project vision, product identity, roles, and development rules.
+- [ ] Maintain this README as the project entry point.
+- [ ] Maintain the master blueprint and detailed subsystem documents.
+- [ ] Maintain a development status register and change history.
+- [ ] Audit the current repository and map every roadmap item to actual code, tests, and documentation.
+
+### Phase 2 — Website, accounts, and data foundation
+- [ ] Verify React/Vite application structure, navigation, shared components, and responsive layouts.
+- [ ] Verify login, GitHub OAuth, sessions, logout, profiles, and protected routes.
+- [ ] Verify Supabase schema and migration strategy.
+- [ ] Verify per-user database access and Row Level Security (RLS).
+- [ ] Verify private Storage buckets, file policies, backup, recovery, and deletion behavior.
+- [ ] Verify production and preview environment configuration without exposing secrets.
+
+### Phase 3 — GERSA One Brain core
+- [ ] Build and verify the central request orchestrator.
+- [ ] Connect the Input Understanding Engine (intent, language, context, entities, ambiguity, and clarification).
+- [ ] Connect specialist engines through documented interfaces.
+- [ ] Preserve conversation and project context appropriately.
+- [ ] Distinguish facts, inference, and uncertainty; verify current claims and sources when needed.
+- [ ] Apply truth, ethics, safety, consent, privacy, fairness, and harm-prevention rules.
+- [ ] Prevent fabricated capabilities, sources, provider status, and test results.
+
+### Phase 4 — AI provider registry and smart routing
+- [ ] Maintain provider and model registries with capability metadata.
+- [ ] Classify routes as permanent free, renewable, trial, paid, paused, or discontinued.
+- [ ] Record official evidence, verification date, quotas, signup friction, API compatibility, privacy terms, and production permissions.
+- [ ] Verify account-level access and zero-cost status before enabling a free route.
+- [ ] Keep Gemini primary and Groq fallback where the configured account and model allow.
+- [ ] Permit automatic fallback only for eligible recoverable errors and approved routes.
+- [ ] Block paid or cost-unknown fallback unless explicitly approved.
+- [ ] Add rate-limit handling, cooldowns, health checks, usage attribution, and safe logs.
+- [ ] Never expose provider keys or private user content to an unapproved provider.
+
+### Phase 5 — Main user workspaces
+- [ ] **Overview:** unified One Brain chat, conversation history, recent work, and workspace access.
+- [ ] **AI Studio:** same core chat experience as Overview, provider transparency, routing, and reliable error handling.
+- [ ] **My Files:** private upload, organization, search, preview, download, rename, move, and delete.
+- [ ] **Image Studio:** prompt understanding, references, generation/editing through verified image engines, and export.
+- [ ] **Story & Scene Creator:** story, genre, characters, dialogue, scene order, duration, camera descriptions, and image prompts.
+- [ ] **Video Generator:** actual video-production workspace, complete project handoff, reference management, render queue, progress, preview, timeline, audio synchronization, and export.
+- [ ] **Audio Studio:** speech-to-text, text-to-speech, narration, sound, processing, synchronization, and export.
+- [ ] **Game Mod Creator:** game/version/loader selection, mod planning and code, assets, project files, build instructions, validation, and downloadable output.
+- [ ] Keep each workspace's responsibility clear and connect all of them through One Brain.
+
+### Phase 6 — Security and administration
+- [ ] Harden authentication, API routes, input validation, rate limits, and secret handling.
+- [ ] Detect suspicious traffic and abuse; use proportionate temporary challenges/blocks where appropriate.
+- [ ] Maintain security event/action logs and recovery or rollback paths.
+- [ ] Verify RLS and authorization for every user-owned resource.
+- [ ] Build GERSA Self-Audit as an administrator-only capability with server-side role checks.
+- [ ] Audit frontend, backend, APIs, database, dependencies, security, AI routing, and roadmap compliance.
+- [ ] Produce evidence-based reports and require approval before applying high-impact fixes.
+- [ ] Never expose Self-Audit to ordinary members or grant admin access without explicit authorization.
+
+### Phase 7 — Infrastructure and operations
+- [ ] Verify Cloudflare Pages builds, Functions, environment bindings, deployment controls, and rollback.
+- [ ] Verify Supabase authentication, database, storage, migrations, RLS, and quotas.
+- [ ] Verify API validation, provider adapters, error responses, usage accounting, and regression tests.
+- [ ] Monitor provider and infrastructure limits; prevent unexpected paid usage.
+- [ ] Keep production and preview configuration isolated and secure.
+
+### Phase 8 — Future capabilities
+- [ ] Add voice input/output with clear user controls and consent.
+- [ ] Evaluate PWA installation, service worker, offline workspace shell, and safe synchronization.
+- [ ] Evaluate local inference only against actual device capabilities; do not assume a dedicated GPU.
+- [ ] Maintain the AI/model catalog with verified capability and access labels.
+- [ ] Expand toward the planned 309-AI catalog only as entries are individually verified; catalog presence must not imply integration.
+
+### Phase 9 — Monetization (not active; requires separate approval)
+- [ ] Design user wallet and task-based credits.
+- [ ] Design server-side deductions only after successful, attributable usage.
+- [ ] Design transaction ledger, refunds, reversals, quotas, and negative-balance protection.
+- [ ] Evaluate GCash, Maya, and other payment methods.
+- [ ] Design provider-cost accounting, platform margin, budget alerts, and admin-only financial reporting.
+- [ ] Confirm infrastructure readiness, legal/compliance requirements, and owner approval before any real-money flow.
+- [ ] Until then, do not activate payments, wallet charging, or paid provider routes.
+
+### Phase 10 — Quality assurance and release
+- [ ] Run relevant unit and integration tests.
+- [ ] Test authentication, permissions, RLS, APIs, routing, and failure handling.
+- [ ] Test image/video/audio generation with real connected engines before calling them operational.
+- [ ] Test desktop and mobile layouts.
+- [ ] Run dependency audit and production build.
+- [ ] Review the complete diff and update documentation.
+- [ ] Obtain explicit approval before merge.
+- [ ] Obtain explicit approval before production deployment.
+- [ ] Verify the deployed result and record evidence.
+
+## Workspace boundaries
+
+| Workspace | Primary responsibility | Not its responsibility |
+| --- | --- | --- |
+| Overview | Main One Brain entry point and unified chat | Separate duplicate AI system |
+| AI Studio | Full AI conversation and specialist task access | A different or incompatible chat experience |
+| My Files | Private user asset and document library | Public storage of private user files |
+| Story & Scene Creator | Stories, characters, dialogue, scenes, prompts, references | Actual video rendering |
+| Video Generator | Render orchestration, video generation, timeline, preview, export | Merely producing prompts or scene plans |
+| Image Studio | Image generation, editing, references, export | Replacing/removing existing server APIs |
+| Audio Studio | Speech, narration, sound, audio processing | Claiming unsupported voice capabilities |
+| Game Mod Creator | Mod planning, source, assets, build and validation guidance | Claiming install-ready output without a successful build |
+| Security Center | User-facing security controls and information | Exposing admin-only audit data |
+| Self-Audit | Administrator-only system audit and reports | Ordinary member workspace |
+
+## Status definitions
+
+Use these labels consistently in issues, pull requests, reports, and this README:
+
+- **Not started:** no implementation has been verified.
+- **Planned:** scope is documented but implementation has not started.
+- **In progress:** work exists but acceptance checks are incomplete.
+- **Blocked:** work cannot proceed until a named dependency or decision is resolved.
+- **Implemented — unverified:** code exists, but required tests or real-world checks are incomplete.
+- **Verified:** acceptance criteria and relevant tests/evidence have passed.
+- **Retired:** intentionally removed after checking dependencies and documenting the reason.
+
+Do not use a checked checkbox as proof of production deployment. Record implementation, test, and deployment status separately.
+
+## Current work register
+
+The following are known workstreams from the development history. Their current branch, commit, CI, and merge status must be rechecked before any action; historical notes are not proof of present status.
+
+- [ ] **Video Generator foundation — PR #94:** review current CI and implementation; verify the real rendering engine separately. No production renderer is assumed connected.
+- [ ] **One Brain Smart AI Router — PR #95:** review current CI, routing behavior, provider terms, and multi-user safety. Documentation/registry foundations do not mean every provider is approved for automatic routing.
+- [ ] **Game Mod Creator:** requirements and architecture documentation exist; implementation and build validation remain separate work.
+- [ ] **Master README/blueprint alignment:** keep the roadmap, documentation index, and subsystem specifications consistent.
+- [ ] **Repository status audit:** map all roadmap items to current files, tests, open PRs, and deployed behavior.
+
+## Permanent change and release checklist
+
+Before editing:
+- [ ] Identify the exact feature and roadmap item.
+- [ ] Inspect existing implementation, dependencies, tests, and open PRs.
+- [ ] Record what must be preserved and what is out of scope.
+- [ ] Confirm that the proposed approach does not introduce unapproved costs or data sharing.
+
+Before marking complete:
+- [ ] Confirm the implementation exists in the intended branch.
+- [ ] Run relevant tests and build checks.
+- [ ] Verify permissions, privacy, and failure behavior.
+- [ ] Confirm no existing feature/API was unintentionally removed.
+- [ ] Update this README and the detailed documentation.
+- [ ] Record commit/PR and verification evidence.
+
+Before release:
+- [ ] Review CI and the complete change set.
+- [ ] Obtain explicit owner approval to merge.
+- [ ] Obtain explicit owner approval to deploy production.
+- [ ] Verify the live deployment and record the result.
+
+**Guiding architecture:** GERSA Internet Space is the platform. GERSA One Brain is the central intelligence. Workspaces are specialist tools. AI providers are the engines behind them. Truth, safety, privacy, security, and cost protection apply across the entire system.
+
