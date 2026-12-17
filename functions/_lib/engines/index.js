@@ -2,7 +2,7 @@ import { generateWithGemini } from "./gemini.js";
 import { generateWithOpenAI } from "./openai.js";
 import { generateWithAnthropic } from "./anthropic.js";
 import { generateWithGroq } from "./groq.js";
-import { getProviderDefinition, isProviderConfiguredForAutomaticRouting } from "./registry.js";
+import { getProviderDefinition, isProviderEligibleForAutomaticFallback } from "./registry.js";
 import { classifyProviderFailure, isSafeAutomaticFallbackFailure } from "./router-policy.js";
 
 const ENGINES = {
@@ -43,12 +43,16 @@ export async function runEngine({ provider, message, env, jsonMode = false, conv
     // Preserve an explicitly configured fallback for existing deployments.
     // Automatic routing is stricter: only the registered Groq fallback may
     // receive a Gemini request, and only for a recoverable provider failure.
-    const configuredFallback = (
+    const configuredFallbackCandidate = (
       env.FALLBACK_AI_PROVIDER || ""
     ).toLowerCase().trim();
+    const configuredFallback = isProviderEligibleForAutomaticFallback(
+      configuredFallbackCandidate,
+      env
+    ) ? configuredFallbackCandidate : "";
     const automaticFallbackAllowed =
       selected === "gemini" &&
-      isProviderConfiguredForAutomaticRouting("groq", env) &&
+      isProviderEligibleForAutomaticFallback("groq", env) &&
       isSafeAutomaticFallbackFailure(err);
     const fallback = configuredFallback ||
       (automaticFallbackAllowed ? "groq" : "");
