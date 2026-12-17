@@ -16,9 +16,9 @@ FreeLLMAPI describes itself as a personal experimentation/learning proxy, not a 
 ## Current registry
 | Provider | Runtime adapter | Capability currently declared | Cost classification | Automatic route |
 |---|---|---|---|---|
-| Gemini | Existing | Text, conversation, JSON | Free-tier availability varies by account/model | Primary |
+| Gemini | Existing | Text, conversation | Free-tier availability varies by account/model | Primary |
 | Groq | Existing | Text, conversation, JSON | Free-tier availability varies by account/model | Fallback |
-| OpenAI | Existing | Text, conversation, JSON | Not verified as free; may be paid | Manual selection only |
+| OpenAI | Existing | Text, conversation | Not verified as free; may be paid | Manual selection only |
 | Anthropic | Existing | Text, conversation | Not verified as free; may be paid | Manual selection only |
 
 The registry reports only whether a server-side key is configured and the selected model label. It never returns key values. A configured key does not prove that the provider is free, available, compliant for multi-user use, or within quota.
