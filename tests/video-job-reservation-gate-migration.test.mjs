@@ -50,7 +50,7 @@ describe("video job reservation gate migration", () => {
   });
 
   it("restricts state changes to an idempotent server-only transition RPC", () => {
-    expect(migration).toMatch(/create or replace function public\.transition_video_render_job\(uuid, text, text\)/i);
+    expect(migration).toMatch(/create or replace function public\.transition_video_render_job\(\s*p_job_id uuid,\s*p_new_status text,\s*p_safe_error_code text default null\s*\)/i);
     expect(migration).toMatch(/for update/i);
     expect(migration).toMatch(/v_job\.status = p_new_status/i);
     expect(migration).toMatch(/'INVALID_STATE_TRANSITION'/);
