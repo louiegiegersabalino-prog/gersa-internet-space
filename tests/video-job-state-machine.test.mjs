@@ -29,6 +29,11 @@ describe("video job lifecycle policy", () => {
     expect(evaluateVideoJobTransition({ currentStatus: "submitting", nextStatus: "failed", submissionDefinitelyNotCreated: true })).toMatchObject({ allowed: true, idempotent: false });
   });
 
+  it("requires provider confirmation before expiring an active provider task", () => {
+    expect(evaluateVideoJobTransition({ currentStatus: "provider_processing", nextStatus: "expired" })).toMatchObject({ allowed: false, errorCode: "PROVIDER_TASK_STILL_ACTIVE_OR_UNKNOWN" });
+    expect(evaluateVideoJobTransition({ currentStatus: "provider_processing", nextStatus: "expired", providerTaskConfirmedTerminal: true })).toMatchObject({ allowed: true, idempotent: false });
+  });
+
   it("treats same-state retries as idempotent and terminal states as closed", () => {
     expect(evaluateVideoJobTransition({ currentStatus: "provider_processing", nextStatus: "provider_processing" })).toMatchObject({ allowed: true, idempotent: true });
     for (const status of ["saved", "failed", "cancelled", "expired"]) {
