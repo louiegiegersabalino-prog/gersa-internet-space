@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight, ShieldCheck, Cloud, Cpu, Layers3, Menu, X, LogIn,
   UserPlus, LogOut, LayoutDashboard, Sparkles, FolderOpen, Settings,
-  Bell, Send, Paperclip, ImagePlus, Atom, Minimize2, Maximize2, Video, Sun, Moon, ChevronDown
+  Bell, Atom, Minimize2, Maximize2, Video, Sun, Moon, ChevronDown
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { saveGeneratedImage } from "./lib/generated-image-storage";
@@ -11,9 +11,14 @@ import MyFiles from "./components/MyFiles";
 import DramaCreator from "./components/DramaCreator";
 import MetaVideoGenerator from "./components/MetaVideoGenerator";
 import ConversationSidebar from "./components/ConversationSidebar";
+import ChatComposer from "./components/ChatComposer";
+import ConversationMessages from "./components/ConversationMessages";
+import AdminDashboard from "./components/AdminDashboard";
 
 export default function App() {
   const [session, setSession] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+  const isAdminRoute = typeof window !== "undefined" && (window.location.pathname === "/admin" || window.location.pathname === "/admin/");
   const [authOpen, setAuthOpen] = useState(false);
   const [mode, setMode] = useState("login");
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -67,18 +72,34 @@ export default function App() {
   const aiStudioConversationRef = useRef(null);
 
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase) {
+      setAuthReady(true);
+      return;
+    }
 
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setAuthReady(true);
+    }).catch(() => setAuthReady(true));
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
-      setAuthOpen(false);
-      setNotice("");
+      setAuthReady(true);
+      if (next) {
+        setAuthOpen(false);
+        setNotice("");
+      }
     });
 
     return () => listener.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (isAdminRoute && authReady && !session) {
+      setMode("login");
+      setAuthOpen(true);
+    }
+  }, [isAdminRoute, authReady, session]);
 
   useEffect(() => {
     let cancelled = false;
@@ -328,6 +349,7 @@ export default function App() {
         },
         body: JSON.stringify({
           message,
+          conversationId,
           ...(selectedAiProvider !== "auto" ? { provider: selectedAiProvider } : {})
         })
       });
@@ -494,6 +516,30 @@ export default function App() {
     }
   }
 
+  const isGersaAdmin = session?.user?.app_metadata?.role === "admin";
+
+  if (isAdminRoute && !authReady) {
+    return <main className="admin-route-state" aria-live="polite">Checking administrator access…</main>;
+  }
+
+  if (isAdminRoute && session && isGersaAdmin) {
+    return <AdminDashboard userEmail={session.user.email || ""} onBack={() => window.location.assign("/")} onSignOut={signOut} />;
+  }
+
+  if (isAdminRoute && session && !isGersaAdmin) {
+    return (
+      <main className="admin-route-state">
+        <section className="admin-access-card" role="alert">
+          <ShieldCheck size={30} />
+          <h1>Administrator access required</h1>
+          <p>This area is reserved for authorized GERSA administrators.</p>
+          <button className="button" onClick={() => window.location.assign("/")}>Back to Workspace</button>
+          <button className="admin-access-signout" onClick={signOut}>Sign out</button>
+        </section>
+      </main>
+    );
+  }
+
   const navItems = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "ai", label: "AI Studio", icon: Sparkles },
@@ -581,6 +627,7 @@ export default function App() {
                 </button>
                 {profileMenuOpen && <div className="profile-menu" role="menu">
                   <div className="profile-menu-email">{session.user.email}</div>
+                  {isGersaAdmin && <button role="menuitem" onClick={() => { setProfileMenuOpen(false); window.location.assign("/admin"); }}>Admin Dashboard</button>}
                   <button role="menuitem" onClick={() => { setActiveSection("settings"); setProfileMenuOpen(false); }}>Settings</button>
                   <button role="menuitem" onClick={() => { setProfileMenuOpen(false); signOut(); }}>Sign out</button>
                 </div>}
@@ -602,19 +649,20 @@ export default function App() {
               </section>
 
               <section className="gersa-home-workbench">
-                {chatMessages.length > 0 && <div className="gersa-home-messages" role="log" aria-live="polite">
-                  {chatMessages.map((message,index) => <article key={`home-${message.role}-${index}`} className={`gersa-home-message ${message.role}`}>
-                    <b>{message.role === "user" ? "You" : message.provider ? `${message.provider.toUpperCase()} • GERSA AI` : "GERSA AI"}</b>
-                    <p>{message.text}</p>
-                    {message.imageDataUrl && <img src={message.imageDataUrl} alt="Generated by GERSA AI"/>}
-                  </article>)}
-                  {chatBusy && <p className="gersa-home-loading">GERSA One Brain is working...</p>}
-                </div>}
+                <ConversationMessages
+                  className="gersa-home-messages"
+                  messages={chatMessages}
+                  busy={chatBusy}
+                  busyMode={chatBusyMode}
+                />
                 <div className="gersa-prompt-heading"><Sparkles size={26}/><div><b>What would you like to do today?</b><p>Just tell me what you need. I'll take care of the rest.</p></div></div>
-                <form className="gersa-home-prompt" onSubmit={sendChat}>
-                  <textarea value={chatInput} onChange={event => setChatInput(event.target.value)} placeholder="Ask GERSA One Brain anything..." aria-label="Message GERSA One Brain" rows={2} maxLength={10000} disabled={chatBusy}/>
-                  <div className="gersa-prompt-tools"><button type="button" title="Generate image" onClick={generateImage} disabled={!chatInput.trim() || chatBusy}><ImagePlus size={20}/></button><button type="button" title="Open AI Studio" onClick={() => setActiveSection("ai")}><Sparkles size={20}/></button><button type="submit" aria-label="Send message" disabled={!chatInput.trim() || chatBusy}><Send size={20}/></button></div>
-                </form>
+                <ChatComposer
+                  value={chatInput}
+                  onChange={setChatInput}
+                  onSubmit={sendChat}
+                  onGenerateImage={generateImage}
+                  disabled={chatBusy}
+                />
                 <div className="gersa-onebrain-footer"><Sparkles size={18}/><b>Powered by GERSA One Brain</b><span>•</span> Smarter. Faster. More Helpful.</div>
               </section>
             </>}
@@ -654,80 +702,33 @@ export default function App() {
                     disabled={chatBusy}
                   />
                   <div className="ai-studio-main">
-                    {historyError && <div className="notice notice-warn" role="status">{historyError}</div>}
-                    <div className="ai-studio-conversation" ref={aiStudioConversationRef} role="log" aria-live="polite" aria-relevant="additions">
-                  {chatMessages.length === 0 ? (
-                    <div className="ai-studio-empty">
-                      <span className="workspace-icon"><Sparkles size={22}/></span>
-                      <h2>What would you like to work on?</h2>
-                      <p>Start a conversation with GERSA AI. Ask questions, develop ideas or create a detailed plan.</p>
-                      <div className="chat-suggestions">
-                        <button type="button" onClick={() => setChatInput("Help me plan a project step by step.")}>Plan a project</button>
-                        <button type="button" onClick={() => setChatInput("Help me write a professional document.")}>Write a document</button>
-                        <button type="button" onClick={() => setChatInput("Explain a technical concept in simple terms.")}>Explain a concept</button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="ai-studio-message-list">
-                      {chatMessages.map((message, index) => (
-                        <div key={`${message.role}-${index}`} className={`ai-studio-message ${message.role}`}>
-                          <span className="ai-studio-message-role">{message.role === "user" ? "You" : message.imageModel ? `${message.imageModel} • GERSA IMAGE` : message.provider ? `${message.provider.toUpperCase()} • GERSA AI` : "GERSA AI"}</span>
-                          <div>{message.text}</div>
-                          {message.imageDataUrl && (
-                            <div className="ai-studio-image-result">
-                              <img
-                                src={message.imageDataUrl}
-                                alt="Image generated by GERSA AI"
-                                loading="lazy"
-                              />
-                              <a
-                                href={message.imageDataUrl}
-                                download="gersa-generated-image.png"
-                              >
-                                Download image
-                              </a>
-                              {message.storageStatus && <small className="ai-studio-image-status">{message.storageStatus}</small>}
-                            </div>
-                          )}
+                    <ConversationMessages
+                      className="ai-studio-conversation"
+                      scrollRef={aiStudioConversationRef}
+                      messages={chatMessages}
+                      busy={chatBusy}
+                      busyMode={chatBusyMode}
+                      historyError={historyError}
+                      emptyState={(
+                        <div className="ai-studio-empty">
+                          <span className="workspace-icon"><Sparkles size={22}/></span>
+                          <h2>What would you like to work on?</h2>
+                          <p>Start a conversation with GERSA AI. Ask questions, develop ideas or create a detailed plan.</p>
+                          <div className="chat-suggestions">
+                            <button type="button" onClick={() => setChatInput("Help me plan a project step by step.")}>Plan a project</button>
+                            <button type="button" onClick={() => setChatInput("Help me write a professional document.")}>Write a document</button>
+                            <button type="button" onClick={() => setChatInput("Explain a technical concept in simple terms.")}>Explain a concept</button>
+                          </div>
                         </div>
-                      ))}
-                    </div>
-                  )}
-                  {chatBusy && (
-                    <div className="ai-studio-thinking" role="status">
-                      {chatBusyMode === "image"
-                        ? "GERSA AI is generating your image..."
-                        : "GERSA AI is preparing a response..."}
-                    </div>
-                  )}
-                </div>
-                <form className="ai-studio-composer" onSubmit={sendChat}>
-                  <textarea
-                    value={chatInput}
-                    onChange={event => setChatInput(event.target.value)}
-                    placeholder={chatBusy ? "GERSA AI is preparing a response..." : "Write your message to GERSA AI..."}
-                    aria-label="Message GERSA AI in AI Studio"
-                    rows={3}
-                    maxLength={10000}
-                    disabled={chatBusy}
-                  />
-                  <div className="ai-studio-composer-footer">
-                    <span>Chat: maximum 10,000 characters. Image prompt: maximum 4,000 characters.</span>
-                    <div className="ai-studio-composer-actions">
-                      <button
-                        type="button"
-                        className="ai-studio-image-button"
-                        onClick={generateImage}
-                        disabled={!chatInput.trim() || chatBusy}
-                      >
-                        <ImagePlus size={16}/> Generate image
-                      </button>
-                      <button type="submit" className="ai-studio-send" disabled={!chatInput.trim() || chatBusy}>
-                        <Send size={16}/> Send message
-                      </button>
-                    </div>
-                  </div>
-                </form>
+                      )}
+                    />
+                <ChatComposer
+                  value={chatInput}
+                  onChange={setChatInput}
+                  onSubmit={sendChat}
+                  onGenerateImage={generateImage}
+                  disabled={chatBusy}
+                />
                   </div>
                 </div>
               </section>
@@ -739,7 +740,7 @@ export default function App() {
 
             {activeSection === "meta-video" && <MetaVideoGenerator />}
 
-            {activeSection === "security" && (
+remove workspace mount            {activeSection === "security" && (
               <section className="workspace-settings-page">
                 <div className="settings-page-heading">
                   <div className="settings-page-icon"><ShieldCheck size={25}/></div>
@@ -881,9 +882,14 @@ export default function App() {
                   disabled={chatBusy}
                 />
                 <div className="chat-body">
-                  <div className="chat-message-scroll" ref={chatMessageScrollRef}>
-                    {historyError && <div className="notice notice-warn" role="status">{historyError}</div>}
-                    {chatMessages.length === 0 ? (
+                  <ConversationMessages
+                    className="chat-message-scroll"
+                    scrollRef={chatMessageScrollRef}
+                    messages={chatMessages}
+                    busy={chatBusy}
+                    busyMode={chatBusyMode}
+                    historyError={historyError}
+                    emptyState={(
                       <div className="chat-welcome">
                         <p>Hello, {display}! What would you like to ask or create today?</p>
                         <div className="chat-suggestions">
@@ -892,72 +898,18 @@ export default function App() {
                           <button type="button" onClick={() => setChatInput("Explain how GERSA works")}>Ask a question</button>
                         </div>
                       </div>
-                    ) : (
-                      <div className="chat-message-list">
-                        {chatMessages.map((message, index) => (
-                          <div key={index} className={`chat-message ${message.role}`}>
-                            {message.role === "assistant" && (
-                              <span className="chat-message-provider">{message.imageModel ? message.imageModel + " • GERSA IMAGE" : message.provider ? message.provider.toUpperCase() + " • GERSA AI" : "GERSA AI"}</span>
-                            )}
-                            {message.text}
-                            {message.imageDataUrl && (
-                              <div className="ai-studio-image-result">
-                                <img src={message.imageDataUrl} alt="Image generated by GERSA AI" loading="lazy" />
-                                <a href={message.imageDataUrl} download="gersa-generated-image.png">Download image</a>
-                                {message.storageStatus && <small className="ai-studio-image-status">{message.storageStatus}</small>}
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
                     )}
-                    {chatBusy && (
-                      <div className="chat-message assistant">GERSA AI is thinking...</div>
-                    )}
-                  </div>
+                  />
                 </div>
               </div>
 
-              <form className="chat-composer" onSubmit={sendChat}>
-                <input
-                  value={chatInput}
-                  onChange={event => setChatInput(event.target.value)}
-                  placeholder={chatBusy ? "GERSA AI is thinking..." : "Ask GERSA AI or tell it what to create..."}
-                  aria-label="Message GERSA AI"
-                  maxLength={10000}
-                  disabled={chatBusy}
-                />
-
-                <button
-                  type="button"
-                  className="chat-attach"
-                  aria-label="Attach file"
-                  title="File attachment will be added later"
-                  disabled
-                >
-                  <Paperclip size={18}/>
-                </button>
-
-                <button
-                  type="button"
-                  className="chat-attach"
-                  aria-label="Generate image"
-                  title="Generate image"
-                  onClick={generateImage}
-                  disabled={!chatInput.trim() || chatBusy}
-                >
-                  <ImagePlus size={18}/>
-                </button>
-
-                <button
-                  type="submit"
-                  className="chat-send"
-                  aria-label="Send message"
-                  disabled={!chatInput.trim() || chatBusy}
-                >
-                  <Send size={17}/>
-                </button>
-              </form>
+              <ChatComposer
+                value={chatInput}
+                onChange={setChatInput}
+                onSubmit={sendChat}
+                onGenerateImage={generateImage}
+                disabled={chatBusy}
+              />
             </>}
           </section>}
         </div>
@@ -1002,7 +954,7 @@ export default function App() {
             <div className="eyebrow"><span className="live-dot"/> GLOBAL DIGITAL WORKSPACE</div>
             <h1>Your world.<br/><span>Connected in one space.</span></h1>
             <p className="hero-text">
-              Welcome to GERSA Internet Space — a platform being built to bring your files, projects, tools and future AI workspace together through the internet.
+              GERSA Internet Space brings your AI workspace, private files and creative projects together in one place. Sign in to chat with GERSA AI, create images, plan stories and scenes, and manage your personal workspace.
             </p>
             <div className="hero-actions">
               <button className="button" onClick={() => openAuth("register")}>
@@ -1031,14 +983,14 @@ export default function App() {
         <section className="stats-strip">
           <div><strong>GLOBAL</strong><span>Public web access</span></div>
           <div><strong>MEMBER TOOLS</strong><span>AI, projects and files</span></div>
-          <div><strong>GROWING NOW</strong><span>More tools in development</span></div>
+          <div><strong>CREATIVE WORKSPACE</strong><span>AI, files and project tools</span></div>
         </section>
 
         <section className="features section" id="features">
           <div className="section-kicker">THE FOUNDATION</div>
           <h2>Everything starts with <span>one space.</span></h2>
           <p className="section-intro">
-            GERSA brings secure member access, AI tools, project creation and private file storage into one evolving workspace.
+            GERSA brings member accounts, AI chat, image creation, story and scene planning, and private file storage into one evolving workspace.
           </p>
 
           <div className="feature-grid">
@@ -1063,7 +1015,7 @@ export default function App() {
             <article className="feature-card">
               <div className="feature-icon"><Cpu/></div>
               <h3>AI integration</h3>
-              <p>Use GERSA AI for chat, image generation and structured drama planning.</p>
+              <p>Chat with GERSA AI, generate images, and develop stories, characters and scenes. Some advanced media workflows use external services.</p>
             </article>
           </div>
         </section>
@@ -1074,7 +1026,7 @@ export default function App() {
             <h2>Start small.<br/><span>Build for the world.</span></h2>
           </div>
           <p>
-            We begin with a free, lightweight website. As the platform grows, GERSA can add secure storage, project tools and AI services — within available free-tier limits and future infrastructure capacity.
+            GERSA is an evolving digital workspace. Available features depend on current integrations and infrastructure limits; additional capabilities will be introduced as they are tested and made ready.
           </p>
         </section>
 
@@ -1083,7 +1035,7 @@ export default function App() {
             <span className="brand-mark"><Layers3 size={19}/></span>
             <span><b>GERSA</b><small>INTERNET SPACE</small></span>
           </a>
-          <span>© {new Date().getFullYear()} GERSA Internet Space. In development.</span>
+          <span>© {new Date().getFullYear()} GERSA Internet Space. A growing digital workspace.</span>
         </footer>
       </main>
 

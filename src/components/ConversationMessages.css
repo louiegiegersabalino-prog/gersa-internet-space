@@ -1,0 +1,94 @@
+.gersa-conversation {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.gersa-conversation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.gersa-conversation-message {
+  align-self: flex-start;
+  width: fit-content;
+  max-width: min(88%, 760px);
+  box-sizing: border-box;
+  padding: 12px 15px;
+  border: 1px solid rgba(120, 190, 230, .16);
+  border-radius: 13px;
+  background: rgba(13, 39, 58, .85);
+  color: #d1e4ee;
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.gersa-conversation-message.user {
+  align-self: flex-end;
+  background: rgba(18, 107, 148, .48);
+  color: #f3fbff;
+}
+
+.gersa-conversation-role {
+  display: block;
+  margin-bottom: 5px;
+  color: #78dff2;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .45px;
+}
+
+.gersa-conversation-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.gersa-conversation-image-result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.gersa-conversation-image-result img {
+  display: block;
+  width: min(100%, 360px);
+  max-height: 280px;
+  object-fit: contain;
+  border: 1px solid rgba(120, 190, 230, .2);
+  border-radius: 9px;
+}
+
+.gersa-conversation-image-result a {
+  color: #78dff2;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.gersa-conversation-image-result small {
+  color: #91a9bd;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.gersa-conversation-thinking {
+  align-self: flex-start;
+  max-width: 88%;
+  padding: 10px 13px;
+  border-radius: 11px;
+  background: rgba(3, 20, 34, .55);
+  color: #8ecfe0;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+@media (max-width: 700px) {
+  .gersa-conversation-message { max-width: 96%; font-size: 12px; }
+}

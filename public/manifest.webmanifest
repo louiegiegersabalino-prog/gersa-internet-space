@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "GERSA Internet Space",
+  "short_name": "GERSA",
+  "description": "Your AI workspace, private files and creative projects in one place.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#06111f",
+  "theme_color": "#06111f",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
