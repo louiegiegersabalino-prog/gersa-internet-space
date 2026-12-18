@@ -115,7 +115,7 @@ begin
     from public.video_render_jobs j
    where j.user_id = p_user_id
      and j.status in (
-       'queued', 'submitting', 'provider_processing',
+       'queued', 'submitting', 'needs_reconciliation', 'provider_processing',
        'downloading', 'validating'
      );
 
@@ -128,7 +128,7 @@ begin
     into v_global_active
     from public.video_render_jobs j
    where j.status in (
-     'queued', 'submitting', 'provider_processing',
+     'queued', 'submitting', 'needs_reconciliation', 'provider_processing',
      'downloading', 'validating'
    );
 
@@ -158,3 +158,85 @@ comment on table public.video_render_job_policy is
   'Server-only video job reservation policy. Disabled and without limits by default.';
 comment on function public.reserve_video_render_job(uuid, uuid, uuid, uuid) is
   'Atomically reserves one owner-scoped video job. Callable only by service_role; caller must derive p_user_id from a validated Supabase member session. Does not contact a video provider.';
+
+
+-- State transitions are server-owned and idempotent. A job in
+-- needs_reconciliation remains active until the provider outcome is confirmed.
+create or replace function public.transition_video_render_job(
+  p_job_id uuid,
+  p_new_status text,
+  p_safe_error_code text default null
+)
+returns table (job_id uuid, status text, changed boolean, error_code text)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_job public.video_render_jobs%rowtype;
+  v_allowed boolean := false;
+  v_terminal boolean;
+begin
+  if p_job_id is null
+    or p_new_status not in (
+      'submitting', 'needs_reconciliation', 'provider_processing',
+      'downloading', 'validating', 'saved', 'failed', 'cancelled', 'expired'
+    )
+    or (p_safe_error_code is not null
+      and p_safe_error_code !~ '^[A-Z0-9_]{1,64}$') then
+    return query select p_job_id, null::text, false, 'INVALID_REQUEST'::text;
+    return;
+  end if;
+
+  select *
+    into v_job
+    from public.video_render_jobs
+   where id = p_job_id
+   for update;
+
+  if not found then
+    return query select p_job_id, null::text, false, 'JOB_NOT_FOUND'::text;
+    return;
+  end if;
+
+  -- Repeating the same transition is safe and does not change timestamps.
+  if v_job.status = p_new_status then
+    return query select v_job.id, v_job.status, false, null::text;
+    return;
+  end if;
+
+  v_allowed := case v_job.status
+    when 'queued' then p_new_status in ('submitting', 'failed', 'cancelled')
+    when 'submitting' then p_new_status in ('provider_processing', 'needs_reconciliation', 'failed')
+    when 'needs_reconciliation' then p_new_status in ('provider_processing', 'downloading', 'validating', 'saved', 'failed', 'cancelled')
+    when 'provider_processing' then p_new_status in ('downloading', 'validating', 'saved', 'needs_reconciliation', 'failed', 'cancelled')
+    when 'downloading' then p_new_status in ('validating', 'saved', 'needs_reconciliation', 'failed')
+    when 'validating' then p_new_status in ('saved', 'failed')
+    else false
+  end;
+
+  if not v_allowed then
+    return query select v_job.id, v_job.status, false, 'INVALID_STATE_TRANSITION'::text;
+    return;
+  end if;
+
+  v_terminal := p_new_status in ('saved', 'failed', 'cancelled', 'expired');
+
+  update public.video_render_jobs
+     set status = p_new_status,
+         safe_error_code = p_safe_error_code,
+         updated_at = now(),
+         completed_at = case when v_terminal then now() else null end
+   where id = p_job_id;
+
+  return query select p_job_id, p_new_status, true, null::text;
+end;
+$$;
+
+revoke all on function public.transition_video_render_job(uuid, text, text)
+  from public, anon, authenticated;
+grant execute on function public.transition_video_render_job(uuid, text, text)
+  to service_role;
+
+comment on function public.transition_video_render_job(uuid, text, text) is
+  'Applies an allowlisted, idempotent server-owned job state transition. Only service_role may execute it. needs_reconciliation remains an active state until the provider outcome is confirmed.';
