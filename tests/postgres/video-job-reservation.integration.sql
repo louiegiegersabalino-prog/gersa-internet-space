@@ -90,6 +90,16 @@ begin
      or invalid_result.error_code <> 'INVALID_STATE_TRANSITION' then
     raise exception 'State transition contract failed';
   end if;
+
+  select * into invalid_result from public.transition_video_render_job(job_id, 'failed', null);
+  if invalid_result.error_code <> 'SUBMISSION_OUTCOME_UNKNOWN' then
+    raise exception 'Ambiguous submission was incorrectly marked failed';
+  end if;
+
+  select * into first_result from public.transition_video_render_job(job_id, 'failed', null, true, false);
+  if not first_result.changed or first_result.status <> 'failed' then
+    raise exception 'Confirmed non-submission could not be marked failed';
+  end if;
 end
 $$;
 
@@ -112,13 +122,39 @@ do $$
 begin
   if has_function_privilege('anon', 'public.reserve_video_render_job(uuid,uuid,uuid,uuid)', 'EXECUTE')
      or has_function_privilege('authenticated', 'public.reserve_video_render_job(uuid,uuid,uuid,uuid)', 'EXECUTE')
-     or has_function_privilege('anon', 'public.transition_video_render_job(uuid,text,text)', 'EXECUTE')
-     or has_function_privilege('authenticated', 'public.transition_video_render_job(uuid,text,text)', 'EXECUTE') then
+     or has_function_privilege('anon', 'public.transition_video_render_job(uuid,text,text,boolean,boolean)', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.transition_video_render_job(uuid,text,text,boolean,boolean)', 'EXECUTE') then
     raise exception 'Browser role unexpectedly has RPC execute privilege';
   end if;
   if not has_function_privilege('service_role', 'public.reserve_video_render_job(uuid,uuid,uuid,uuid)', 'EXECUTE')
-     or not has_function_privilege('service_role', 'public.transition_video_render_job(uuid,text,text)', 'EXECUTE') then
+     or not has_function_privilege('service_role', 'public.transition_video_render_job(uuid,text,text,boolean,boolean)', 'EXECUTE') then
     raise exception 'service_role is missing RPC execute privilege';
+  end if;
+end
+$$;
+
+
+-- Provider work cannot be marked terminal without an explicit confirmation.
+do $$
+declare job_id uuid; r record;
+begin
+  select id into job_id from public.video_render_jobs limit 1;
+  -- Create a second job for a provider-processing transition.
+  select job_id into job_id from public.reserve_video_render_job(
+    '55555555-5555-4555-8555-555555555555',
+    '66666666-6666-4666-8666-666666666666',
+    '77777777-7777-4777-8777-777777777777',
+    'ffffffff-ffff-4fff-8fff-ffffffffffff'
+  );
+  select * into r from public.transition_video_render_job(job_id, 'submitting', null);
+  select * into r from public.transition_video_render_job(job_id, 'provider_processing', null);
+  select * into r from public.transition_video_render_job(job_id, 'expired', null);
+  if r.error_code <> 'PROVIDER_TASK_STILL_ACTIVE_OR_UNKNOWN' then
+    raise exception 'Unconfirmed provider task was incorrectly expired';
+  end if;
+  select * into r from public.transition_video_render_job(job_id, 'expired', null, false, true);
+  if not r.changed or r.status <> 'expired' then
+    raise exception 'Confirmed terminal provider task could not be expired';
   end if;
 end
 $$;
