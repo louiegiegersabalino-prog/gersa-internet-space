@@ -178,6 +178,7 @@ declare
   v_terminal boolean;
 begin
   if p_job_id is null
+    or p_new_status is null
     or p_new_status not in (
       'submitting', 'needs_reconciliation', 'provider_processing',
       'downloading', 'validating', 'saved', 'failed', 'cancelled', 'expired'
@@ -206,7 +207,7 @@ begin
   end if;
 
   v_allowed := case v_job.status
-    when 'queued' then p_new_status in ('submitting', 'failed', 'cancelled')
+    when 'queued' then p_new_status in ('submitting', 'failed', 'cancelled', 'expired')
     when 'submitting' then p_new_status in ('provider_processing', 'needs_reconciliation', 'failed')
     when 'needs_reconciliation' then p_new_status in ('provider_processing', 'downloading', 'validating', 'saved', 'failed', 'cancelled')
     when 'provider_processing' then p_new_status in ('downloading', 'validating', 'saved', 'needs_reconciliation', 'failed', 'cancelled')
