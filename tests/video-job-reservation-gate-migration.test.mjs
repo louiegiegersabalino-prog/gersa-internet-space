@@ -17,6 +17,7 @@ describe("video job reservation gate migration", () => {
 
   it("serializes reservation checks with a policy-row lock", () => {
     expect(migration).toMatch(/where singleton = true\s+for update/i);
+    expect(migration.indexOf("for update")).toBeLessThan(migration.indexOf("where j.user_id = p_user_id"));
     expect(migration).toMatch(/max_active_per_user/);
     expect(migration).toMatch(/max_active_global/);
   });
@@ -40,7 +41,7 @@ describe("video job reservation gate migration", () => {
   });
 
   it("keeps policy and reservation RPC inaccessible to browser roles", () => {
-    expect(migration).toMatch(/revoke all on table public\.video_render_job_policy from public, anon, authenticated/i);
+    expect(migration).toMatch(/revoke all on table public\.video_render_job_policy from public, anon, authenticated, service_role/i);
     expect(migration).toMatch(/revoke all on function public\.reserve_video_render_job\(uuid, uuid, uuid, uuid\)\s+from public, anon, authenticated/i);
     expect(migration).toMatch(/grant execute on function public\.reserve_video_render_job\(uuid, uuid, uuid, uuid\)\s+to service_role/i);
   });
