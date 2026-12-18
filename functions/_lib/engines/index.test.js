@@ -59,6 +59,16 @@ describe("GERSA provider selection and fallback", () => {
     }
   );
 
+  it.each(["constructor", "toString", "__proto__"])(
+    "rejects inherited object property %s as an engine",
+    async provider => {
+      await expect(runEngine({ provider, message: "Hi", env: {} }))
+        .rejects.toThrow("not enabled by the server policy");
+      expect(generateWithGemini).not.toHaveBeenCalled();
+      expect(generateWithGroq).not.toHaveBeenCalled();
+    }
+  );
+
   it("warns and does not use an unapproved configured fallback", async () => {
     const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
     generateWithGemini.mockRejectedValue(new Error("Gemini HTTP 503"));
