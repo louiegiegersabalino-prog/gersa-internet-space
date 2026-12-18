@@ -20,7 +20,7 @@ describe("GERSA provider selection and fallback", () => {
     expect(generateWithGroq).not.toHaveBeenCalled();
   });
 
-  it("uses the explicitly configured fallback when the primary provider fails", async () => {
+  it("uses the explicitly configured fallback for a recoverable primary-provider failure", async () => {
     generateWithGemini.mockRejectedValue(new Error("Gemini HTTP 503"));
     generateWithGroq.mockResolvedValue("Groq recovery");
     await expect(runEngine({
@@ -54,6 +54,43 @@ describe("GERSA provider selection and fallback", () => {
     await expect(runEngine({
       provider: "openai", message: "Hi",
       env: { GROQ_API_KEY: "test-key" }
+    })).rejects.toBe(failure);
+    expect(generateWithGroq).not.toHaveBeenCalled();
+  });
+
+  it("blocks a paid or unverified provider configured as fallback and uses only Groq for recoverable Gemini errors", async () => {
+    generateWithGemini.mockRejectedValue(new Error("Gemini HTTP 503"));
+    generateWithGroq.mockResolvedValue("Free-first recovery");
+    const { generateWithOpenAI } = await import("./openai.js");
+
+    await expect(runEngine({
+      provider: "gemini",
+      message: "Hi",
+      env: {
+        FALLBACK_AI_PROVIDER: "openai",
+        OPENAI_API_KEY: "configured-but-not-approved",
+        GROQ_API_KEY: "test-key"
+      }
+    })).resolves.toEqual({ reply: "Free-first recovery", provider: "groq" });
+
+    expect(generateWithOpenAI).not.toHaveBeenCalled();
+    expect(generateWithGroq).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["authentication", "Gemini HTTP 401: Invalid API key"],
+    ["forbidden", "Gemini HTTP 403: Forbidden"],
+    ["invalid request", "Gemini HTTP 400: Invalid request"]
+  ])("does not use a configured Groq fallback for %s failures", async (_label, message) => {
+    const failure = new Error(message);
+    generateWithGemini.mockRejectedValue(failure);
+    await expect(runEngine({
+      provider: "gemini",
+      message: "Hi",
+      env: {
+        FALLBACK_AI_PROVIDER: "groq",
+        GROQ_API_KEY: "test-key"
+      }
     })).rejects.toBe(failure);
     expect(generateWithGroq).not.toHaveBeenCalled();
   });

@@ -2,6 +2,8 @@ import { generateWithGemini } from "./gemini.js";
 import { generateWithOpenAI } from "./openai.js";
 import { generateWithAnthropic } from "./anthropic.js";
 import { generateWithGroq } from "./groq.js";
+import { getProviderDefinition, isProviderEligibleForAutomaticFallback } from "./registry.js";
+import { classifyProviderFailure, isSafeAutomaticFallbackFailure } from "./router-policy.js";
 
 const ENGINES = {
   gemini: generateWithGemini,
@@ -11,34 +13,17 @@ const ENGINES = {
   groq: generateWithGroq,
 };
 
-function shouldAutomaticallyUseGroq(provider, error, env) {
-  if (provider !== "gemini" || !env.GROQ_API_KEY) return false;
-
-  const message = error?.message || "";
-  const isLocationRejection =
-    /user location is not supported for the api use/i.test(message);
-  const isTemporaryCapacityOrServerFailure =
-    /Gemini HTTP (?:429|5\d\d)\b/i.test(message);
-  const isModelUnavailable = /Gemini HTTP 404\b/i.test(message);
-  const isNetworkFailure =
-    /Gemini network request failed/i.test(message);
-
-  return (
-    isLocationRejection ||
-    isTemporaryCapacityOrServerFailure ||
-    isModelUnavailable ||
-    isNetworkFailure
-  );
-}
+export { getProviderRegistry } from "./registry.js";
 
 export async function runEngine({ provider, message, env, jsonMode = false, conversationHistory = [] }) {
   const selected = (
     provider || env.DEFAULT_AI_PROVIDER || "gemini"
   ).toLowerCase().trim();
 
+  const definition = getProviderDefinition(selected);
   const engine = ENGINES[selected];
 
-  if (!engine) {
+  if (!definition || !engine) {
     throw new Error(`GERSA Error: Unknown provider '${selected}'`);
   }
 
@@ -48,22 +33,37 @@ export async function runEngine({ provider, message, env, jsonMode = false, conv
       provider: selected
     };
   } catch (err) {
+    const failureKind = classifyProviderFailure(err);
+    const recoverableFailure = isSafeAutomaticFallbackFailure(err);
     console.error("[GERSA ENGINE ERROR]", {
       provider: selected,
+      failureKind,
       errorName: typeof err?.name === "string" ? err.name.slice(0, 80) : "Error"
     });
 
-    // Keep an explicitly configured fallback authoritative for existing
-    // deployments. Otherwise, automatically use Groq for Gemini location
-    // rejection and transient capacity/server/network failures.
-    const configuredFallback = (
+    // Both configured and automatic fallbacks are limited to recoverable
+    // provider failures. Authentication, invalid-request, and policy errors
+    // must surface instead of being hidden by a second provider request.
+    const configuredFallbackCandidate = (
       env.FALLBACK_AI_PROVIDER || ""
     ).toLowerCase().trim();
+    const configuredFallback = recoverableFailure &&
+      isProviderEligibleForAutomaticFallback(configuredFallbackCandidate, env)
+      ? configuredFallbackCandidate
+      : "";
+    const automaticFallbackAllowed =
+      selected === "gemini" &&
+      isProviderEligibleForAutomaticFallback("groq", env) &&
+      recoverableFailure;
     const fallback = configuredFallback ||
-      (shouldAutomaticallyUseGroq(selected, err, env) ? "groq" : "");
+      (automaticFallbackAllowed ? "groq" : "");
 
     if (fallback && fallback !== selected && ENGINES[fallback]) {
-      console.log(`[GERSA] Falling back from ${selected} to ${fallback}`);
+      console.log("[GERSA] Provider fallback selected", {
+        from: selected,
+        to: fallback,
+        reason: configuredFallback ? "configured" : failureKind
+      });
       return {
         reply: await ENGINES[fallback]({ message, env, jsonMode, conversationHistory }),
         provider: fallback
