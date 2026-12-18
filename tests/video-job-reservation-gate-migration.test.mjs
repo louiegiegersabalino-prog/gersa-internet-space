@@ -38,8 +38,24 @@ describe("video job reservation gate migration", () => {
   });
 
   it("counts only active jobs before creating a reservation", () => {
-    expect(migration).toMatch(/'queued', 'submitting', 'provider_processing',\s+'downloading', 'validating'/i);
+    expect(migration).toMatch(/'queued', 'submitting', 'needs_reconciliation', 'provider_processing',\s+'downloading', 'validating'/i);
     expect(migration).toMatch(/insert into public\.video_render_jobs/i);
+  });
+
+  it("keeps ambiguous provider submissions active during reconciliation", () => {
+    expect(migration).toMatch(/'needs_reconciliation'/);
+    expect(migration).toMatch(/when 'submitting' then p_new_status in \('provider_processing', 'needs_reconciliation', 'failed'\)/i);
+    expect(migration).toMatch(/when 'needs_reconciliation' then p_new_status in/i);
+    expect(migration).toMatch(/needs_reconciliation remains an active state/i);
+  });
+
+  it("restricts state changes to an idempotent server-only transition RPC", () => {
+    expect(migration).toMatch(/create or replace function public\.transition_video_render_job\(uuid, text, text\)/i);
+    expect(migration).toMatch(/for update/i);
+    expect(migration).toMatch(/v_job\.status = p_new_status/i);
+    expect(migration).toMatch(/'INVALID_STATE_TRANSITION'/);
+    expect(migration).toMatch(/revoke all on function public\.transition_video_render_job\(uuid, text, text\)\s+from public, anon, authenticated/i);
+    expect(migration).toMatch(/grant execute on function public\.transition_video_render_job\(uuid, text, text\)\s+to service_role/i);
   });
 
   it("keeps policy and reservation RPC inaccessible to browser roles", () => {
