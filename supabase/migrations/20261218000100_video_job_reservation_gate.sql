@@ -43,6 +43,7 @@ declare
   v_user_active integer;
   v_global_active integer;
   v_new_job_id uuid;
+  v_policy_found boolean;
 begin
   if p_user_id is null
     or p_project_id is null
@@ -59,6 +60,7 @@ begin
     from public.video_render_job_policy
    where singleton = true
    for update;
+  v_policy_found := found;
 
   -- Idempotent replay returns the original job even if new reservations
   -- have since been disabled. It never creates a second job.
@@ -73,7 +75,7 @@ begin
     return;
   end if;
 
-  if not found
+  if not v_policy_found
     or not v_policy.enabled
     or v_policy.max_active_per_user is null
     or v_policy.max_active_global is null then
