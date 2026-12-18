@@ -16,7 +16,7 @@ psql -v ON_ERROR_STOP=1 -f tests/postgres/video-job-reservation.integration.sql
 # Prove that two concurrent requests cannot both take the final global slot.
 psql -v ON_ERROR_STOP=1 -c "truncate public.video_render_jobs; update public.video_render_job_policy set enabled=true,max_active_per_user=1,max_active_global=1 where singleton=true;"
 request_a="set role service_role; select job_id,created,error_code from public.reserve_video_render_job('11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222','33333333-3333-4333-8333-333333333333','dddddddd-dddd-4ddd-8ddd-dddddddddddd');"
-request_b="set role service_role; select job_id,created,error_code from public.reserve_video_render_job('11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222','44444444-4444-4444-8444-444444444444','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee');"
+request_b="set role service_role; select job_id,created,error_code from public.reserve_video_render_job('55555555-5555-4555-8555-555555555555','66666666-6666-4666-8666-666666666666','77777777-7777-4777-8777-777777777777','eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee');"
 psql -X -A -t -F '|' -v ON_ERROR_STOP=1 -c "$request_a" > /tmp/gersa-video-a.out &
 pid_a=$!
 psql -X -A -t -F '|' -v ON_ERROR_STOP=1 -c "$request_b" > /tmp/gersa-video-b.out &
