@@ -17,6 +17,7 @@ export function evaluateVideoJobTransition({
   nextStatus,
   providerTaskId = null,
   submissionDefinitelyNotCreated = false,
+  providerTaskConfirmedTerminal = false,
 }) {
   if (TERMINAL_STATUSES.has(currentStatus)) {
     return { allowed: false, errorCode: "JOB_ALREADY_TERMINAL" };
@@ -39,6 +40,10 @@ export function evaluateVideoJobTransition({
 
   if (currentStatus === "submitting" && nextStatus === "failed" && submissionDefinitelyNotCreated !== true) {
     return { allowed: false, errorCode: "SUBMISSION_OUTCOME_UNKNOWN" };
+  }
+
+  if (currentStatus === "provider_processing" && nextStatus === "expired" && providerTaskConfirmedTerminal !== true) {
+    return { allowed: false, errorCode: "PROVIDER_TASK_STILL_ACTIVE_OR_UNKNOWN" };
   }
 
   return { allowed: true, idempotent: false, errorCode: null };
