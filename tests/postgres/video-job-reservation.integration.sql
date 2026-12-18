@@ -135,7 +135,7 @@ $$;
 
 
 -- Provider work cannot be marked terminal without an explicit confirmation.
-do $
+do $$
 declare v_second_job_id uuid; r record;
 begin
   -- Create a second job for a provider-processing transition.
