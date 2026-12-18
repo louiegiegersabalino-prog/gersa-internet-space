@@ -61,8 +61,8 @@ describe("video job reservation gate migration", () => {
   it("requires confirmed provider outcomes before terminal transitions and saves only after validation", () => {
     expect(migration).toMatch(/SUBMISSION_OUTCOME_UNKNOWN/);
     expect(migration).toMatch(/PROVIDER_TASK_STILL_ACTIVE_OR_UNKNOWN/);
-    expect(migration).toMatch(/when 'validating' then p_new_status in \\('saved', 'failed'\\)/i);
-    expect(migration).not.toMatch(/when 'provider_processing' then p_new_status in \\([^)]*'saved'/i);
+    expect(migration).toMatch(/when 'validating' then p_new_status in \('saved', 'failed'\)/i);
+    expect(migration).not.toMatch(/when 'provider_processing' then p_new_status in \([^)]*'saved'/i);
     expect(migration).toMatch(/p_submission_definitely_not_created boolean default false/i);
     expect(migration).toMatch(/p_provider_task_confirmed_terminal boolean default false/i);
   });
