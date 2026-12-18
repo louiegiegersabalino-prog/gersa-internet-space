@@ -186,7 +186,9 @@ begin
       'downloading', 'validating', 'saved', 'failed', 'cancelled', 'expired'
     )
     or (p_safe_error_code is not null
-      and p_safe_error_code !~ '^[A-Z0-9_]{1,64}
+      and p_safe_error_code !~ '^[A-Z0-9_]{1,64}$')
+    or p_submission_definitely_not_created is null
+    or p_provider_task_confirmed_terminal is null then
     return query select p_job_id, null::text, false, 'INVALID_REQUEST'::text;
     return;
   end if;
