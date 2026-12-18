@@ -2,9 +2,10 @@ const TERMINAL_STATUSES = new Set(["saved", "failed", "cancelled", "expired"]);
 
 const ALLOWED_TRANSITIONS = new Map([
   ["queued", new Set(["submitting", "cancelled"])],
-  ["submitting", new Set(["provider_processing", "failed"])],
-  ["provider_processing", new Set(["downloading", "failed", "expired"])],
-  ["downloading", new Set(["validating", "failed"])],
+  ["submitting", new Set(["provider_processing", "needs_reconciliation", "failed"])],
+  ["needs_reconciliation", new Set(["provider_processing", "downloading", "validating", "failed", "cancelled"])],
+  ["provider_processing", new Set(["downloading", "needs_reconciliation", "failed", "cancelled", "expired"])],
+  ["downloading", new Set(["validating", "needs_reconciliation", "failed"])],
   ["validating", new Set(["saved", "failed"])],
 ]);
 
@@ -42,7 +43,12 @@ export function evaluateVideoJobTransition({
     return { allowed: false, errorCode: "SUBMISSION_OUTCOME_UNKNOWN" };
   }
 
-  if (currentStatus === "provider_processing" && nextStatus === "expired" && providerTaskConfirmedTerminal !== true) {
+  if (
+    ["needs_reconciliation", "provider_processing"].includes(currentStatus) &&
+    ["failed", "cancelled", "expired"].includes(nextStatus) &&
+    providerTaskConfirmedTerminal !== true &&
+    !(currentStatus === "needs_reconciliation" && submissionDefinitelyNotCreated === true)
+  ) {
     return { allowed: false, errorCode: "PROVIDER_TASK_STILL_ACTIVE_OR_UNKNOWN" };
   }
 
