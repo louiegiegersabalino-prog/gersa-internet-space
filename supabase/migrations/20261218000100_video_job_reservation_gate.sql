@@ -52,6 +52,14 @@ begin
     return;
   end if;
 
+  -- Serialize before checking idempotency. Otherwise two simultaneous
+  -- requests with the same key could both observe no job before either inserts.
+  select *
+    into v_policy
+    from public.video_render_job_policy
+   where singleton = true
+   for update;
+
   -- Idempotent replay returns the original job even if new reservations
   -- have since been disabled. It never creates a second job.
   select j.id
@@ -64,12 +72,6 @@ begin
     return query select v_existing_job_id, false, null::text;
     return;
   end if;
-
-  select *
-    into v_policy
-    from public.video_render_job_policy
-   where singleton = true
-   for update;
 
   if not found
     or not v_policy.enabled
