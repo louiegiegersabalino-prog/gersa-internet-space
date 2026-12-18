@@ -1,3 +1,5 @@
+import { SUPABASE_CONFIGURATION_ERROR } from "./supabase-config.js";
+
 export async function enforceUsageLimit({ supabaseUrl, token, anonKey, action }) {
   let response;
   try {
@@ -13,7 +15,7 @@ export async function enforceUsageLimit({ supabaseUrl, token, anonKey, action })
   } catch {
     console.error("[GERSA AI QUOTA ERROR]", { code: "AI_USAGE_LIMIT_UNAVAILABLE" });
     return Response.json(
-      { error: "GERSA AI is temporarily unavailable. Please try again." },
+      { error: SUPABASE_CONFIGURATION_ERROR },
       { status: 503 }
     );
   }
@@ -24,7 +26,7 @@ export async function enforceUsageLimit({ supabaseUrl, token, anonKey, action })
       httpStatus: response.status
     });
     return Response.json(
-      { error: "GERSA AI is temporarily unavailable. Please try again." },
+      { error: SUPABASE_CONFIGURATION_ERROR },
       { status: 503 }
     );
   }
@@ -35,7 +37,7 @@ export async function enforceUsageLimit({ supabaseUrl, token, anonKey, action })
   } catch {
     console.error("[GERSA AI QUOTA ERROR]", { code: "AI_USAGE_LIMIT_INVALID_RESPONSE" });
     return Response.json(
-      { error: "GERSA AI is temporarily unavailable. Please try again." },
+      { error: SUPABASE_CONFIGURATION_ERROR },
       { status: 503 }
     );
   }
@@ -48,7 +50,7 @@ export async function enforceUsageLimit({ supabaseUrl, token, anonKey, action })
   ) {
     console.error("[GERSA AI QUOTA ERROR]", { code: "AI_USAGE_LIMIT_INVALID_RESPONSE" });
     return Response.json(
-      { error: "GERSA AI is temporarily unavailable. Please try again." },
+      { error: SUPABASE_CONFIGURATION_ERROR },
       { status: 503 }
     );
   }

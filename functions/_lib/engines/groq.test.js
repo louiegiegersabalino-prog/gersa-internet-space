@@ -53,6 +53,32 @@ describe("GERSA Groq JSON-mode recovery", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+
+  it("includes bounded prior conversation turns in ordinary chat requests", async () => {
+    let requestBody;
+    vi.stubGlobal("fetch", vi.fn(async (_url, options) => {
+      requestBody = JSON.parse(options.body);
+      return Response.json({
+        choices: [{ message: { content: "Follow-up answer" } }]
+      });
+    }));
+
+    await generateWithGroq({
+      message: "What did I say first?",
+      env: { GROQ_API_KEY: "test-key" },
+      conversationHistory: [
+        { role: "user", content: "My project is called GERSA." },
+        { role: "assistant", content: "I understand." }
+      ]
+    });
+
+    expect(requestBody.messages.slice(-3)).toEqual([
+      { role: "user", content: "My project is called GERSA." },
+      { role: "assistant", content: "I understand." },
+      { role: "user", content: "What did I say first?" }
+    ]);
+  });
+
   it("surfaces the retry error if the plain-JSON retry also fails", async () => {
     let calls = 0;
     vi.stubGlobal("fetch", vi.fn(async () => {

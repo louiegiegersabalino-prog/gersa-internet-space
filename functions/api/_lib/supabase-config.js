@@ -1,18 +1,27 @@
-const CLOUDFLARE_CONFIGURATION_HINT =
-  "Configure SUPABASE_URL and SUPABASE_ANON_KEY in Cloudflare Pages > Settings > Variables and Secrets for both Production and Preview, or in .dev.vars for local development.";
+export const SUPABASE_CONFIGURATION_ERROR =
+  "Pansamantalang hindi available ang serbisyo. Subukan ulit mamaya.";
 
 export function getSupabaseConfig(env) {
-  const supabaseUrl = typeof env?.SUPABASE_URL === "string"
-    ? env.SUPABASE_URL.trim()
-    : "";
-  const anonKey = typeof env?.SUPABASE_ANON_KEY === "string"
-    ? env.SUPABASE_ANON_KEY.trim()
-    : "";
+  // Pages Preview may expose only the same public Supabase values used by
+  // the Vite frontend. The anon key is intentionally public; never fall back
+  // to a service-role key or expose any secret in a response.
+  const supabaseUrl = (
+    typeof env?.SUPABASE_URL === "string" && env.SUPABASE_URL.trim()
+      ? env.SUPABASE_URL
+      : typeof env?.VITE_SUPABASE_URL === "string"
+        ? env.VITE_SUPABASE_URL
+        : ""
+  ).trim();
+  const anonKey = (
+    typeof env?.SUPABASE_ANON_KEY === "string" && env.SUPABASE_ANON_KEY.trim()
+      ? env.SUPABASE_ANON_KEY
+      : typeof env?.VITE_SUPABASE_ANON_KEY === "string"
+        ? env.VITE_SUPABASE_ANON_KEY
+        : ""
+  ).trim();
 
   if (!supabaseUrl || !anonKey) {
-    return {
-      error: `GERSA Supabase configuration is incomplete. ${CLOUDFLARE_CONFIGURATION_HINT}`
-    };
+    return { errorCode: "SUPABASE_CONFIG_MISSING" };
   }
 
   try {
@@ -28,9 +37,7 @@ export function getSupabaseConfig(env) {
       throw new Error("Invalid Supabase URL");
     }
   } catch {
-    return {
-      error: `SUPABASE_URL must be a valid HTTP(S) URL without credentials, query parameters, or a fragment. ${CLOUDFLARE_CONFIGURATION_HINT}`
-    };
+    return { errorCode: "SUPABASE_URL_INVALID" };
   }
 
   return {

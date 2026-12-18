@@ -3,14 +3,41 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight, ShieldCheck, Cloud, Cpu, Layers3, Menu, X, LogIn,
   UserPlus, LogOut, LayoutDashboard, Sparkles, FolderOpen, Settings,
-  Bell, Send, Paperclip, ImagePlus, Atom, Minimize2, Maximize2, Video, Sun, Moon, ChevronDown
+  Bell, Send, Paperclip, Atom, Minimize2, Maximize2, Video, Sun, Moon, ChevronDown
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { saveGeneratedImage } from "./lib/generated-image-storage";
+import { hydrateChatMessages } from "./lib/chat-message-attachments";
 import MyFiles from "./components/MyFiles";
 import DramaCreator from "./components/DramaCreator";
 import MetaVideoGenerator from "./components/MetaVideoGenerator";
 import ConversationSidebar from "./components/ConversationSidebar";
+
+const CHAT_MESSAGE_SELECT = "id,role,content,provider,created_at,attachment_path,attachment_mime_type,model";
+const LEGACY_CHAT_MESSAGE_SELECT = "id,role,content,provider,created_at";
+
+function isMissingChatAttachmentColumns(error) {
+  return error?.code === "42703" ||
+    error?.code === "PGRST204" ||
+    /attachment_path|attachment_mime_type/i.test(error?.message || "");
+}
+
+async function loadChatMessages(conversationId, userId) {
+  const load = select => supabase
+    .from("ai_messages")
+    .select(select)
+    .eq("conversation_id", conversationId)
+    .eq("user_id", userId)
+    .order("created_at", { ascending: true });
+
+  let result = await load(CHAT_MESSAGE_SELECT);
+  if (isMissingChatAttachmentColumns(result.error)) {
+    // Keep text-only history available while the optional attachment migration
+    // is pending. Image previews become available after the migration is applied.
+    result = await load(LEGACY_CHAT_MESSAGE_SELECT);
+  }
+  return result;
+}
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -65,6 +92,7 @@ export default function App() {
 
   const chatMessageScrollRef = useRef(null);
   const aiStudioConversationRef = useRef(null);
+  const conversationLoadRequestRef = useRef(0);
 
   useEffect(() => {
     if (!supabase) return;
@@ -84,6 +112,7 @@ export default function App() {
     let cancelled = false;
 
     async function restoreConversationHistory() {
+      conversationLoadRequestRef.current += 1;
       const userId = session?.user?.id;
       if (!supabase || !userId) {
         setConversations([]);
@@ -118,23 +147,13 @@ export default function App() {
         if (rows.length) {
           const latest = rows[0];
           setActiveConversationId(latest.id);
-          const { data: messages, error: messageError } = await supabase
-            .from("ai_messages")
-            .select("id,role,content,provider,created_at")
-            .eq("conversation_id", latest.id)
-            .eq("user_id", userId)
-            .order("created_at", { ascending: true });
+          const { data: messages, error: messageError } = await loadChatMessages(latest.id, userId);
 
           if (cancelled) return;
           if (messageError) {
             setHistoryError("Nahanap ang conversation pero hindi ma-load ang messages.");
           } else {
-            setChatMessages((messages || []).map(item => ({
-              id: item.id,
-              role: item.role,
-              text: item.content,
-              provider: item.provider || null
-            })));
+            setChatMessages(await hydrateChatMessages(messages || [], supabase));
           }
         }
       } catch {
@@ -175,60 +194,81 @@ export default function App() {
     return data.id;
   }
 
-  async function saveChatMessage(conversationId, role, content, provider = null) {
-    const { error } = await supabase.from("ai_messages").insert({
+  async function saveChatMessage(conversationId, role, content, provider = null, attachment = null) {
+    const { data: insertedMessage, error } = await supabase.from("ai_messages").insert({
       conversation_id: conversationId,
       user_id: session.user.id,
       role,
       content,
-      provider
-    });
+      provider,
+      ...(attachment?.path ? {
+        attachment_path: attachment.path,
+        attachment_mime_type: attachment.mimeType || "image/png",
+        model: attachment.model || null
+      } : {})
+    }).select("id").single();
     if (error) throw error;
     const updatedAt = new Date().toISOString();
     const { error: conversationError } = await supabase.from("ai_conversations")
       .update({ updated_at: updatedAt })
       .eq("id", conversationId)
       .eq("user_id", session.user.id);
-    if (conversationError) throw conversationError;
+
+    // The message insert is authoritative for chat delivery. A best-effort
+    // conversation timestamp failure must not prevent the AI request/reply.
+    if (conversationError) {
+      console.warn("[GERSA CHAT HISTORY]", {
+        code: typeof conversationError.code === "string"
+          ? conversationError.code.slice(0, 40)
+          : "CONVERSATION_TIMESTAMP_UPDATE_FAILED"
+      });
+      return insertedMessage?.id || null;
+    }
+
     setConversations(current => {
       const updated = current.map(item =>
         item.id === conversationId ? { ...item, updated_at: updatedAt } : item
       );
       return updated.sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
     });
+    return insertedMessage?.id || null;
   }
 
   async function openConversation(conversationId) {
     if (!supabase || !session?.user?.id || chatBusy) return;
+    const requestId = ++conversationLoadRequestRef.current;
     setHistoryLoading(true);
     setHistoryError("");
     try {
-      const { data, error } = await supabase
-        .from("ai_messages")
-        .select("id,role,content,provider,created_at")
-        .eq("conversation_id", conversationId)
-        .eq("user_id", session.user.id)
-        .order("created_at", { ascending: true });
+      const { data, error } = await loadChatMessages(conversationId, session.user.id);
+
+      if (requestId !== conversationLoadRequestRef.current) return;
       if (error) {
         setHistoryError("Hindi mabuksan ang conversation. Pakisubukan muli.");
       } else {
+        const messages = await hydrateChatMessages(data || [], supabase);
+        if (requestId !== conversationLoadRequestRef.current) return;
         setActiveConversationId(conversationId);
-        setChatMessages((data || []).map(item => ({
-          id: item.id, role: item.role, text: item.content, provider: item.provider || null
-        })));
+        setChatMessages(messages);
       }
     } catch {
-      setHistoryError("May problema sa connection habang binubuksan ang conversation. Pakisubukan muli.");
+      if (requestId === conversationLoadRequestRef.current) {
+        setHistoryError("May problema sa connection habang binubuksan ang conversation. Pakisubukan muli.");
+      }
     } finally {
-      setHistoryLoading(false);
+      if (requestId === conversationLoadRequestRef.current) {
+        setHistoryLoading(false);
+      }
     }
   }
 
   function startNewConversation() {
     if (chatBusy) return;
+    conversationLoadRequestRef.current += 1;
     setActiveConversationId(null);
     setChatMessages([]);
     setHistoryError("");
+    setHistoryLoading(false);
   }
 
   async function submitAuth(event) {
@@ -309,7 +349,7 @@ export default function App() {
     try {
       let conversationId = activeConversationId;
       if (!conversationId) conversationId = await createConversation(message);
-      await saveChatMessage(conversationId, "user", message);
+      const currentMessageId = await saveChatMessage(conversationId, "user", message);
       const { data, error } = await supabase.auth.getSession();
 
       if (error) throw error;
@@ -328,6 +368,8 @@ export default function App() {
         },
         body: JSON.stringify({
           message,
+          conversationId,
+          ...(currentMessageId ? { messageId: currentMessageId } : {}),
           ...(selectedAiProvider !== "auto" ? { provider: selectedAiProvider } : {})
         })
       });
@@ -351,14 +393,65 @@ export default function App() {
         );
       }
 
-      const reply = result.reply || "Walang natanggap na sagot mula sa AI.";
-      await saveChatMessage(conversationId, "assistant", reply, result.provider || null);
+      const reply = result.reply || (result.image
+        ? "Image generated successfully."
+        : "Walang natanggap na sagot mula sa AI.");
+
+      let imageDataUrl = null;
+      let storageStatus = null;
+      let savedImage = null;
+      if (typeof result.image === "string" && result.image.trim()) {
+        imageDataUrl = `data:${result.mimeType || "image/png"};base64,${result.image}`;
+        storageStatus = "Saved to My Files / Images.";
+        try {
+          savedImage = await saveGeneratedImage({
+            supabase,
+            userId: session.user.id,
+            imageBase64: result.image
+          });
+        } catch (storageError) {
+          console.error("[GERSA IMAGE STORAGE]", { code: "IMAGE_STORAGE_SAVE_FAILED" });
+          storageStatus = "Image generated, but could not be saved to My Files. You can still download it below.";
+        }
+      }
+
+      try {
+        await saveChatMessage(
+          conversationId,
+          "assistant",
+          reply,
+          result.provider || null,
+          savedImage ? {
+            path: savedImage.path,
+            mimeType: result.mimeType || "image/png",
+            model: result.model || "GERSA IMAGE"
+          } : null
+        );
+      } catch (historyError) {
+        const missingAttachmentSchema =
+          historyError?.code === "42703" ||
+          historyError?.code === "PGRST204" ||
+          /attachment_path|attachment_mime_type/i.test(historyError?.message || "");
+        if (!savedImage || !missingAttachmentSchema) throw historyError;
+
+        console.error("[GERSA IMAGE HISTORY]", { code: "CHAT_ATTACHMENT_COLUMNS_MISSING" });
+        storageStatus = "Image saved to My Files, but its chat preview needs the latest GERSA database migration.";
+        await saveChatMessage(conversationId, "assistant", reply, result.provider || null);
+      }
+
       setChatMessages(current => [
         ...current,
         {
           role: "assistant",
           text: reply,
-          provider: result.provider || null
+          provider: result.provider || null,
+          ...(imageDataUrl ? {
+            imageDataUrl,
+            imageModel: result.model === "@cf/black-forest-labs/flux-2-klein-4b"
+              ? "FLUX.2 KLEIN"
+              : "GERSA IMAGE",
+            storageStatus
+          } : {})
         }
       ]);
 
@@ -377,122 +470,6 @@ export default function App() {
     }
   }
 
-  async function generateImage(event) {
-    event.preventDefault();
-
-    const prompt = chatInput.trim();
-
-    if (!prompt || chatBusy) return;
-
-    if (prompt.length > 4000) {
-      setChatMessages(current => [
-        ...current,
-        {
-          role: "assistant",
-          text: "Image prompts must be 4,000 characters or fewer."
-        }
-      ]);
-      return;
-    }
-
-    if (!supabase) {
-      setChatMessages(current => [
-        ...current,
-        { role: "user", text: `Generate image: ${prompt}` },
-        { role: "assistant", text: "Hindi available ang Supabase connection." }
-      ]);
-      setChatInput("");
-      return;
-    }
-
-    setChatInput("");
-    setChatBusy(true);
-    setChatBusyMode("image");
-
-    setChatMessages(current => [
-      ...current,
-      { role: "user", text: `Generate image: ${prompt}` }
-    ]);
-
-    try {
-      const { data, error } = await supabase.auth.getSession();
-
-      if (error) throw error;
-
-      const accessToken = data.session?.access_token;
-
-      if (!accessToken) {
-        throw new Error("Mag-login muli para magamit ang GERSA image generation.");
-      }
-
-      const response = await fetch("/api/image", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${accessToken}`
-        },
-        body: JSON.stringify({ prompt })
-      });
-
-      const contentType = response.headers.get("content-type") || "";
-      const responseText = await response.text();
-
-      let result;
-      try {
-        result = responseText ? JSON.parse(responseText) : {};
-      } catch {
-        throw new Error(
-          `GERSA image service returned a non-JSON response (HTTP ${response.status}; ${contentType || "unknown content type"}).`
-        );
-      }
-
-      if (!response.ok) {
-        throw new Error(
-          result.error || `Hindi nakagawa ng image ang GERSA. (HTTP ${response.status})`
-        );
-      }
-
-      if (typeof result.image !== "string" || !result.image.trim()) {
-        throw new Error("Walang image data na natanggap mula sa GERSA image service.");
-      }
-
-      let storageStatus = "Saved to My Files / Images.";
-      try {
-        await saveGeneratedImage({
-          supabase,
-          userId: session.user.id,
-          imageBase64: result.image
-        });
-      } catch (storageError) {
-        console.error("[GERSA IMAGE STORAGE]", storageError);
-        storageStatus = "Image generated, but could not be saved to My Files. You can still download it below.";
-      }
-
-      setChatMessages(current => [
-        ...current,
-        {
-          role: "assistant",
-          text: "Image generated successfully.",
-          imageModel: result.model === "@cf/black-forest-labs/flux-2-klein-4b"
-            ? "FLUX.2 KLEIN"
-            : "GERSA IMAGE",
-          imageDataUrl: `data:image/png;base64,${result.image}`,
-          storageStatus
-        }
-      ]);
-    } catch (error) {
-      setChatMessages(current => [
-        ...current,
-        {
-          role: "assistant",
-          text: error.message || "Hindi available ang GERSA image generation. Subukan muli."
-        }
-      ]);
-    } finally {
-      setChatBusy(false);
-      setChatBusyMode(null);
-    }
-  }
 
   const navItems = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
@@ -613,7 +590,7 @@ export default function App() {
                 <div className="gersa-prompt-heading"><Sparkles size={26}/><div><b>What would you like to do today?</b><p>Just tell me what you need. I'll take care of the rest.</p></div></div>
                 <form className="gersa-home-prompt" onSubmit={sendChat}>
                   <textarea value={chatInput} onChange={event => setChatInput(event.target.value)} placeholder="Ask GERSA One Brain anything..." aria-label="Message GERSA One Brain" rows={2} maxLength={10000} disabled={chatBusy}/>
-                  <div className="gersa-prompt-tools"><button type="button" title="Generate image" onClick={generateImage} disabled={!chatInput.trim() || chatBusy}><ImagePlus size={20}/></button><button type="button" title="Open AI Studio" onClick={() => setActiveSection("ai")}><Sparkles size={20}/></button><button type="submit" aria-label="Send message" disabled={!chatInput.trim() || chatBusy}><Send size={20}/></button></div>
+                  <div className="gersa-prompt-tools"><button type="button" title="Open AI Studio" onClick={() => setActiveSection("ai")}><Sparkles size={20}/></button><button type="submit" aria-label="Send message" disabled={!chatInput.trim() || chatBusy}><Send size={20}/></button></div>
                 </form>
                 <div className="gersa-onebrain-footer"><Sparkles size={18}/><b>Powered by GERSA One Brain</b><span>•</span> Smarter. Faster. More Helpful.</div>
               </section>
@@ -712,17 +689,9 @@ export default function App() {
                     disabled={chatBusy}
                   />
                   <div className="ai-studio-composer-footer">
-                    <span>Chat: maximum 10,000 characters. Image prompt: maximum 4,000 characters.</span>
+                    <span>One prompt for chat, images, code, and other connected capabilities.</span>
                     <div className="ai-studio-composer-actions">
-                      <button
-                        type="button"
-                        className="ai-studio-image-button"
-                        onClick={generateImage}
-                        disabled={!chatInput.trim() || chatBusy}
-                      >
-                        <ImagePlus size={16}/> Generate image
-                      </button>
-                      <button type="submit" className="ai-studio-send" disabled={!chatInput.trim() || chatBusy}>
+                       <button type="submit" className="ai-studio-send" disabled={!chatInput.trim() || chatBusy}>
                         <Send size={16}/> Send message
                       </button>
                     </div>
@@ -938,16 +907,6 @@ export default function App() {
                   <Paperclip size={18}/>
                 </button>
 
-                <button
-                  type="button"
-                  className="chat-attach"
-                  aria-label="Generate image"
-                  title="Generate image"
-                  onClick={generateImage}
-                  disabled={!chatInput.trim() || chatBusy}
-                >
-                  <ImagePlus size={18}/>
-                </button>
 
                 <button
                   type="submit"

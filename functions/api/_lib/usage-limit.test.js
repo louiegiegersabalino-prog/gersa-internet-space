@@ -56,5 +56,39 @@ describe("GERSA AI usage limits", () => {
     });
 
     expect(response.status).toBe(503);
+    const body = await response.json();
+    expect(body.error).toBe("Pansamantalang hindi available ang serbisyo. Subukan ulit mamaya.");
+    expect(body.error).not.toContain("Supabase");
+    expect(body.error).not.toContain("Cloudflare");
+  });
+
+  it("returns a safe response when the quota network request throws", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("private upstream details")));
+    const response = await enforceUsageLimit({
+      supabaseUrl: "https://supabase.example",
+      token: "member-token",
+      anonKey: "public-key",
+      action: "chat"
+    });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      error: "Pansamantalang hindi available ang serbisyo. Subukan ulit mamaya."
+    });
+  });
+
+  it("does not expose upstream details when quota service rejects a request", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
+      Response.json({ message: "private database detail" }, { status: 500 })
+    ));
+    const response = await enforceUsageLimit({
+      supabaseUrl: "https://supabase.example",
+      token: "member-token",
+      anonKey: "public-key",
+      action: "chat"
+    });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      error: "Pansamantalang hindi available ang serbisyo. Subukan ulit mamaya."
+    });
   });
 });

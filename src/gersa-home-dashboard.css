@@ -50,7 +50,6 @@
   background-image:
     linear-gradient(90deg,rgba(1,9,25,.48),rgba(1,12,30,.18) 58%,rgba(1,9,25,.42)),
     linear-gradient(180deg,rgba(1,8,22,.22),rgba(1,8,22,.48)),
-    url("/assets/gersa-full-dashboard.webp"),
     radial-gradient(ellipse at 68% 34%,rgba(0,125,255,.34),transparent 42%),
     linear-gradient(135deg,#020817,#061c3c 55%,#020817);
   background-size:cover;
@@ -132,7 +131,7 @@
 .profile-menu-email{padding:9px 10px 12px;border-bottom:1px solid rgba(120,190,230,.16);font-size:10px;color:#91b6d0;overflow-wrap:anywhere}
 .profile-menu button{display:block;width:100%;padding:10px;border:0;border-radius:8px;text-align:left;background:transparent;color:#e7f7ff;font-size:12px}
 .profile-menu button:hover{background:rgba(36,161,218,.16)}
-.member-app.light-theme{background-color:#dceefa;background-image:linear-gradient(90deg,rgba(218,240,255,.76),rgba(220,241,255,.42)),url("/assets/gersa-full-dashboard.webp"),linear-gradient(135deg,#d9efff,#9bc8e8)}
+.member-app.light-theme{background-color:#dceefa;background-image:linear-gradient(90deg,rgba(218,240,255,.76),rgba(220,241,255,.42)),linear-gradient(135deg,#d9efff,#9bc8e8)}
 .member-app.light-theme .member-sidebar{background:linear-gradient(180deg,rgba(225,244,255,.94),rgba(205,232,250,.96));border-right-color:rgba(18,119,175,.3)}
 .member-app.light-theme .member-brand b,.member-app.light-theme .sidebar-link{color:#123b5b}
 .member-app.light-theme .sidebar-link.active{color:#062c49;background:linear-gradient(90deg,rgba(0,151,220,.22),rgba(0,132,199,.08))}
@@ -204,3 +203,69 @@
 .member-app.light-theme .settings-detail{border-color:rgba(18,119,175,.15)}
 .member-app.light-theme .settings-select{background:#eff9ff;color:#123b5b}
 @media(max-width:720px){.workspace-settings-page{margin:22px auto}.settings-card-grid{grid-template-columns:1fr}.settings-card-wide{grid-column:auto}.settings-page-heading{align-items:flex-start}.settings-card{padding:17px}}
+
+
+/* Mobile hero containment: keep the One Brain heading inside the phone viewport. */
+@media (max-width: 760px) {
+  .member-app,
+  .member-main,
+  .member-content {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .member-app {
+    width: 100%;
+    overflow-x: clip;
+  }
+
+  .gersa-home-hero {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  .gersa-hero-copy {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .gersa-hero-copy h1,
+  .gersa-hero-copy h2,
+  .gersa-hero-copy p {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .gersa-hero-orbit {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 400px) {
+  .gersa-home-hero {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .gersa-hero-copy h1 {
+    font-size: clamp(38px, 12vw, 48px);
+    letter-spacing: -2px;
+  }
+
+  .gersa-hero-copy h2 {
+    font-size: clamp(19px, 6vw, 22px);
+  }
+
+  .gersa-hero-copy p {
+    font-size: 13px;
+  }
+}
