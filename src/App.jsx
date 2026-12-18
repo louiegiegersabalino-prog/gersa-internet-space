@@ -11,9 +11,12 @@ import MyFiles from "./components/MyFiles";
 import DramaCreator from "./components/DramaCreator";
 import MetaVideoGenerator from "./components/MetaVideoGenerator";
 import ConversationSidebar from "./components/ConversationSidebar";
+import AdminDashboard from "./components/AdminDashboard";
 
 export default function App() {
   const [session, setSession] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+  const isAdminRoute = typeof window !== "undefined" && (window.location.pathname === "/admin" || window.location.pathname === "/admin/");
   const [authOpen, setAuthOpen] = useState(false);
   const [mode, setMode] = useState("login");
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -67,18 +70,34 @@ export default function App() {
   const aiStudioConversationRef = useRef(null);
 
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase) {
+      setAuthReady(true);
+      return;
+    }
 
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setAuthReady(true);
+    }).catch(() => setAuthReady(true));
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
-      setAuthOpen(false);
-      setNotice("");
+      setAuthReady(true);
+      if (next) {
+        setAuthOpen(false);
+        setNotice("");
+      }
     });
 
     return () => listener.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (isAdminRoute && authReady && !session) {
+      setMode("login");
+      setAuthOpen(true);
+    }
+  }, [isAdminRoute, authReady, session]);
 
   useEffect(() => {
     let cancelled = false;
@@ -328,6 +347,7 @@ export default function App() {
         },
         body: JSON.stringify({
           message,
+          conversationId,
           ...(selectedAiProvider !== "auto" ? { provider: selectedAiProvider } : {})
         })
       });
@@ -494,6 +514,30 @@ export default function App() {
     }
   }
 
+  const isGersaAdmin = session?.user?.app_metadata?.role === "admin";
+
+  if (isAdminRoute && !authReady) {
+    return <main className="admin-route-state" aria-live="polite">Checking administrator access…</main>;
+  }
+
+  if (isAdminRoute && session && isGersaAdmin) {
+    return <AdminDashboard userEmail={session.user.email || ""} onBack={() => window.location.assign("/")} onSignOut={signOut} />;
+  }
+
+  if (isAdminRoute && session && !isGersaAdmin) {
+    return (
+      <main className="admin-route-state">
+        <section className="admin-access-card" role="alert">
+          <ShieldCheck size={30} />
+          <h1>Administrator access required</h1>
+          <p>This area is reserved for authorized GERSA administrators.</p>
+          <button className="button" onClick={() => window.location.assign("/")}>Back to Workspace</button>
+          <button className="admin-access-signout" onClick={signOut}>Sign out</button>
+        </section>
+      </main>
+    );
+  }
+
   const navItems = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "ai", label: "AI Studio", icon: Sparkles },
@@ -581,6 +625,7 @@ export default function App() {
                 </button>
                 {profileMenuOpen && <div className="profile-menu" role="menu">
                   <div className="profile-menu-email">{session.user.email}</div>
+                  {isGersaAdmin && <button role="menuitem" onClick={() => { setProfileMenuOpen(false); window.location.assign("/admin"); }}>Admin Dashboard</button>}
                   <button role="menuitem" onClick={() => { setActiveSection("settings"); setProfileMenuOpen(false); }}>Settings</button>
                   <button role="menuitem" onClick={() => { setProfileMenuOpen(false); signOut(); }}>Sign out</button>
                 </div>}
@@ -739,7 +784,7 @@ export default function App() {
 
             {activeSection === "meta-video" && <MetaVideoGenerator />}
 
-            {activeSection === "security" && (
+remove workspace mount            {activeSection === "security" && (
               <section className="workspace-settings-page">
                 <div className="settings-page-heading">
                   <div className="settings-page-icon"><ShieldCheck size={25}/></div>
@@ -1002,7 +1047,7 @@ export default function App() {
             <div className="eyebrow"><span className="live-dot"/> GLOBAL DIGITAL WORKSPACE</div>
             <h1>Your world.<br/><span>Connected in one space.</span></h1>
             <p className="hero-text">
-              Welcome to GERSA Internet Space — a platform being built to bring your files, projects, tools and future AI workspace together through the internet.
+              GERSA Internet Space brings your AI workspace, private files and creative projects together in one place. Sign in to chat with GERSA AI, create images, plan stories and scenes, and manage your personal workspace.
             </p>
             <div className="hero-actions">
               <button className="button" onClick={() => openAuth("register")}>
@@ -1031,14 +1076,14 @@ export default function App() {
         <section className="stats-strip">
           <div><strong>GLOBAL</strong><span>Public web access</span></div>
           <div><strong>MEMBER TOOLS</strong><span>AI, projects and files</span></div>
-          <div><strong>GROWING NOW</strong><span>More tools in development</span></div>
+          <div><strong>CREATIVE WORKSPACE</strong><span>AI, files and project tools</span></div>
         </section>
 
         <section className="features section" id="features">
           <div className="section-kicker">THE FOUNDATION</div>
           <h2>Everything starts with <span>one space.</span></h2>
           <p className="section-intro">
-            GERSA brings secure member access, AI tools, project creation and private file storage into one evolving workspace.
+            GERSA brings member accounts, AI chat, image creation, story and scene planning, and private file storage into one evolving workspace.
           </p>
 
           <div className="feature-grid">
@@ -1063,7 +1108,7 @@ export default function App() {
             <article className="feature-card">
               <div className="feature-icon"><Cpu/></div>
               <h3>AI integration</h3>
-              <p>Use GERSA AI for chat, image generation and structured drama planning.</p>
+              <p>Chat with GERSA AI, generate images, and develop stories, characters and scenes. Some advanced media workflows use external services.</p>
             </article>
           </div>
         </section>
@@ -1074,7 +1119,7 @@ export default function App() {
             <h2>Start small.<br/><span>Build for the world.</span></h2>
           </div>
           <p>
-            We begin with a free, lightweight website. As the platform grows, GERSA can add secure storage, project tools and AI services — within available free-tier limits and future infrastructure capacity.
+            GERSA is an evolving digital workspace. Available features depend on current integrations and infrastructure limits; additional capabilities will be introduced as they are tested and made ready.
           </p>
         </section>
 
@@ -1083,7 +1128,7 @@ export default function App() {
             <span className="brand-mark"><Layers3 size={19}/></span>
             <span><b>GERSA</b><small>INTERNET SPACE</small></span>
           </a>
-          <span>© {new Date().getFullYear()} GERSA Internet Space. In development.</span>
+          <span>© {new Date().getFullYear()} GERSA Internet Space. A growing digital workspace.</span>
         </footer>
       </main>
 

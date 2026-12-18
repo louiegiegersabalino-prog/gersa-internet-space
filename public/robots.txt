@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://gersa-internet-space.pages.dev/sitemap.xml

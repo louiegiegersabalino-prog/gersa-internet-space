@@ -30,3 +30,28 @@ jobs:
         run: npm test
       - name: Build website
         run: npm run build
+
+  browser-smoke:
+    name: GERSA desktop and mobile browser smoke tests
+    needs: verify
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install project dependencies
+        run: npm ci
+      - name: Install temporary browser test runner
+        run: npm install --no-save --package-lock=false @playwright/test@1.58.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Validate public service worker syntax
+        run: node --check public/service-worker.js
+      - name: Build website
+        run: npm run build
+      - name: Test desktop and mobile browser flows
+        run: npx playwright test
