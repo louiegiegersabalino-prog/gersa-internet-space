@@ -41,9 +41,9 @@ create table if not exists public.video_render_jobs (
   unique (user_id, idempotency_key),
   unique (provider_task_id),
   foreign key (project_id, user_id)
-    references public.drama_projects(id, user_id) on delete set null,
+    references public.drama_projects(id, user_id) on delete set null (project_id),
   foreign key (scene_id, user_id)
-    references public.drama_scenes(id, user_id) on delete set null
+    references public.drama_scenes(id, user_id) on delete set null (scene_id)
 );
 
 create index if not exists video_render_jobs_user_created_idx
