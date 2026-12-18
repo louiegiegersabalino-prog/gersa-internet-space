@@ -19,8 +19,7 @@ values (true, false, null, null)
 on conflict (singleton) do nothing;
 
 alter table public.video_render_job_policy enable row level security;
-revoke all on table public.video_render_job_policy from public, anon, authenticated;
-grant select, insert, update, delete on table public.video_render_job_policy to service_role;
+revoke all on table public.video_render_job_policy from public, anon, authenticated, service_role;
 
 -- The single policy-row lock serializes reservations, so simultaneous requests
 -- cannot both claim the final global or per-user slot.
