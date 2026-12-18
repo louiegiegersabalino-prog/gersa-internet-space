@@ -1,5 +1,6 @@
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const IDEMPOTENCY_PATTERN = /^[a-z0-9._:-]{16,128}$/i;
+// The database column is UUID, so validate the exact same contract here.
+const IDEMPOTENCY_PATTERN = UUID_PATTERN;
 const ALLOWED_KEYS = new Set(["project_id", "scene_id", "idempotency_key"]);
 
 /**
