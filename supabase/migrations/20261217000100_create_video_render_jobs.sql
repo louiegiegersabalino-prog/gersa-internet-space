@@ -17,6 +17,7 @@ create table if not exists public.video_render_jobs (
     check (status in (
       'queued',
       'submitting',
+      'needs_reconciliation',
       'provider_processing',
       'downloading',
       'validating',
@@ -51,7 +52,7 @@ create index if not exists video_render_jobs_user_created_idx
 
 create index if not exists video_render_jobs_active_idx
   on public.video_render_jobs(status, created_at)
-  where status in ('queued', 'submitting', 'provider_processing', 'downloading', 'validating');
+  where status in ('queued', 'submitting', 'needs_reconciliation', 'provider_processing', 'downloading', 'validating');
 
 alter table public.video_render_jobs enable row level security;
 
