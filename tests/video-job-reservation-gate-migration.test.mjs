@@ -24,6 +24,9 @@ describe("video job reservation gate migration", () => {
   it("returns the existing job for an idempotent replay", () => {
     expect(migration).toMatch(/where j\.user_id = p_user_id\s+and j\.idempotency_key = p_idempotency_key/i);
     expect(migration).toMatch(/select v_existing_job_id, false, null::text/i);
+    expect(migration).toMatch(/is distinct from p_project_id/i);
+    expect(migration).toMatch(/is distinct from p_scene_id/i);
+    expect(migration).toMatch(/IDEMPOTENCY_KEY_REUSED/);
   });
 
   it("checks that the project and scene belong to the same member and project", () => {
