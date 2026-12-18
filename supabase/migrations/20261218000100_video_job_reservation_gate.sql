@@ -165,7 +165,9 @@ comment on function public.reserve_video_render_job(uuid, uuid, uuid, uuid) is
 create or replace function public.transition_video_render_job(
   p_job_id uuid,
   p_new_status text,
-  p_safe_error_code text default null
+  p_safe_error_code text default null,
+  p_submission_definitely_not_created boolean default false,
+  p_provider_task_confirmed_terminal boolean default false
 )
 returns table (job_id uuid, status text, changed boolean, error_code text)
 language plpgsql
@@ -209,15 +211,33 @@ begin
   v_allowed := case v_job.status
     when 'queued' then p_new_status in ('submitting', 'failed', 'cancelled', 'expired')
     when 'submitting' then p_new_status in ('provider_processing', 'needs_reconciliation', 'failed')
-    when 'needs_reconciliation' then p_new_status in ('provider_processing', 'downloading', 'validating', 'saved', 'failed', 'cancelled')
-    when 'provider_processing' then p_new_status in ('downloading', 'validating', 'saved', 'needs_reconciliation', 'failed', 'cancelled')
-    when 'downloading' then p_new_status in ('validating', 'saved', 'needs_reconciliation', 'failed')
+    when 'needs_reconciliation' then p_new_status in ('provider_processing', 'downloading', 'validating', 'failed', 'cancelled')
+    when 'provider_processing' then p_new_status in ('downloading', 'needs_reconciliation', 'failed', 'cancelled', 'expired')
+    when 'downloading' then p_new_status in ('validating', 'needs_reconciliation', 'failed')
     when 'validating' then p_new_status in ('saved', 'failed')
     else false
   end;
 
   if not v_allowed then
     return query select v_job.id, v_job.status, false, 'INVALID_STATE_TRANSITION'::text;
+    return;
+  end if;
+
+  -- Never release an ambiguous provider submission as failed/cancelled.
+  if v_job.status = 'submitting'
+    and p_new_status = 'failed'
+    and not p_submission_definitely_not_created then
+    return query select v_job.id, v_job.status, false, 'SUBMISSION_OUTCOME_UNKNOWN'::text;
+    return;
+  end if;
+
+  -- Reconciliation and active provider work require explicit confirmation
+  -- before a terminal failure/cancellation/expiry can release capacity.
+  if v_job.status in ('needs_reconciliation', 'provider_processing')
+    and p_new_status in ('failed', 'cancelled', 'expired')
+    and not p_provider_task_confirmed_terminal
+    and not (v_job.status = 'needs_reconciliation' and p_submission_definitely_not_created) then
+    return query select v_job.id, v_job.status, false, 'PROVIDER_TASK_STILL_ACTIVE_OR_UNKNOWN'::text;
     return;
   end if;
 
@@ -234,10 +254,10 @@ begin
 end;
 $$;
 
-revoke all on function public.transition_video_render_job(uuid, text, text)
+revoke all on function public.transition_video_render_job(uuid, text, text, boolean, boolean)
   from public, anon, authenticated;
-grant execute on function public.transition_video_render_job(uuid, text, text)
+grant execute on function public.transition_video_render_job(uuid, text, text, boolean, boolean)
   to service_role;
 
-comment on function public.transition_video_render_job(uuid, text, text) is
-  'Applies an allowlisted, idempotent server-owned job state transition. Only service_role may execute it. needs_reconciliation remains an active state until the provider outcome is confirmed.';
+comment on function public.transition_video_render_job(uuid, text, text, boolean, boolean) is
+  'Applies an allowlisted, idempotent server-owned job state transition. Only service_role may execute it. Terminal failure/cancellation/expiry requires explicit provider-outcome confirmation; saved is reachable only after validating.';
