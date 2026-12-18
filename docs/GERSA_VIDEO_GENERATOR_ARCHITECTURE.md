@@ -45,7 +45,19 @@ Candidate evaluation order: first test official cloud APIs with a published free
 - The published BigModel free price is not a promise of unlimited availability. Do not assume a quota until it is visible in the connected account console.
 - Replicate is not a zero-cost long-term solution; the free collection is a limited trial and must never be used as an automatic fallback.
 
-No provider account was logged into, no API key was created, no API request was sent, and no GERSA prompt or private media was uploaded during this research. These findings are based on public official documentation, not a live account test. Provider UI must continue to show no connected renderer until a user-approved zero-cost account test and server-side integration have both succeeded.
+No provider account was logged into, no API key was created, no API request was sent, and no GERSA prompt or private media was uploaded during this research.
+
+### Zero-cost status and consent clarification (verified 18 December 2026)
+- The official BigModel pricing page currently lists **CogVideoX-Flash as free** in its multimodal generation table. The similarly named **CogVideoX-2 costs 0.5 CNY per request** and **CogVideoX-3 costs 1 CNY per request**. The adapter must use the exact `cogvideox-flash` model ID and must never substitute a paid sibling model.
+- The published free price is not a guarantee that every account can call the API, that registration needs no payment method, or that the model has unlimited throughput. The official rate-limit page directs users to account-specific concurrency entitlements. Account eligibility, required registration details, payment-method requirements, and current rate limits remain unverified for GERSA.
+- Before any live test, the owner must confirm in the provider console that the exact model is available at zero cost and that no payment method, top-up, paid plan, or paid balance is required. If any billing ambiguity appears, stop without sending the request.
+- The member must also explicitly approve sending the selected scene prompt and related creative text to BigModel for that specific generation. Separate consent is required before sending any private image, audio, or video reference. Consent to use GERSA does not automatically authorize third-party transfer.
+- Show the exact provider/model and a clear external-processing notice before submission. Do not pre-submit prompts in the background, auto-run after project handoff, or silently retry against another model/provider.
+- Re-check the official pricing and rate-limit pages immediately before enabling the adapter; pricing and model availability can change.
+
+Official pricing source: https://docs.bigmodel.cn/cn/guide/start/pricing
+Official rate-limit source: https://docs.bigmodel.cn/cn/api/rate-limit
+ These findings are based on public official documentation, not a live account test. Provider UI must continue to show no connected renderer until a user-approved zero-cost account test and server-side integration have both succeeded.
 
 Official references:
 - Agnes Video 2.5 Flash API and model-specific trial pricing: https://agnes-ai.com/en/docs/agnes-video-25-flash
