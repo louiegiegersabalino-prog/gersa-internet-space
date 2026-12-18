@@ -59,6 +59,11 @@ describe("video job reservation gate migration", () => {
   });
 
   it("requires confirmed provider outcomes before terminal transitions and saves only after validation", () => {
+    expect(migration).toMatch(/OUTPUT_METADATA_REQUIRED/);
+    expect(migration).toMatch(/v_job\.output_storage_path/);
+    expect(migration).toMatch(/v_job\.output_mime_type not in \\('video\/mp4', 'video\/webm'\\)/i);
+    expect(migration).toMatch(/v_job\.output_size_bytes is null/i);
+    expect(migration).toMatch(/v_job\.output_duration_seconds is null/i);
     expect(migration).toMatch(/PROVIDER_TASK_ID_REQUIRED/);
     expect(migration).toMatch(/nullif\(btrim\(v_job\.provider_task_id\), ''\) is null/i);
     expect(migration).toMatch(/SUBMISSION_OUTCOME_UNKNOWN/);
