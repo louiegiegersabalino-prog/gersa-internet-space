@@ -245,3 +245,39 @@ The following requirements are adopted from the multi-reference and workflow con
 - Missing references and unsupported engine capabilities are visible before render.
 - A failed scene can be retried without re-running successful scenes unless the user chooses to.
 - Final export is not marked complete until the assembled file is validated and saved privately.
+
+
+## Google Flow — free consumer workflow (verified 18 December 2026; not an API integration)
+
+Google Flow is a useful free-first option for members who want to generate clips with their own Google account. It must be treated as **consumer website access**, not as a GERSA-connected API or shared GERSA quota.
+
+### Verified free-account terms from official Google Help
+- Non-subscribers receive **50 Google Flow credits per day**. The daily refresh is triggered by the first generation; unused daily credits do not roll over.
+- For **Omni Flash 1.2**, video generation/editing up to 10 seconds costs **1 credit per second at 360p** or **3 credits per second at 720p**. Actual model and feature costs can differ; members must check the live prompt/settings panel before generating.
+- For **Veo 3.1 Lite**, the current help page lists 4-, 6-, or 8-second 720p generations at 10 credits for users who are not Ultra subscribers. Do not assume all models use the same credit rate.
+- Google says non-subscribers may be unable to generate videos during peak hours, approximately 14:00–17:00 UTC (22:00–01:00 Philippines time). Availability can vary.
+- Google Flow requires age verification (18+), a supported region, and a Google account. Confirm current country/feature eligibility in the user's own account.
+- These are Google-owned credits. GERSA cannot display, pool, reserve, deduct, or promise a member's remaining Google Flow balance.
+
+### GERSA workflow allowed without API access
+1. Story & Scene Creator creates the project snapshot and scene-by-scene prompts.
+2. Video Generator prepares a Flow-compatible production brief, including scene order, aspect ratio, style, shot direction, and prompt text. Clearly label unsupported settings as guidance only.
+3. The member opens Google Flow and signs in directly to their own Google account. The member reviews the current model, resolution, credit cost, and account balance before generating.
+4. The member generates and downloads the resulting MP4 from Google Flow.
+5. The member manually uploads the MP4 into their private GERSA My Files area. GERSA validates the file type and size under the existing storage limit before saving it.
+6. GERSA records the result as **member-imported / external-provider output**, not as a GERSA-rendered or API-verified generation.
+
+### Strict boundaries
+- No Google login/session scraping, browser automation, hidden endpoints, reverse-engineered API, or account-token handling.
+- No claim that Google Flow's 50 daily credits are available to GERSA's server or to other GERSA members.
+- No automatic generation, polling, file transfer, or provider job status unless Google publishes and authorizes an API contract and the owner separately approves the integration.
+- Do not auto-open paid subscriptions, buy credits, or select paid features. If Flow requests payment or a subscription, stop and tell the member.
+- Manual MP4 upload is subject to the current GERSA My Files 50 MiB per-file limit; do not promise larger uploads without a separately approved storage change.
+
+Official references:
+- Google Flow credit amounts, refresh behavior, model-specific costs, and peak-hour limits: https://support.google.com/flow/answer/16526234
+- Google Flow eligibility and non-subscriber access: https://support.google.com/flow/answer/16353333
+- Google Flow data export (generated MP4 and project metadata): https://support.google.com/labs/answer/17571126
+- Google Flow app: https://labs.google/fx/tools/flow
+
+**Decision:** Add Google Flow as a documented member-controlled free consumer workflow only. It is not a connected GERSA video engine, does not enable the disabled Generate Video control, and does not authorize external automation or paid usage.
