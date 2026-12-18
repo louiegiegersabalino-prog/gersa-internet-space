@@ -162,6 +162,8 @@ comment on function public.reserve_video_render_job(uuid, uuid, uuid, uuid) is
 
 -- State transitions are server-owned and idempotent. A job in
 -- needs_reconciliation remains active until the provider outcome is confirmed.
+drop function if exists public.transition_video_render_job(uuid, text, text);
+
 create or replace function public.transition_video_render_job(
   p_job_id uuid,
   p_new_status text,
