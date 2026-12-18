@@ -253,7 +253,7 @@ begin
 
   if p_new_status = 'saved' and (
     nullif(btrim(v_job.output_storage_path), '') is null
-    or left(v_job.output_storage_path, length(v_job.user_id::text) + 1) <> v_job.user_id::text || '/'
+    or left(v_job.output_storage_path, length(v_job.user_id::text) + 1) <> (v_job.user_id::text || '/')
     or v_job.output_mime_type not in ('video/mp4', 'video/webm')
     or v_job.output_size_bytes is null
     or v_job.output_duration_seconds is null
