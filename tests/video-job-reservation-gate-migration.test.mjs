@@ -50,12 +50,21 @@ describe("video job reservation gate migration", () => {
   });
 
   it("restricts state changes to an idempotent server-only transition RPC", () => {
-    expect(migration).toMatch(/create or replace function public\.transition_video_render_job\(\s*p_job_id uuid,\s*p_new_status text,\s*p_safe_error_code text default null\s*\)/i);
+    expect(migration).toMatch(/create or replace function public\.transition_video_render_job\(\s*p_job_id uuid,\s*p_new_status text,\s*p_safe_error_code text default null,\s*p_submission_definitely_not_created boolean default false,\s*p_provider_task_confirmed_terminal boolean default false\s*\)/i);
     expect(migration).toMatch(/for update/i);
     expect(migration).toMatch(/v_job\.status = p_new_status/i);
     expect(migration).toMatch(/'INVALID_STATE_TRANSITION'/);
-    expect(migration).toMatch(/revoke all on function public\.transition_video_render_job\(uuid, text, text\)\s+from public, anon, authenticated/i);
-    expect(migration).toMatch(/grant execute on function public\.transition_video_render_job\(uuid, text, text\)\s+to service_role/i);
+    expect(migration).toMatch(/revoke all on function public\.transition_video_render_job\(uuid, text, text, boolean, boolean\)\s+from public, anon, authenticated/i);
+    expect(migration).toMatch(/grant execute on function public\.transition_video_render_job\(uuid, text, text, boolean, boolean\)\s+to service_role/i);
+  });
+
+  it("requires confirmed provider outcomes before terminal transitions and saves only after validation", () => {
+    expect(migration).toMatch(/SUBMISSION_OUTCOME_UNKNOWN/);
+    expect(migration).toMatch(/PROVIDER_TASK_STILL_ACTIVE_OR_UNKNOWN/);
+    expect(migration).toMatch(/when 'validating' then p_new_status in \\('saved', 'failed'\\)/i);
+    expect(migration).not.toMatch(/when 'provider_processing' then p_new_status in \\([^)]*'saved'/i);
+    expect(migration).toMatch(/p_submission_definitely_not_created boolean default false/i);
+    expect(migration).toMatch(/p_provider_task_confirmed_terminal boolean default false/i);
   });
 
   it("keeps policy and reservation RPC inaccessible to browser roles", () => {
