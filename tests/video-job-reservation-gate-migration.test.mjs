@@ -1,0 +1,49 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const migration = readFileSync(
+  new URL("../supabase/migrations/20261218000100_video_job_reservation_gate.sql", import.meta.url),
+  "utf8"
+);
+
+describe("video job reservation gate migration", () => {
+  it("starts disabled and fails closed without approved limits", () => {
+    expect(migration).toMatch(/enabled boolean not null default false/i);
+    expect(migration).toMatch(/max_active_per_user integer\s+check \(max_active_per_user is null or max_active_per_user > 0\)/i);
+    expect(migration).toMatch(/max_active_global integer\s+check \(max_active_global is null or max_active_global > 0\)/i);
+    expect(migration).toMatch(/values \(true, false, null, null\)/i);
+    expect(migration).toMatch(/'VIDEO_GENERATION_DISABLED'/);
+  });
+
+  it("serializes reservation checks with a policy-row lock", () => {
+    expect(migration).toMatch(/where singleton = true\s+for update/i);
+    expect(migration).toMatch(/max_active_per_user/);
+    expect(migration).toMatch(/max_active_global/);
+  });
+
+  it("returns the existing job for an idempotent replay", () => {
+    expect(migration).toMatch(/where j\.user_id = p_user_id\s+and j\.idempotency_key = p_idempotency_key/i);
+    expect(migration).toMatch(/select v_existing_job_id, false, null::text/i);
+  });
+
+  it("checks that the project and scene belong to the same member and project", () => {
+    expect(migration).toMatch(/p\.id = p_project_id\s+and p\.user_id = p_user_id/i);
+    expect(migration).toMatch(/s\.id = p_scene_id\s+and s\.project_id = p_project_id\s+and s\.user_id = p_user_id/i);
+  });
+
+  it("counts only active jobs before creating a reservation", () => {
+    expect(migration).toMatch(/'queued', 'submitting', 'provider_processing',\s+'downloading', 'validating'/i);
+    expect(migration).toMatch(/insert into public\.video_render_jobs/i);
+  });
+
+  it("keeps policy and reservation RPC inaccessible to browser roles", () => {
+    expect(migration).toMatch(/revoke all on table public\.video_render_job_policy from public, anon, authenticated/i);
+    expect(migration).toMatch(/revoke all on function public\.reserve_video_render_job\(uuid, uuid, uuid, uuid\)\s+from public, anon, authenticated/i);
+    expect(migration).toMatch(/grant execute on function public\.reserve_video_render_job\(uuid, uuid, uuid, uuid\)\s+to service_role/i);
+  });
+
+  it("does not contact a provider or configure an API key", () => {
+    expect(migration).not.toMatch(/https?:\/\//i);
+    expect(migration).not.toMatch(/BIGMODEL_API_KEY/i);
+  });
+});
