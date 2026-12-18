@@ -1,0 +1,169 @@
+/*
+ * GERSA mobile safety overrides.
+ * Loaded after the existing stylesheets so desktop rules and feature behavior remain unchanged.
+ */
+
+@media (max-width: 700px) {
+  /* Keep sign-in and registration usable on short screens and while scrolling. */
+  .modal-backdrop {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .auth-modal {
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Decorative artwork must not compete with the Overview heading. */
+  .gersa-hero-orbit {
+    left: auto;
+    right: -100px;
+    top: 12px;
+    transform: scale(.52);
+    transform-origin: top right;
+    opacity: .18;
+    pointer-events: none;
+  }
+
+  .gersa-dream-script {
+    display: none;
+  }
+
+  /* Let the expanded assistant fit short mobile viewports. */
+  .ai-chat-dock:not(.chat-is-minimized) {
+    height: min(62dvh, 600px);
+    min-height: 0;
+    max-height: calc(100dvh - 24px);
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 420px) {
+  .gersa-hero-orbit {
+    display: none;
+  }
+
+  /* Give file names their own line; keep all existing actions available. */
+  .my-files-row:not(.my-files-folder-row) {
+    flex-wrap: wrap;
+    row-gap: 9px;
+  }
+
+  .my-files-row:not(.my-files-folder-row) .my-files-file-info {
+    flex: 1 1 calc(100% - 50px);
+  }
+
+  .my-files-row-actions {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+    margin-left: auto;
+  }
+
+  .my-files-row-actions button {
+    width: 38px;
+    height: 38px;
+  }
+
+  .my-files-row-actions button.my-files-download {
+    min-height: 38px;
+    padding: 0 12px;
+  }
+
+  .ai-chat-dock:not(.chat-is-minimized) {
+    height: min(58dvh, calc(100dvh - 24px));
+    min-height: 0;
+    max-height: calc(100dvh - 24px);
+  }
+}
+
+
+/* Prevent the dashboard header from exceeding narrow phone widths. */
+@media (max-width: 420px) {
+  .member-topbar {
+    min-width: 0;
+    padding-left: 10px;
+    padding-right: 10px;
+    gap: 8px;
+  }
+
+  .member-menu-toggle {
+    flex: 0 0 32px;
+    width: 32px;
+    padding: 4px;
+  }
+
+  .member-breadcrumb {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topbar-actions {
+    flex: 0 0 auto;
+    gap: 5px;
+  }
+
+  /* This control is disabled/not available yet and needlessly consumes space. */
+  .notification-button {
+    display: none;
+  }
+
+  .profile-menu-trigger {
+    gap: 4px;
+    padding-left: 4px;
+    padding-right: 5px;
+  }
+
+  .profile-menu-name {
+    max-width: 68px;
+  }
+}
+
+@media (max-width: 360px) {
+  .member-topbar {
+    padding-left: 8px;
+    padding-right: 8px;
+    gap: 6px;
+  }
+
+  .profile-menu-name {
+    max-width: 54px;
+  }
+}
+
+
+/* Keep the signed-in workspace centered in the available phone viewport.
+   The desktop sidebar becomes fixed/off-canvas on mobile, so the main flex
+   column must claim the full viewport width instead of inheriting a narrow
+   flex basis. */
+@media (max-width: 760px) {
+  .member-app {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .member-main {
+    flex: 1 1 0%;
+    width: 0;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .member-content {
+    box-sizing: border-box;
+    width: calc(100% - 24px);
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    align-self: center;
+  }
+
+  .member-topbar {
+    width: 100%;
+    min-width: 0;
+  }
+}
