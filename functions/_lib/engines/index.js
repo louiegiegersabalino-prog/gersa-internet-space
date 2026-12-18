@@ -58,6 +58,12 @@ export async function runEngine({ provider, message, env, jsonMode = false, conv
       ? (configuredFallback === "groq" ? "groq" : "")
       : (shouldAutomaticallyUseGroq(selected, err, env) ? "groq" : "");
 
+    if (configuredFallback && configuredFallback !== "groq") {
+      console.warn("[GERSA] Ignoring unsupported configured fallback provider", {
+        provider: configuredFallback.slice(0, 40)
+      });
+    }
+
     if (fallback && fallback !== selected && ENGINES[fallback]) {
       console.log(`[GERSA] Falling back from ${selected} to ${fallback}`);
       return {
