@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { onRequestPost } from "../functions/api/drama/generate.js";
 import {
   buildDramaGenerationMessage,
-  isAllowedDramaProvider,
   normalizeDramaPackage
 } from "../functions/_lib/drama-creator.js";
+import { isSupportedChatProvider } from "../functions/api/_lib/provider-policy.js";
 
 const validPackage = {
   project: {
@@ -90,9 +90,12 @@ describe("GERSA Drama Creator package", () => {
     expect(result.scenes[0].positive_prompt).toContain("Mara: Young woman with shoulder-length black hair and a red jacket.");
   });
 
-  it("allows only supported AI providers", () => {
-    expect(isAllowedDramaProvider("groq")).toBe(true);
-    expect(isAllowedDramaProvider("unknown")).toBe(false);
+  it("uses the shared server allowlist for approved AI providers", () => {
+    expect(isSupportedChatProvider("gemini")).toBe(true);
+    expect(isSupportedChatProvider("groq")).toBe(true);
+    expect(isSupportedChatProvider("openai")).toBe(false);
+    expect(isSupportedChatProvider("anthropic")).toBe(false);
+    expect(isSupportedChatProvider("unknown")).toBe(false);
   });
 
 });
@@ -415,6 +418,34 @@ describe("GERSA Drama Creator API", () => {
     });
     expect(result.error).toContain("Check your Saved Projects before retrying");
     expect(result.error).not.toContain("CLEANUP_DENIED");
+    vi.unstubAllGlobals();
+  });
+
+
+  it.each([
+    ["unsupported member provider", { provider: "openai" }, {}, 403],
+    ["malformed member provider", { provider: 42 }, {}, 400],
+    ["unsafe server default", {}, { DEFAULT_AI_PROVIDER: "anthropic" }, 503]
+  ])("rejects %s before consuming drama quota", async (_label, providerBody, envOverrides, expectedStatus) => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ id: "member-123" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await onRequestPost({
+      request: new Request("https://gersa.example/api/drama/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer valid-session" },
+        body: JSON.stringify({ prompt: "Create a Filipino mystery drama", ...providerBody })
+      }),
+      env: {
+        SUPABASE_URL: "https://supabase.example",
+        SUPABASE_ANON_KEY: "public-test-key",
+        ...envOverrides
+      }
+    });
+
+    expect(response.status).toBe(expectedStatus);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0][0])).toContain("/auth/v1/user");
     vi.unstubAllGlobals();
   });
 

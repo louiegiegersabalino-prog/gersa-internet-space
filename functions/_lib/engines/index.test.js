@@ -47,14 +47,40 @@ describe("GERSA provider selection and fallback", () => {
     expect(generateWithGroq).not.toHaveBeenCalled();
   });
 
-  it("does not silently fall back from an explicitly selected non-Gemini provider", async () => {
-    const failure = new Error("OpenAI unavailable");
-    const { generateWithOpenAI } = await import("./openai.js");
-    generateWithOpenAI.mockRejectedValue(failure);
+  it.each(["openai", "anthropic", "claude"])(
+    "rejects paid or unapproved provider %s before making a provider request",
+    async provider => {
+      await expect(runEngine({
+        provider, message: "Hi",
+        env: { GROQ_API_KEY: "test-key" }
+      })).rejects.toThrow("not enabled by the server policy");
+      expect(generateWithGemini).not.toHaveBeenCalled();
+      expect(generateWithGroq).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(["constructor", "toString", "__proto__"])(
+    "rejects inherited object property %s as an engine",
+    async provider => {
+      await expect(runEngine({ provider, message: "Hi", env: {} }))
+        .rejects.toThrow("not enabled by the server policy");
+      expect(generateWithGemini).not.toHaveBeenCalled();
+      expect(generateWithGroq).not.toHaveBeenCalled();
+    }
+  );
+
+  it("warns and does not use an unapproved configured fallback", async () => {
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    generateWithGemini.mockRejectedValue(new Error("Gemini HTTP 503"));
     await expect(runEngine({
-      provider: "openai", message: "Hi",
-      env: { GROQ_API_KEY: "test-key" }
-    })).rejects.toBe(failure);
+      provider: "gemini", message: "Hi",
+      env: { FALLBACK_AI_PROVIDER: "openai", GROQ_API_KEY: "test-key" }
+    })).rejects.toThrow("Gemini HTTP 503");
     expect(generateWithGroq).not.toHaveBeenCalled();
+    expect(warning).toHaveBeenCalledWith(
+      "[GERSA] Ignoring unsupported configured fallback provider",
+      { provider: "openai" }
+    );
+    warning.mockRestore();
   });
 });

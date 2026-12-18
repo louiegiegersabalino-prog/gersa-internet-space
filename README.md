@@ -89,7 +89,7 @@ In the Cloudflare Pages project, open **Settings → Variables and Secrets**. Fo
 
 - `SUPABASE_URL`
 - `SUPABASE_ANON_KEY`
-- For each enabled provider, its API key: `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`, and/or `ANTHROPIC_API_KEY`
+- For the currently supported chat providers, configure `GEMINI_API_KEY` and/or `GROQ_API_KEY`
 
 These are read by Pages Functions from `env`. Set them separately for Production and Preview; changes apply to the relevant Pages Functions runtime and do not need to be provided to the Vite build. Do not expose AI provider keys to Vite or commit them.
 
