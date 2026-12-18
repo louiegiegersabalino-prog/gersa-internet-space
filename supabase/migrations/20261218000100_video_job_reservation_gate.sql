@@ -225,6 +225,14 @@ begin
     return;
   end if;
 
+  -- A provider-processing state must have a persisted provider task identity.
+  if v_job.status = 'submitting'
+    and p_new_status = 'provider_processing'
+    and nullif(btrim(v_job.provider_task_id), '') is null then
+    return query select v_job.id, v_job.status, false, 'PROVIDER_TASK_ID_REQUIRED'::text;
+    return;
+  end if;
+
   -- Never release an ambiguous provider submission as failed/cancelled.
   if v_job.status = 'submitting'
     and p_new_status = 'failed'
