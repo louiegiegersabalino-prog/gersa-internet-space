@@ -144,8 +144,13 @@ begin
     '66666666-6666-4666-8666-666666666666',
     '77777777-7777-4777-8777-777777777777',
     'ffffffff-ffff-4fff-8fff-ffffffffffff'
-  );
+  ) as reservation;
   select * into r from public.transition_video_render_job(v_second_job_id, 'submitting', null);
+  select * into r from public.transition_video_render_job(v_second_job_id, 'provider_processing', null);
+  if r.error_code <> 'PROVIDER_TASK_ID_REQUIRED' then
+    raise exception 'Provider processing was allowed without a task ID';
+  end if;
+  update public.video_render_jobs set provider_task_id = 'provider-task-confirmation-test' where id = v_second_job_id;
   select * into r from public.transition_video_render_job(v_second_job_id, 'provider_processing', null);
   select * into r from public.transition_video_render_job(v_second_job_id, 'expired', null);
   if r.error_code <> 'PROVIDER_TASK_STILL_ACTIVE_OR_UNKNOWN' then
