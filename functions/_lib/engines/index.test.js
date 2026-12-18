@@ -59,12 +59,18 @@ describe("GERSA provider selection and fallback", () => {
     }
   );
 
-  it("does not use an unapproved configured fallback", async () => {
+  it("warns and does not use an unapproved configured fallback", async () => {
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
     generateWithGemini.mockRejectedValue(new Error("Gemini HTTP 503"));
     await expect(runEngine({
       provider: "gemini", message: "Hi",
       env: { FALLBACK_AI_PROVIDER: "openai", GROQ_API_KEY: "test-key" }
     })).rejects.toThrow("Gemini HTTP 503");
     expect(generateWithGroq).not.toHaveBeenCalled();
+    expect(warning).toHaveBeenCalledWith(
+      "[GERSA] Ignoring unsupported configured fallback provider",
+      { provider: "openai" }
+    );
+    warning.mockRestore();
   });
 });
