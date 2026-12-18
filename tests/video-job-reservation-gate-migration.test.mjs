@@ -59,6 +59,7 @@ describe("video job reservation gate migration", () => {
   });
 
   it("requires confirmed provider outcomes before terminal transitions and saves only after validation", () => {
+    expect(migration).toMatch(/drop function if exists public\.transition_video_render_job\(uuid, text, text\)/i);
     expect(migration).toMatch(/OUTPUT_METADATA_REQUIRED/);
     expect(migration).toMatch(/v_job\.output_storage_path/);
     expect(migration).toMatch(/v_job\.output_mime_type not in \('video\/mp4', 'video\/webm'\)/i);
