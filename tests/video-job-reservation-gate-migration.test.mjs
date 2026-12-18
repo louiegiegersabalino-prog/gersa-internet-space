@@ -18,6 +18,8 @@ describe("video job reservation gate migration", () => {
   it("serializes reservation checks with a policy-row lock", () => {
     expect(migration).toMatch(/where singleton = true\s+for update/i);
     expect(migration.indexOf("for update")).toBeLessThan(migration.indexOf("where j.user_id = p_user_id"));
+    expect(migration).toMatch(/v_policy_found := found/i);
+    expect(migration).toMatch(/if not v_policy_found/i);
     expect(migration).toMatch(/max_active_per_user/);
     expect(migration).toMatch(/max_active_global/);
   });
