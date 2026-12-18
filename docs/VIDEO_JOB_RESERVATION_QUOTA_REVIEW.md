@@ -1,7 +1,7 @@
 # Video Job Reservation — Quota and Concurrency Review
 
 **Review date:** 18 December 2026  
-**Scope:** Read-only review of the current GERSA Video Generator PR #94 branch. This document records findings and a safe implementation contract. It does not add an API endpoint, change a database schema, enable a provider, or apply a Supabase migration.
+**Scope:** Review of the current GERSA Video Generator PR #94 branch. This document records the existing quota findings and the implemented-but-not-applied reservation migration. It does not add a live API endpoint, enable a provider, or apply any Supabase migration.
 
 ## Current verified state
 
@@ -26,7 +26,9 @@ The PR migration `20261217000100_create_video_render_jobs.sql` defines an owner-
 - Members receive SELECT only under an owner-scoped RLS policy; client writes are revoked.
 - Provider/model are constrained to `bigmodel` / `cogvideox-flash`.
 - The schema has an active-job index, but an index does not enforce a per-user or global concurrency cap.
-- There is no quota reservation ledger, reservation state, attempt count, lease/expiry field, global capacity row, or atomic claim RPC.
+- The new migration `supabase/migrations/20261218000100_video_job_reservation_gate.sql` adds a dormant policy row and a service-role-only `reserve_video_render_job(...)` RPC. It serializes claims on the singleton policy row, checks idempotency and ownership, enforces configured per-user/global active-job limits, and inserts a queued job atomically.
+- The policy is seeded disabled with both limits NULL. Missing/disabled policy returns `VIDEO_GENERATION_DISABLED`; no quota or concurrency values are invented.
+- This migration is not yet applied to the remote Supabase project. Its current regression tests inspect SQL source patterns; they are not a substitute for executing PostgreSQL concurrency tests against a disposable database.
 - Existing request validation and ownership helpers are unit-tested, but are not yet wired into a live endpoint.
 - Ownership validation must also confirm that the selected scene belongs to the selected project and the same authenticated user.
 
@@ -55,16 +57,16 @@ The repository does not specify an approved video quota, maximum active jobs per
 
 Before enabling a real provider, policy values must be explicitly chosen from verified provider entitlements and the intended free-first operating budget. They should be server-side configuration, validated as positive bounded integers, with safe disabled behavior when missing or invalid. A missing policy must never mean unlimited capacity.
 
-## Recommended database design (proposal only)
+## Implemented reservation foundation (migration pending review/application)
 
-When approved, implement reservation accounting in a separate migration using a transaction-safe design. Prefer:
+The branch now contains a first reservation foundation. It uses a transaction-safe design with:
 
-- a per-user reservation/usage ledger keyed by `user_id` and idempotency key;
-- an explicit reservation state such as `reserved`, `submitted`, `settled`, `released`, or `needs_reconciliation`;
-- a durable capacity/lease record or a transactionally locked policy/counter row for global and per-user active concurrency;
-- a single server-only RPC that performs the idempotent reserve + job creation atomically;
-- a single server-only transition/release operation that is safe to call repeatedly;
+- a singleton server-only policy row holding explicit per-user and global active-job limits;
+- a row lock (`FOR UPDATE`) to serialize all reservations and prevent two requests from claiming the same final slot;
+- a single server-only RPC that performs the idempotent check, ownership checks, capacity checks, and queued-job insert in one transaction;
 - database constraints and indexes as a second line of defense, not as a replacement for transaction logic.
+
+**Known remaining gaps:** this first foundation does not yet implement a separate quota ledger, state-transition/release RPC, attempt counter, worker lease, or reconciliation process. The live endpoint is not wired, and provider submission remains disabled. These must be designed and tested before any real generation is enabled.
 
 The exact table and RPC shape must be reviewed against the live PostgreSQL version and the deployed Supabase role/default-privilege behavior. The existing video migration uses column-specific `ON DELETE SET NULL` syntax, so confirm the remote PostgreSQL version before any migration is applied.
 
@@ -88,8 +90,9 @@ The exact table and RPC shape must be reviewed against the live PostgreSQL versi
 1. Keep PR #94 draft and the Generate Video action disabled.
 2. Agree the video quota/concurrency policy only after checking the exact zero-cost provider entitlement and operating limits.
 3. Verify remote PostgreSQL version and the server-only privilege setup; do not apply a migration during review.
-4. Implement the reservation SQL and mock/unit tests on the PR branch only.
-5. Wire a dormant authenticated endpoint only after the database contract and server credential boundary are reviewed.
-6. Do not make a live BigModel request until the owner verifies zero-cost eligibility and separately approves sending the selected scene prompt to that provider.
+4. Add real PostgreSQL integration/concurrency tests for the reservation migration using a disposable local database; current source-pattern tests alone do not prove runtime locking behavior.
+5. Implement and test idempotent state-transition/release and recovery operations before wiring a live endpoint.
+6. Wire a dormant authenticated endpoint only after the database contract and server credential boundary are reviewed.
+7. Do not make a live BigModel request until the owner verifies zero-cost eligibility and separately approves sending the selected scene prompt to that provider.
 
 **No live Supabase database, Cloudflare setting, secret, provider account, provider API, billing setting, production deployment, or PR merge was changed by this review.**
