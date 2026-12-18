@@ -162,3 +162,36 @@ begin
   end if;
 end
 $$;
+
+
+-- A job cannot become saved until validated private output metadata is present.
+do $$
+declare v_saved_job_id uuid; r record;
+begin
+  select reservation.job_id into v_saved_job_id from public.reserve_video_render_job(
+    '55555555-5555-4555-8555-555555555555',
+    '66666666-6666-4666-8666-666666666666',
+    '77777777-7777-4777-8777-777777777777',
+    'abababab-abab-4bab-8bab-abababababab'
+  ) as reservation;
+  select * into r from public.transition_video_render_job(v_saved_job_id, 'submitting', null);
+  update public.video_render_jobs set provider_task_id = 'provider-task-save-test' where id = v_saved_job_id;
+  select * into r from public.transition_video_render_job(v_saved_job_id, 'provider_processing', null);
+  select * into r from public.transition_video_render_job(v_saved_job_id, 'downloading', null);
+  select * into r from public.transition_video_render_job(v_saved_job_id, 'validating', null);
+  select * into r from public.transition_video_render_job(v_saved_job_id, 'saved', null);
+  if r.error_code <> 'OUTPUT_METADATA_REQUIRED' then
+    raise exception 'Video job was saved without output metadata';
+  end if;
+  update public.video_render_jobs
+     set output_storage_path = '55555555-5555-4555-8555-555555555555/Videos/test-output.mp4',
+         output_mime_type = 'video/mp4',
+         output_size_bytes = 1024,
+         output_duration_seconds = 4
+   where id = v_saved_job_id;
+  select * into r from public.transition_video_render_job(v_saved_job_id, 'saved', null);
+  if not r.changed or r.status <> 'saved' then
+    raise exception 'Validated private video output could not be marked saved';
+  end if;
+end
+$$;
