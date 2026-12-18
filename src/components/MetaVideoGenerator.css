@@ -59,3 +59,88 @@
 .meta-video-disclaimer b{color:#f0d59c}
 @media(max-width:900px){.media-score-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.meta-video-layout{grid-template-columns:1fr}.meta-video-settings{grid-template-columns:1fr}.meta-video-heading{align-items:flex-start}.meta-video-mark{width:45px;height:45px;flex-basis:45px}.media-provider-grid{grid-template-columns:1fr}}
+
+
+/* GERSA Video Studio — additive storyboard and production-plan styles */
+.video-studio-status{display:flex;align-items:center;gap:11px;padding:13px 15px;border:1px solid rgba(90,194,225,.2);border-radius:12px;background:rgba(29,113,150,.09)}
+.video-studio-status b,.video-studio-status small{display:block}
+.video-studio-status b{font-size:12px;color:#e8f5ff}
+.video-studio-status small{font-size:11px;color:#93adc3;margin-top:3px;line-height:1.5}
+.video-studio-project,.video-studio-storyboard,.video-studio-handoff,.video-studio-export{display:flex;flex-direction:column;gap:15px;padding:17px;border:1px solid rgba(120,190,230,.15);border-radius:14px;background:rgba(3,17,31,.34);min-width:0}
+.video-studio-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.video-studio-section-heading h2{margin:5px 0 0;color:#e8f6ff;font:700 20px/1.2 'Space Grotesk',sans-serif}
+.video-studio-section-heading>span{font-size:11px;color:#9eb4c8}
+.video-studio-field{display:flex;flex-direction:column;gap:7px;color:#c9dceb;font-size:11px;font-weight:700;min-width:0}
+.video-studio-field input,.video-studio-field textarea,.video-studio-field select{width:100%;min-width:0;border:1px solid rgba(120,190,230,.22);border-radius:9px;background:#091a2b;color:#eaf6ff;padding:11px 12px;font:inherit;font-size:12px;outline:none}
+.video-studio-field textarea{resize:vertical;line-height:1.6}
+.video-studio-field input:focus,.video-studio-field textarea:focus,.video-studio-field select:focus{border-color:rgba(85,228,255,.65);box-shadow:0 0 0 3px rgba(85,228,255,.08)}
+.video-studio-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.video-studio-project>.video-studio-settings{grid-template-columns:repeat(3,minmax(0,1fr))}
+.video-studio-assets{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;border:1px solid rgba(85,228,255,.2);border-radius:11px;background:rgba(30,113,150,.09)}
+.video-studio-assets>div{display:flex;align-items:center;gap:10px;min-width:0;color:#70dff4}
+.video-studio-assets span b,.video-studio-assets span small{display:block}
+.video-studio-assets span b{font-size:12px;color:#e5f5ff}
+.video-studio-assets span small{font-size:10px;color:#8da9bf;margin-top:3px;line-height:1.5}
+.video-studio-assets button,.video-studio-add,.video-studio-export-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid rgba(85,228,255,.32);border-radius:9px;padding:9px 12px;background:rgba(67,166,203,.12);color:#d8f7ff;font-size:11px;font-weight:700;white-space:nowrap}
+.video-studio-assets button:disabled,.video-studio-add:disabled{opacity:.45;cursor:not-allowed}
+.video-studio-help{margin:0;color:#91aabd;font-size:11px;line-height:1.6}
+.video-studio-add{background:linear-gradient(110deg,#167db8,#2866c7);color:#fff}
+.video-studio-scene-layout{display:grid;grid-template-columns:minmax(150px,.32fr) minmax(0,1fr);gap:13px;min-width:0}
+.video-studio-scene-list{display:flex;flex-direction:column;gap:7px;min-width:0}
+.video-studio-scene-tab{display:flex;align-items:center;gap:10px;width:100%;min-width:0;text-align:left;padding:10px;border:1px solid rgba(120,190,230,.16);border-radius:9px;background:rgba(5,23,39,.55);color:#8fa9be}
+.video-studio-scene-tab.active{border-color:rgba(85,228,255,.55);background:rgba(27,113,148,.17);color:#e4f7ff}
+.video-studio-scene-tab>span:first-child{font-size:11px;font-weight:800;color:#66d9ee}
+.video-studio-scene-tab b,.video-studio-scene-tab small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.video-studio-scene-tab b{font-size:11px}
+.video-studio-scene-tab small{font-size:10px;margin-top:3px;color:#83a1b8}
+.video-studio-scene-editor{display:flex;flex-direction:column;gap:12px;min-width:0;padding:14px;border:1px solid rgba(120,190,230,.16);border-radius:11px;background:rgba(3,17,31,.4)}
+.video-studio-scene-editor-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#e5f5ff;font-size:12px}
+.video-studio-scene-editor-head>div{display:flex;gap:6px}
+.video-studio-scene-editor-head button{display:grid;place-items:center;width:31px;height:31px;border:1px solid rgba(120,190,230,.2);border-radius:8px;background:rgba(100,140,170,.1);color:#b8d2e4}
+.video-studio-scene-editor-head button:disabled{opacity:.35;cursor:not-allowed}
+.video-studio-export-actions{display:flex;flex-wrap:wrap;gap:8px}
+.video-studio-plan-preview{max-height:380px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:14px;border:1px solid rgba(120,190,230,.15);border-radius:10px;background:rgba(2,13,24,.72);color:#bcd2e2;font:11px/1.7 'DM Sans',sans-serif}
+.video-studio-local-note{margin:0;color:#8099ad;font-size:10px;line-height:1.6}
+@media(max-width:900px){.video-studio-project>.video-studio-settings{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.video-studio-section-heading{align-items:flex-start}.video-studio-scene-layout{grid-template-columns:1fr}.video-studio-scene-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.video-studio-assets{align-items:flex-start;flex-direction:column}.video-studio-assets button{width:100%}.video-studio-project>.video-studio-settings,.video-studio-settings{grid-template-columns:1fr}.video-studio-export-actions{display:grid;grid-template-columns:1fr}.video-studio-export-actions button{width:100%}}
+
+
+/* Unified provider picker: clear FREE / PAID access labels and filters */
+.video-provider-filters{display:flex;flex-wrap:wrap;gap:8px}
+.video-provider-filters button{padding:9px 15px;border:1px solid rgba(120,190,230,.22);border-radius:999px;background:rgba(7,26,44,.62);color:#a9c1d4;font-size:11px;font-weight:800}
+.video-provider-filters button.active{color:#e5fbff;border-color:rgba(85,228,255,.62);background:rgba(43,148,184,.22);box-shadow:0 0 0 2px rgba(85,228,255,.07)}
+.video-provider-legend{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.provider-badge{display:inline-flex;align-items:center;width:max-content;padding:4px 8px;border-radius:999px;border:1px solid rgba(120,190,230,.2);font-size:9px;font-weight:900;letter-spacing:.04em;white-space:nowrap}
+.provider-badge.free,.provider-badge.local{color:#8de7c1;border-color:rgba(91,218,164,.35);background:rgba(35,145,102,.13)}
+.provider-badge.mixed{color:#9de9ff;border-color:rgba(85,208,238,.38);background:rgba(34,132,167,.14)}
+.provider-badge.paid{color:#ffd18c;border-color:rgba(239,181,92,.38);background:rgba(150,103,31,.13)}
+.provider-badge.planned{color:#c2b4ff;border-color:rgba(169,143,255,.35);background:rgba(104,76,173,.13)}
+.provider-card-meta{display:flex;align-items:center;flex-wrap:wrap;gap:7px;color:#9eb4c8;font-size:10px}
+
+
+/* Member video usage dashboard — local, explicitly manual records */
+.video-usage-dashboard{display:flex;flex-direction:column;gap:15px;padding:17px;border:1px solid rgba(120,190,230,.15);border-radius:14px;background:rgba(3,17,31,.34);min-width:0}
+.usage-clear-button{padding:8px 11px;border:1px solid rgba(120,190,230,.2);border-radius:8px;background:rgba(100,140,170,.1);color:#b8d2e4;font-size:10px;font-weight:700}
+.usage-clear-button:disabled{opacity:.4;cursor:not-allowed}
+.video-usage-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.video-usage-stats article{display:flex;flex-direction:column;gap:7px;padding:14px;border:1px solid rgba(85,228,255,.17);border-radius:11px;background:rgba(8,31,49,.55);min-width:0}
+.video-usage-stats small{font-size:10px;color:#91aabd}
+.video-usage-stats strong{font:700 25px/1 'Space Grotesk',sans-serif;color:#e8f8ff;overflow-wrap:anywhere}
+.video-usage-entry{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(110px,.6fr) minmax(140px,.8fr) auto;align-items:end;gap:10px;padding:13px;border:1px solid rgba(120,190,230,.16);border-radius:10px;background:rgba(3,17,31,.4)}
+.video-usage-entry>div b,.video-usage-entry>div small{display:block}
+.video-usage-entry>div b{font-size:12px;color:#e5f5ff}
+.video-usage-entry>div small{margin-top:5px;font-size:10px;line-height:1.5;color:#8da9bf}
+.video-usage-entry label{display:flex;flex-direction:column;gap:6px;font-size:10px;color:#bcd0df;font-weight:700}
+.video-usage-entry input{width:100%;min-width:0;padding:9px 10px;border:1px solid rgba(120,190,230,.22);border-radius:8px;background:#091a2b;color:#eaf6ff;font:inherit;font-size:12px}
+.video-usage-entry button{padding:10px 12px;border:1px solid rgba(85,228,255,.34);border-radius:8px;background:rgba(67,166,203,.16);color:#d8f7ff;font-size:10px;font-weight:800;white-space:nowrap}
+.video-usage-history{display:flex;flex-direction:column;gap:9px}
+.video-usage-history> b{font-size:12px;color:#e5f5ff}
+.video-usage-history>p{margin:0;padding:13px;border:1px dashed rgba(120,190,230,.2);border-radius:9px;color:#8fa9be;font-size:11px}
+.video-usage-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(65px,.6fr) minmax(100px,.8fr) auto;align-items:center;gap:10px;padding:10px 12px;border:1px solid rgba(120,190,230,.13);border-radius:9px;background:rgba(4,19,34,.36);font-size:10px;color:#b9cedd}
+.video-usage-row span:first-child b,.video-usage-row span:first-child small{display:block}
+.video-usage-row span:first-child b{font-size:11px;color:#e4f3ff}
+.video-usage-row span:first-child small{margin-top:3px;color:#7f9bb1}
+.video-usage-row em{font-style:normal;color:#e8c58a;font-size:9px;font-weight:800}
+.video-usage-disclaimer{margin:0;color:#8099ad;font-size:10px;line-height:1.6}
+@media(max-width:760px){.video-usage-entry{grid-template-columns:1fr 1fr}.video-usage-entry>div{grid-column:1/-1}.video-usage-entry button{grid-column:1/-1;width:100%}.video-usage-row{grid-template-columns:1fr auto}.video-usage-row span:nth-child(3){grid-column:1}.video-usage-row em{grid-column:2;grid-row:2}}
+@media(max-width:420px){.video-usage-stats{grid-template-columns:1fr}.video-usage-entry{grid-template-columns:1fr}}

@@ -34,6 +34,13 @@ describe("Pages Functions Supabase configuration", () => {
     });
   });
 
+  it("never treats a service-role key as the public anon key", () => {
+    expect(getSupabaseConfig({
+      SUPABASE_URL: "https://project.supabase.co",
+      SUPABASE_SERVICE_ROLE_KEY: "server-only-secret"
+    })).toEqual({ errorCode: "SUPABASE_CONFIG_MISSING" });
+  });
+
   it("returns only a stable diagnostic code for missing settings", () => {
     expect(getSupabaseConfig({
       SUPABASE_URL: "https://project.supabase.co"

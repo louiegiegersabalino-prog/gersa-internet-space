@@ -55,6 +55,7 @@ export default function App() {
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [activeSection, setActiveSection] = useState("overview");
+  const [videoHandoff, setVideoHandoff] = useState(null);
   const [transparentChat, setTransparentChat] = useState(() => {
     try { return window.localStorage.getItem("gersa.chat.transparent") !== "false"; }
     catch { return true; }
@@ -644,9 +645,9 @@ export default function App() {
 
             {activeSection === "files" && <MyFiles userId={session.user.id} />}
 
-            {activeSection === "projects" && <DramaCreator />}
+            {activeSection === "projects" && <DramaCreator onGenerateVideo={payload => { setVideoHandoff(payload); setActiveSection("meta-video"); }} />}
 
-            {activeSection === "meta-video" && <MetaVideoGenerator />}
+            {activeSection === "meta-video" && <MetaVideoGenerator key={session.user.id} userId={session.user.id} handoff={videoHandoff} onOpenFiles={() => setActiveSection("files")} onSendToBrain={setChatInput} />}
 
             {activeSection === "security" && (
               <section className="workspace-settings-page">
