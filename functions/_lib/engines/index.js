@@ -31,9 +31,9 @@ export async function runEngine({ provider, message, env, jsonMode = false, conv
     provider || env.DEFAULT_AI_PROVIDER || "gemini"
   ).toLowerCase().trim();
 
-  const engine = ENGINES[selected];
+  const engine = Object.hasOwn(ENGINES, selected) ? ENGINES[selected] : null;
 
-  if (!engine) {
+  if (typeof engine !== "function") {
     throw new Error(`GERSA Error: Provider is not enabled by the server policy '${selected}'`);
   }
 
