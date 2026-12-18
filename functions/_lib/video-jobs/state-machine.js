@@ -1,7 +1,7 @@
 const TERMINAL_STATUSES = new Set(["saved", "failed", "cancelled", "expired"]);
 
 const ALLOWED_TRANSITIONS = new Map([
-  ["queued", new Set(["submitting", "cancelled"])],
+  ["queued", new Set(["submitting", "failed", "cancelled", "expired"])],
   ["submitting", new Set(["provider_processing", "needs_reconciliation", "failed"])],
   ["needs_reconciliation", new Set(["provider_processing", "downloading", "validating", "failed", "cancelled"])],
   ["provider_processing", new Set(["downloading", "needs_reconciliation", "failed", "cancelled", "expired"])],
