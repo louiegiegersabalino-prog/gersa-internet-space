@@ -1,0 +1,110 @@
+\set ON_ERROR_STOP on
+
+-- The dormant default must reject reservations.
+do $$
+declare r record;
+begin
+  select * into r from public.reserve_video_render_job(
+    '11111111-1111-4111-8111-111111111111',
+    '22222222-2222-4222-8222-222222222222',
+    '33333333-3333-4333-8333-333333333333',
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  );
+  if r.error_code <> 'VIDEO_GENERATION_DISABLED' then
+    raise exception 'Expected disabled policy, got %', r.error_code;
+  end if;
+end
+$$;
+
+update public.video_render_job_policy
+   set enabled = true, max_active_per_user = 2, max_active_global = 2
+ where singleton = true;
+
+-- A repeated key returns the original job and does not create a duplicate.
+do $$
+declare first_result record; replay_result record;
+begin
+  select * into first_result from public.reserve_video_render_job(
+    '11111111-1111-4111-8111-111111111111',
+    '22222222-2222-4222-8222-222222222222',
+    '33333333-3333-4333-8333-333333333333',
+    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+  );
+  select * into replay_result from public.reserve_video_render_job(
+    '11111111-1111-4111-8111-111111111111',
+    '22222222-2222-4222-8222-222222222222',
+    '33333333-3333-4333-8333-333333333333',
+    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+  );
+  if not first_result.created or replay_result.created
+     or first_result.job_id <> replay_result.job_id then
+    raise exception 'Idempotent replay failed';
+  end if;
+  if (select count(*) from public.video_render_jobs) <> 1 then
+    raise exception 'Duplicate job created on replay';
+  end if;
+end
+$$;
+
+-- A key cannot be reused for a different scene.
+do $$
+declare r record;
+begin
+  select * into r from public.reserve_video_render_job(
+    '11111111-1111-4111-8111-111111111111',
+    '22222222-2222-4222-8222-222222222222',
+    '44444444-4444-4444-8444-444444444444',
+    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+  );
+  if r.error_code <> 'IDEMPOTENCY_KEY_REUSED' then
+    raise exception 'Expected idempotency key reuse rejection, got %', r.error_code;
+  end if;
+end
+$$;
+
+-- Scene must belong to the specified project and user.
+do $$
+declare r record;
+begin
+  select * into r from public.reserve_video_render_job(
+    '11111111-1111-4111-8111-111111111111',
+    '22222222-2222-4222-8222-222222222222',
+    '99999999-9999-4999-8999-999999999999',
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+  );
+  if r.error_code <> 'SCENE_NOT_FOUND_IN_PROJECT' then
+    raise exception 'Expected scene ownership rejection, got %', r.error_code;
+  end if;
+end
+$$;
+
+-- State transition is row-locked, allowlisted, and idempotent.
+do $$
+declare job_id uuid; first_result record; replay_result record; invalid_result record;
+begin
+  select id into job_id from public.video_render_jobs limit 1;
+  select * into first_result from public.transition_video_render_job(job_id, 'submitting', null);
+  select * into replay_result from public.transition_video_render_job(job_id, 'submitting', null);
+  select * into invalid_result from public.transition_video_render_job(job_id, 'saved', null);
+  if not first_result.changed or replay_result.changed
+     or invalid_result.error_code <> 'INVALID_STATE_TRANSITION' then
+    raise exception 'State transition contract failed';
+  end if;
+end
+$$;
+
+-- Browser roles must not execute the server-only RPCs.
+do $$
+begin
+  if has_function_privilege('anon', 'public.reserve_video_render_job(uuid,uuid,uuid,uuid)', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.reserve_video_render_job(uuid,uuid,uuid,uuid)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.transition_video_render_job(uuid,text,text)', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.transition_video_render_job(uuid,text,text)', 'EXECUTE') then
+    raise exception 'Browser role unexpectedly has RPC execute privilege';
+  end if;
+  if not has_function_privilege('service_role', 'public.reserve_video_render_job(uuid,uuid,uuid,uuid)', 'EXECUTE')
+     or not has_function_privilege('service_role', 'public.transition_video_render_job(uuid,text,text)', 'EXECUTE') then
+    raise exception 'service_role is missing RPC execute privilege';
+  end if;
+end
+$$;
