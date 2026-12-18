@@ -34,26 +34,27 @@ export async function runEngine({ provider, message, env, jsonMode = false, conv
     };
   } catch (err) {
     const failureKind = classifyProviderFailure(err);
+    const recoverableFailure = isSafeAutomaticFallbackFailure(err);
     console.error("[GERSA ENGINE ERROR]", {
       provider: selected,
       failureKind,
       errorName: typeof err?.name === "string" ? err.name.slice(0, 80) : "Error"
     });
 
-    // Preserve an explicitly configured fallback for existing deployments.
-    // Automatic routing is stricter: only the registered Groq fallback may
-    // receive a Gemini request, and only for a recoverable provider failure.
+    // Both configured and automatic fallbacks are limited to recoverable
+    // provider failures. Authentication, invalid-request, and policy errors
+    // must surface instead of being hidden by a second provider request.
     const configuredFallbackCandidate = (
       env.FALLBACK_AI_PROVIDER || ""
     ).toLowerCase().trim();
-    const configuredFallback = isProviderEligibleForAutomaticFallback(
-      configuredFallbackCandidate,
-      env
-    ) ? configuredFallbackCandidate : "";
+    const configuredFallback = recoverableFailure &&
+      isProviderEligibleForAutomaticFallback(configuredFallbackCandidate, env)
+      ? configuredFallbackCandidate
+      : "";
     const automaticFallbackAllowed =
       selected === "gemini" &&
       isProviderEligibleForAutomaticFallback("groq", env) &&
-      isSafeAutomaticFallbackFailure(err);
+      recoverableFailure;
     const fallback = configuredFallback ||
       (automaticFallbackAllowed ? "groq" : "");
 
