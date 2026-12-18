@@ -71,6 +71,16 @@ Official references:
 - Replicate billing: https://replicate.com/docs/topics/billing
 
 
+## Server API trust boundary (required before any endpoint exists)
+
+- Derive `user_id` exclusively from the validated Supabase bearer session. Never accept a client-supplied `user_id` as authority.
+- Accept only a small allowlisted request shape such as `project_id`, `scene_id`, and an idempotency token. Reject unknown keys and oversized JSON bodies.
+- Treat `provider` and `model` as server constants. Ignore or reject client-supplied provider URLs, model names, billing flags, output paths, storage paths, provider task IDs, status values, and quota values.
+- Before inserting a job, query the referenced project and scene with the authenticated owner. Confirm the scene belongs to the same project and user; reject cross-user, deleted, or mismatched IDs. The database composite foreign keys are a second line of defense, not a replacement for authorization.
+- Use the service-role key only inside the server function. The browser may read its own job through the RLS-protected SELECT policy, but cannot create, update, cancel, or complete jobs directly. Cancellation must be a separately authenticated server action.
+- Reserve per-user quota and global concurrency atomically before creating the provider task. Enforce idempotency on the server, not only in the browser.
+- Never fetch an arbitrary URL supplied by the client or provider. Provider output retrieval must use the fixed, documented HTTPS host and a validated task ID.
+
 ## Recommended first integration: BigModel CogVideoX-Flash (disabled until owner-approved)
 
 The first implementation target should be BigModel's documented free `cogvideox-flash` API. This section is an implementation blueprint, not an active integration. Do not send provider requests until the owner has verified the account's free entitlement and explicitly approved a zero-cost test.
