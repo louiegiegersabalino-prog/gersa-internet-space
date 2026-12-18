@@ -95,7 +95,7 @@ $$;
 
 
 -- Members may read only through the owner-scoped RLS policy; they cannot write.
-do $
+do $$
 begin
   if not has_table_privilege('authenticated', 'public.video_render_jobs', 'SELECT')
      or has_table_privilege('authenticated', 'public.video_render_jobs', 'INSERT')
@@ -105,7 +105,7 @@ begin
     raise exception 'Unexpected video_render_jobs table privileges';
   end if;
 end
-$;
+$$;
 
 -- Browser roles must not execute the server-only RPCs.
 do $$
