@@ -66,7 +66,9 @@ The branch now contains a first reservation foundation. It uses a transaction-sa
 - a single server-only RPC that performs the idempotent check, ownership checks, capacity checks, and queued-job insert in one transaction;
 - database constraints and indexes as a second line of defense, not as a replacement for transaction logic.
 
-**Known remaining gaps:** this first foundation does not yet implement a separate quota ledger, state-transition/release RPC, attempt counter, worker lease, or reconciliation process. The live endpoint is not wired, and provider submission remains disabled. These must be designed and tested before any real generation is enabled.
+**Implemented in the branch:** `video_render_jobs` now includes `needs_reconciliation` as an active state, and `transition_video_render_job(...)` provides a row-locked, allowlisted, idempotent state transition path restricted to `service_role`. Moving to a terminal state (`saved`, `failed`, `cancelled`, or `expired`) removes the job from active-job counts; ambiguous provider outcomes remain active while in `needs_reconciliation`.
+
+**Known remaining gaps:** there is no separate quota ledger, attempt counter, worker lease/heartbeat, or automated reconciliation worker. The live endpoint is not wired, and provider submission remains disabled. SQL source tests have been added, but actual PostgreSQL integration and concurrency tests are still required.
 
 The exact table and RPC shape must be reviewed against the live PostgreSQL version and the deployed Supabase role/default-privilege behavior. The existing video migration uses column-specific `ON DELETE SET NULL` syntax, so confirm the remote PostgreSQL version before any migration is applied.
 
