@@ -4,7 +4,7 @@ import { validateVideoJobRequest } from "../functions/_lib/video-jobs/request-va
 const validRequest = {
   project_id: "123e4567-e89b-12d3-a456-426614174000",
   scene_id: "123e4567-e89b-12d3-a456-426614174001",
-  idempotency_key: "request-identifier-0001"
+  idempotency_key: "123e4567-e89b-12d3-a456-426614174002"
 };
 
 describe("video job request contract", () => {
@@ -37,12 +37,14 @@ describe("video job request contract", () => {
       .toBe("INVALID_SCENE_ID");
   });
 
-  it("requires a bounded idempotency key with safe characters", () => {
+  it("requires an idempotency UUID matching the database column type", () => {
     expect(validateVideoJobRequest({ ...validRequest, idempotency_key: "short" }).error)
       .toBe("INVALID_IDEMPOTENCY_KEY");
     expect(validateVideoJobRequest({ ...validRequest, idempotency_key: "x".repeat(129) }).error)
       .toBe("INVALID_IDEMPOTENCY_KEY");
     expect(validateVideoJobRequest({ ...validRequest, idempotency_key: "unsafe key value!" }).error)
+      .toBe("INVALID_IDEMPOTENCY_KEY");
+    expect(validateVideoJobRequest({ ...validRequest, idempotency_key: "request-identifier-0001" }).error)
       .toBe("INVALID_IDEMPOTENCY_KEY");
   });
 
