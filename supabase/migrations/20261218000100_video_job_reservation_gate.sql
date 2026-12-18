@@ -40,6 +40,8 @@ as $$
 declare
   v_policy public.video_render_job_policy%rowtype;
   v_existing_job_id uuid;
+  v_existing_project_id uuid;
+  v_existing_scene_id uuid;
   v_user_active integer;
   v_global_active integer;
   v_new_job_id uuid;
@@ -64,13 +66,18 @@ begin
 
   -- Idempotent replay returns the original job even if new reservations
   -- have since been disabled. It never creates a second job.
-  select j.id
-    into v_existing_job_id
+  select j.id, j.project_id, j.scene_id
+    into v_existing_job_id, v_existing_project_id, v_existing_scene_id
     from public.video_render_jobs j
    where j.user_id = p_user_id
      and j.idempotency_key = p_idempotency_key;
 
   if v_existing_job_id is not null then
+    if v_existing_project_id is distinct from p_project_id
+      or v_existing_scene_id is distinct from p_scene_id then
+      return query select null::uuid, false, 'IDEMPOTENCY_KEY_REUSED'::text;
+      return;
+    end if;
     return query select v_existing_job_id, false, null::text;
     return;
   end if;
