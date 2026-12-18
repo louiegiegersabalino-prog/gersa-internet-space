@@ -29,9 +29,19 @@ describe("video job lifecycle policy", () => {
     expect(evaluateVideoJobTransition({ currentStatus: "submitting", nextStatus: "failed", submissionDefinitelyNotCreated: true })).toMatchObject({ allowed: true, idempotent: false });
   });
 
-  it("requires provider confirmation before expiring an active provider task", () => {
-    expect(evaluateVideoJobTransition({ currentStatus: "provider_processing", nextStatus: "expired" })).toMatchObject({ allowed: false, errorCode: "PROVIDER_TASK_STILL_ACTIVE_OR_UNKNOWN" });
-    expect(evaluateVideoJobTransition({ currentStatus: "provider_processing", nextStatus: "expired", providerTaskConfirmedTerminal: true })).toMatchObject({ allowed: true, idempotent: false });
+  it("requires provider confirmation before failing, cancelling, or expiring active work", () => {
+    for (const nextStatus of ["failed", "cancelled", "expired"]) {
+      expect(evaluateVideoJobTransition({ currentStatus: "provider_processing", nextStatus })).toMatchObject({ allowed: false, errorCode: "PROVIDER_TASK_STILL_ACTIVE_OR_UNKNOWN" });
+      expect(evaluateVideoJobTransition({ currentStatus: "provider_processing", nextStatus, providerTaskConfirmedTerminal: true })).toMatchObject({ allowed: true, idempotent: false });
+    }
+  });
+
+  it("keeps reconciliation active until a provider outcome is confirmed", () => {
+    expect(evaluateVideoJobTransition({ currentStatus: "submitting", nextStatus: "needs_reconciliation" })).toMatchObject({ allowed: true, idempotent: false });
+    expect(evaluateVideoJobTransition({ currentStatus: "needs_reconciliation", nextStatus: "failed" })).toMatchObject({ allowed: false, errorCode: "PROVIDER_TASK_STILL_ACTIVE_OR_UNKNOWN" });
+    expect(evaluateVideoJobTransition({ currentStatus: "needs_reconciliation", nextStatus: "cancelled" })).toMatchObject({ allowed: false, errorCode: "PROVIDER_TASK_STILL_ACTIVE_OR_UNKNOWN" });
+    expect(evaluateVideoJobTransition({ currentStatus: "needs_reconciliation", nextStatus: "failed", submissionDefinitelyNotCreated: true })).toMatchObject({ allowed: true, idempotent: false });
+    expect(evaluateVideoJobTransition({ currentStatus: "needs_reconciliation", nextStatus: "cancelled", providerTaskConfirmedTerminal: true })).toMatchObject({ allowed: true, idempotent: false });
   });
 
   it("treats same-state retries as idempotent and terminal states as closed", () => {
