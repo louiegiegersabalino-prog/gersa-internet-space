@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { saveGeneratedImage } from "./lib/generated-image-storage";
+import { hydrateChatMessages } from "./lib/chat-message-attachments";
 import MyFiles from "./components/MyFiles";
 import DramaCreator from "./components/DramaCreator";
 import MetaVideoGenerator from "./components/MetaVideoGenerator";
@@ -120,7 +121,7 @@ export default function App() {
           setActiveConversationId(latest.id);
           const { data: messages, error: messageError } = await supabase
             .from("ai_messages")
-            .select("id,role,content,provider,created_at")
+            .select("id,role,content,provider,created_at,attachment_path,attachment_mime_type,model")
             .eq("conversation_id", latest.id)
             .eq("user_id", userId)
             .order("created_at", { ascending: true });
@@ -129,12 +130,7 @@ export default function App() {
           if (messageError) {
             setHistoryError("Nahanap ang conversation pero hindi ma-load ang messages.");
           } else {
-            setChatMessages((messages || []).map(item => ({
-              id: item.id,
-              role: item.role,
-              text: item.content,
-              provider: item.provider || null
-            })));
+            setChatMessages(await hydrateChatMessages(messages || [], supabase));
           }
         }
       } catch {
@@ -175,13 +171,18 @@ export default function App() {
     return data.id;
   }
 
-  async function saveChatMessage(conversationId, role, content, provider = null) {
+  async function saveChatMessage(conversationId, role, content, provider = null, attachment = null) {
     const { error } = await supabase.from("ai_messages").insert({
       conversation_id: conversationId,
       user_id: session.user.id,
       role,
       content,
-      provider
+      provider,
+      ...(attachment?.path ? {
+        attachment_path: attachment.path,
+        attachment_mime_type: attachment.mimeType || "image/png",
+        model: attachment.model || null
+      } : {})
     });
     if (error) throw error;
     const updatedAt = new Date().toISOString();
@@ -205,7 +206,7 @@ export default function App() {
     try {
       const { data, error } = await supabase
         .from("ai_messages")
-        .select("id,role,content,provider,created_at")
+        .select("id,role,content,provider,created_at,attachment_path,attachment_mime_type,model")
         .eq("conversation_id", conversationId)
         .eq("user_id", session.user.id)
         .order("created_at", { ascending: true });
@@ -213,9 +214,7 @@ export default function App() {
         setHistoryError("Hindi mabuksan ang conversation. Pakisubukan muli.");
       } else {
         setActiveConversationId(conversationId);
-        setChatMessages((data || []).map(item => ({
-          id: item.id, role: item.role, text: item.content, provider: item.provider || null
-        })));
+        setChatMessages(await hydrateChatMessages(data || [], supabase));
       }
     } catch {
       setHistoryError("May problema sa connection habang binubuksan ang conversation. Pakisubukan muli.");
@@ -414,7 +413,11 @@ export default function App() {
       { role: "user", text: `Generate image: ${prompt}` }
     ]);
 
+    let conversationId = activeConversationId;
     try {
+      if (!conversationId) conversationId = await createConversation(prompt);
+      await saveChatMessage(conversationId, "user", `Generate image: ${prompt}`);
+
       const { data, error } = await supabase.auth.getSession();
 
       if (error) throw error;
@@ -457,8 +460,9 @@ export default function App() {
       }
 
       let storageStatus = "Saved to My Files / Images.";
+      let savedImage = null;
       try {
-        await saveGeneratedImage({
+        savedImage = await saveGeneratedImage({
           supabase,
           userId: session.user.id,
           imageBase64: result.image
@@ -466,6 +470,28 @@ export default function App() {
       } catch (storageError) {
         console.error("[GERSA IMAGE STORAGE]", storageError);
         storageStatus = "Image generated, but could not be saved to My Files. You can still download it below.";
+      }
+
+      try {
+        await saveChatMessage(
+          conversationId,
+          "assistant",
+          "Image generated successfully.",
+          "image",
+          savedImage ? { path: savedImage.path, mimeType: "image/png", model: result.model || "GERSA IMAGE" } : null
+        );
+      } catch (historyError) {
+        console.error("[GERSA IMAGE HISTORY]", historyError);
+        storageStatus = savedImage
+          ? "Image saved to My Files, but chat attachment history could not be saved. Apply the latest GERSA database migration and try again."
+          : "Image generated, but could not be saved to My Files or chat history.";
+        if (savedImage) {
+          try {
+            await saveChatMessage(conversationId, "assistant", "Image generated successfully.", "image");
+          } catch (textHistoryError) {
+            console.error("[GERSA IMAGE TEXT HISTORY]", textHistoryError);
+          }
+        }
       }
 
       setChatMessages(current => [
