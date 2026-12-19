@@ -292,6 +292,13 @@ export default function App() {
     setHistoryLoading(false);
   }
 
+  function launchCapability(prompt) {
+    setActiveSection("ai");
+    setChatMinimized(false);
+    setChatInput(prompt);
+    setMobileMenu(false);
+  }
+
   async function submitAuth(event) {
     event.preventDefault();
 
@@ -626,6 +633,18 @@ export default function App() {
 
               <section className="gersa-home-workbench">
                 <div className="gersa-prompt-heading"><Sparkles size={26}/><div><b>What would you like to do today?</b><p>Just tell me what you need. I'll take care of the rest.</p></div></div>
+                <div className="gersa-capability-grid" aria-label="GERSA One Brain capabilities">
+                  <button type="button" className="gersa-capability-card" onClick={() => launchCapability("Help me create an image. Ask for the subject and style if needed.")}><span><Sparkles size={20}/></span><b>Generate Images</b><small>Images and visual concepts</small></button>
+                  <button type="button" className="gersa-capability-card" onClick={() => launchCapability("Help me develop a video concept and a production-ready prompt for Meta AI. Do not claim to render a video.")}><span><Video size={20}/></span><b>Create Videos</b><small>Video concepts and prompts</small></button>
+                  <button type="button" className="gersa-capability-card" onClick={() => launchCapability("Help me write, explain, debug, or improve code. Ask for the relevant files or requirements if needed.")}><span><Cpu size={20}/></span><b>Write &amp; Edit Code</b><small>Programming assistance</small></button>
+                  <button type="button" className="gersa-capability-card" onClick={() => launchCapability("Help me create a sketch or drawing. Ask what subject and style I want.")}><span><Atom size={20}/></span><b>Sketch &amp; Draw</b><small>Sketches and drawing ideas</small></button>
+                  <button type="button" className="gersa-capability-card" onClick={() => launchCapability("Help me create an illustration. Ask for the subject, mood, and visual style.")}><span><Layers3 size={20}/></span><b>Create Illustrations</b><small>Visual storytelling</small></button>
+                  <button type="button" className="gersa-capability-card" onClick={() => launchCapability("Help me design lettering or a typographic visual. Ask for the words and style.")}><span><FolderOpen size={20}/></span><b>Design &amp; Lettering</b><small>Typography and design</small></button>
+                  <button type="button" className="gersa-capability-card" onClick={() => launchCapability("Research this topic carefully. Separate verified facts, sources, and uncertainty: ")}><span><Cloud size={20}/></span><b>Research &amp; Analyze</b><small>Evidence-aware research</small></button>
+                  <button type="button" className="gersa-capability-card" onClick={() => launchCapability("Help me plan and organize this goal. Break it into practical steps: ")}><span><Bell size={20}/></span><b>Plan &amp; Organize</b><small>Projects and next steps</small></button>
+                  <button type="button" className="gersa-capability-card" onClick={() => launchCapability("Help me design an automation workflow. Explain the steps and required permissions; do not execute external actions without my approval.")}><span><Settings size={20}/></span><b>Automate Tasks</b><small>Workflow planning</small></button>
+                  <button type="button" className="gersa-capability-card" onClick={() => launchCapability("Show me which GERSA One Brain capabilities are currently connected and which are not yet available.")}><span><ShieldCheck size={20}/></span><b>More Tools &amp; Features</b><small>Explore connected capabilities</small></button>
+                </div>
                 <div className="gersa-onebrain-footer"><Sparkles size={18}/><b>Powered by GERSA One Brain</b><span>•</span> Smarter. Faster. More Helpful.</div>
               </section>
             </>}
