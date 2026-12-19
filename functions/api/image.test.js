@@ -1,0 +1,81 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../_lib/image-generation.js", async () => {
+  const actual = await vi.importActual("../_lib/image-generation.js");
+  return {
+    ...actual,
+    generateImageForAuthenticatedUser: vi.fn()
+  };
+});
+
+import { generateImageForAuthenticatedUser, ImageGenerationError } from "../_lib/image-generation.js";
+import { onRequestPost } from "./image.js";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.mocked(generateImageForAuthenticatedUser).mockReset();
+});
+
+function makeRequest() {
+  return new Request("https://gersa.example/api/image", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer member-session",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ prompt: "A calm mountain lake" })
+  });
+}
+
+describe("GERSA image API error safety", () => {
+  it("does not expose unexpected internal error details or arbitrary headers", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ id: "member-1" })));
+    vi.mocked(generateImageForAuthenticatedUser).mockRejectedValue(
+      Object.assign(new Error("provider response included private diagnostics"), {
+        status: 502,
+        headers: { "Set-Cookie": "private=value", "Retry-After": "not-a-number" }
+      })
+    );
+
+    const response = await onRequestPost({
+      request: makeRequest(),
+      env: {
+        SUPABASE_URL: "https://example.supabase.co",
+        SUPABASE_ANON_KEY: "public-anon-key",
+        AI: { run: vi.fn() }
+      }
+    });
+    const body = await response.json();
+
+    expect(response.status).toBe(502);
+    expect(body.error).toBe("GERSA could not generate the image. Please try again.");
+    expect(JSON.stringify(body)).not.toContain("private diagnostics");
+    expect(response.headers.get("Set-Cookie")).toBeNull();
+    expect(response.headers.get("Retry-After")).toBeNull();
+  });
+
+  it("preserves safe image-generation messages and bounded retry hints", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ id: "member-1" })));
+    vi.mocked(generateImageForAuthenticatedUser).mockRejectedValue(
+      new ImageGenerationError(
+        "Hourly GERSA AI usage limit reached. Please try again later.",
+        429,
+        { "Retry-After": "120" }
+      )
+    );
+
+    const response = await onRequestPost({
+      request: makeRequest(),
+      env: {
+        SUPABASE_URL: "https://example.supabase.co",
+        SUPABASE_ANON_KEY: "public-anon-key",
+        AI: { run: vi.fn() }
+      }
+    });
+    const body = await response.json();
+
+    expect(response.status).toBe(429);
+    expect(body.error).toContain("usage limit");
+    expect(response.headers.get("Retry-After")).toBe("120");
+  });
+});

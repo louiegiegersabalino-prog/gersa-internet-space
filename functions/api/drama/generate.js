@@ -8,7 +8,7 @@ import {
 } from "../../_lib/drama-creator.js";
 import { normalizeDramaProductionProfile } from "../../_lib/drama-production-profile.js";
 import { enforceUsageLimit } from "../_lib/usage-limit.js";
-import { getSupabaseConfig } from "../_lib/supabase-config.js";
+import { getSupabaseConfig, SUPABASE_CONFIGURATION_ERROR } from "../_lib/supabase-config.js";
 
 const MAX_DRAMA_PROMPT_LENGTH = 10000;
 const MAX_DRAMA_LANGUAGE_LENGTH = 100;
@@ -79,8 +79,9 @@ export async function onRequestPost({ request, env }) {
 
   try {
     const supabaseConfig = getSupabaseConfig(env);
-    if (supabaseConfig.error) {
-      return jsonError(supabaseConfig.error, 503);
+    if (supabaseConfig.errorCode) {
+      console.error("[GERSA CONFIG ERROR]", { code: supabaseConfig.errorCode, route: "drama" });
+      return jsonError(SUPABASE_CONFIGURATION_ERROR, 503);
     }
     supabaseUrl = supabaseConfig.supabaseUrl;
     anonKey = supabaseConfig.anonKey;

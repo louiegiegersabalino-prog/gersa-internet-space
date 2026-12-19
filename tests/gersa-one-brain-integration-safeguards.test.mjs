@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+
+const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
+const composer = readFileSync(new URL("../src/components/ChatComposer.jsx", import.meta.url), "utf8");
+const messages = readFileSync(new URL("../src/components/ConversationMessages.jsx", import.meta.url), "utf8");
+const chatApi = readFileSync(new URL("../functions/api/chat.js", import.meta.url), "utf8");
+const adminMiddleware = readFileSync(new URL("../functions/api/_middleware.js", import.meta.url), "utf8");
+const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+const chatStyles = readFileSync(new URL("../src/components/ConversationSidebar.css", import.meta.url), "utf8");
+
+describe("GERSA One Brain integration safeguards", () => {
+  it("uses the My Files assistant dock as the single chat UI across every member workspace", () => {
+    expect(app).toContain('import ChatComposer from "./components/ChatComposer";');
+    expect(app.match(/<ChatComposer\b/g) || []).toHaveLength(1);
+    expect(app).not.toMatch(/onGenerateImage=|aria-label="Generate image"/);
+    expect(app.match(/<ConversationMessages\b/g) || []).toHaveLength(1);
+    expect(app).toContain("ai-chat-dock");
+    expect(app).not.toContain('{activeSection !== "ai" && <section className={`ai-chat-dock');
+    expect(messages).toContain("providerLabel(message)");
+    expect(messages).toContain('return message.role === "user" ? "You" : "GERSA AI"');
+    expect(messages).toContain("Engine: ${names[message.provider] || message.provider}");
+    expect(styles).toContain(".chat-message-engine,.ai-studio-message-engine,.gersa-message-engine");
+    expect(messages).toContain("message.imageDataUrl");
+    expect(messages).toContain("Download image");
+    expect(composer).toContain('aria-label="Message GERSA One Brain"');
+    expect(composer).toContain('aria-label="Send message"');
+  });
+
+  it("keeps mobile sign-in usable and trims autofilled email whitespace", () => {
+    expect(app).toContain('email: email.trim(), password');
+    expect(app).toContain('inputMode="email"');
+    expect(app).toContain('autoCapitalize="none"');
+    expect(app).toContain('type="submit" className="button auth-submit"');
+    expect(app).toContain('role="alert" aria-live="polite"');
+    expect(styles).toContain(".modal-backdrop {\n    display: flex;");
+    expect(styles).toContain("overflow-y: auto;");
+    expect(styles).toContain("font-size: 16px;");
+  });
+
+  it("prevents horizontal overflow in the signed-in mobile workspace", () => {
+    expect(styles).toContain("@media (max-width: 700px)");
+    expect(styles).toContain(".member-app {\n    display: block;");
+    expect(styles).toContain("max-width: 100%;");
+    expect(styles).toContain("overflow-x: clip;");
+    expect(styles).toContain(".ai-chat-dock:not(.chat-is-minimized)");
+  });
+
+  it("locks the signed-in page and keeps scrolling inside the message thread", () => {
+    expect(styles).toContain("height: 100dvh;");
+    expect(styles).toContain("overflow: hidden;");
+    expect(styles).toContain("padding-bottom: 0;");
+    expect(styles).toContain(".member-content {");
+    expect(chatStyles).toContain(".ai-chat-dock .chat-message-scroll");
+    expect(chatStyles).toContain("overflow-y:auto");
+    expect(chatStyles).toContain("overscroll-behavior:contain");
+  });
+
+  it("routes chat through the One Brain production core and supports image output in the same request", () => {
+    expect(chatApi).toContain('createProductionOneBrain');
+    expect(chatApi).toContain('result.output?.image');
+    expect(app).toContain('fetch("/api/chat"');
+    expect(app).toContain('imageDataUrl');
+  });
+
+  it("preserves attachment hydration and stale conversation-load protection from PR #87", () => {
+    expect(app).toContain('hydrateChatMessages');
+    expect(app).toContain('conversationLoadRequestRef');
+    expect(app).toContain('LEGACY_CHAT_MESSAGE_SELECT');
+  });
+
+  it("keeps Self-Audit isolated behind the server-managed admin role", () => {
+    expect(app).toContain('session?.user?.app_metadata?.role === "admin"');
+    expect(app).toContain('isAdminRoute && session && isGersaAdmin');
+    expect(app).toContain('isAdminRoute && session && !isGersaAdmin');
+    expect(adminMiddleware).toContain('user?.app_metadata?.role !== "admin"');
+  });
+
+  it("uses current public homepage wording rather than describing the workspace as future work", () => {
+    expect(app).toContain("your connected digital workspace for GERSA One Brain conversations");
+    expect(app).not.toContain("platform being built");
+    expect(app).not.toContain("future AI workspace");
+  });
+
+  it("does not leak the accidental workspace artifact from PR #92", () => {
+    expect(app).not.toContain("remove workspace mount");
+  });
+});

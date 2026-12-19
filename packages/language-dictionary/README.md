@@ -1,7 +1,8 @@
 # GERSA Central Language Dictionary V1
 
 The package includes validated contracts, deterministic lookup normalization,
-storage adapters, a candidate review workflow, and an approved-entry lookup engine.
+storage adapters, a candidate review workflow, an approved-entry lookup engine,
+and a provenance-checked curated seed importer.
 
 ## Implemented
 
@@ -20,6 +21,9 @@ storage adapters, a candidate review workflow, and an approved-entry lookup engi
   automatic approval mechanism.
 - A deterministic DictionaryEngine that looks up approved headwords, forms, and
   variants using normalized exact matching.
+- A curated seed importer that validates every entry before writing, requires
+  approved/curated status and HTTPS provenance from trusted source hosts, checks
+  normalized headwords, refuses conflicting IDs, and is idempotent.
 
 ## Lookup behavior and limitations
 
@@ -32,6 +36,15 @@ This stage does not provide fuzzy spelling correction, morphology or affix
 analysis, translation, semantic inference, Taglish code-switch resolution, or
 automatic meaning generation. A missing result means no approved exact match
 was found; it does not prove that a word does not exist.
+
+## Data provenance and licensing
+
+No bulk dictionary data is bundled. The seed importer is an ingestion safety
+boundary, not a data source or a license grant. Curated records must be lawfully
+obtained, individually reviewed, attributed to their source, and imported only
+when the applicable source terms permit reuse. The initial trusted-host list
+allows official KWF domains; it does not imply permission to copy or redistribute
+KWF database content. Do not scrape or bulk-import KWF entries without permission.
 
 ## Safety and limitations
 

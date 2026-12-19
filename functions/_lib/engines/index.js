@@ -31,7 +31,7 @@ function shouldAutomaticallyUseGroq(provider, error, env) {
   );
 }
 
-export async function runEngine({ provider, message, env, jsonMode = false }) {
+export async function runEngine({ provider, message, env, jsonMode = false, conversationHistory = [] }) {
   const selected = (
     provider || env.DEFAULT_AI_PROVIDER || "gemini"
   ).toLowerCase().trim();
@@ -44,11 +44,14 @@ export async function runEngine({ provider, message, env, jsonMode = false }) {
 
   try {
     return {
-      reply: await engine({ message, env, jsonMode }),
+      reply: await engine({ message, env, jsonMode, conversationHistory }),
       provider: selected
     };
   } catch (err) {
-    console.error(`[GERSA] ${selected} failed:`, err.message);
+    console.error("[GERSA ENGINE ERROR]", {
+      provider: selected,
+      errorName: typeof err?.name === "string" ? err.name.slice(0, 80) : "Error"
+    });
 
     // Keep an explicitly configured fallback authoritative for existing
     // deployments. Otherwise, automatically use Groq for Gemini location
@@ -62,7 +65,7 @@ export async function runEngine({ provider, message, env, jsonMode = false }) {
     if (fallback && fallback !== selected && ENGINES[fallback]) {
       console.log(`[GERSA] Falling back from ${selected} to ${fallback}`);
       return {
-        reply: await ENGINES[fallback]({ message, env, jsonMode }),
+        reply: await ENGINES[fallback]({ message, env, jsonMode, conversationHistory }),
         provider: fallback
       };
     }
