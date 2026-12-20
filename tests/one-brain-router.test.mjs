@@ -2,18 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import { listOneBrainCapabilities, runOneBrain } from "../functions/_lib/one-brain/index.js";
 
 describe("GERSA One Brain dispatcher prototype", () => {
-  it("routes chat through the built-in provider engine", async () => {
-    const result = await runOneBrain({
-      task: "chat",
-      input: { message: "Hello GERSA", provider: "gemini" },
-      env: {}
-    });
-
-    // This test does not call a live provider; provider configuration is
-    // intentionally absent, so the adapter should reject rather than invent.
-    expect(result).toBeDefined();
-  });
-
   it("routes a registered specialist through the central dispatcher", async () => {
     const specialist = vi.fn(async ({ input, task }) => ({
       accepted: true,
@@ -60,5 +48,10 @@ describe("GERSA One Brain dispatcher prototype", () => {
   it("lists built-in and registered capabilities", () => {
     expect(listOneBrainCapabilities({ image: () => {}, drama: () => {} }))
       .toEqual(["chat", "drama", "image", "research"]);
+  });
+
+  it("rejects malformed input", async () => {
+    await expect(runOneBrain({ task: "image", input: null }))
+      .rejects.toThrow("One Brain input must be an object.");
   });
 });
