@@ -2,9 +2,9 @@ name: GERSA tests and build
 
 on:
   push:
-    branches: [main]
+    branches: [main, integration/one-brain-admin-mobile]
   pull_request:
-    branches: [main]
+    branches: [main, integration/one-brain-admin-mobile]
   workflow_dispatch:
 
 permissions:
