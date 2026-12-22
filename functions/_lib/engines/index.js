@@ -18,15 +18,13 @@ function providerFallbackIsOwnerApproved(env) {
   return env.GERSA_ALLOW_PROVIDER_FALLBACK === "true";
 }
 
-function shouldAutomaticallyUseGroq(provider, error, env) {
-  if (!providerFallbackIsOwnerApproved(env) || provider !== "gemini" || !env.GROQ_API_KEY) return false;
-
+function isRecoverableGeminiFailure(error) {
   const message = error?.message || "";
   const isLocationRejection =
     /user location is not supported for the api use/i.test(message);
   const isTemporaryCapacityOrServerFailure =
-    /Gemini HTTP (?:429|5\d\d)\\b/i.test(message);
-  const isModelUnavailable = /Gemini HTTP 404\\b/i.test(message);
+    /Gemini HTTP (?:429|5\d\d)\b/i.test(message);
+  const isModelUnavailable = /Gemini HTTP 404\b/i.test(message);
   const isNetworkFailure =
     /Gemini network request failed/i.test(message);
 
@@ -36,6 +34,13 @@ function shouldAutomaticallyUseGroq(provider, error, env) {
     isModelUnavailable ||
     isNetworkFailure
   );
+}
+
+function shouldAutomaticallyUseGroq(provider, error, env) {
+  return providerFallbackIsOwnerApproved(env) &&
+    provider === "gemini" &&
+    Boolean(env.GROQ_API_KEY) &&
+    isRecoverableGeminiFailure(error);
 }
 
 export async function runEngine({ provider, message, env, jsonMode = false, conversationHistory = [] }) {
@@ -63,7 +68,7 @@ export async function runEngine({ provider, message, env, jsonMode = false, conv
     // A configured fallback is still subject to the same explicit owner
     // approval gate. Never treat a configured API key as billing consent.
     const fallbackApproved = providerFallbackIsOwnerApproved(env);
-    const configuredFallback = fallbackApproved
+    const configuredFallback = fallbackApproved && isRecoverableGeminiFailure(err)
       ? (env.FALLBACK_AI_PROVIDER || "").toLowerCase().trim()
       : "";
     const fallback = configuredFallback ||
