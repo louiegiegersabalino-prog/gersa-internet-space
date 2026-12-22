@@ -40,9 +40,22 @@ describe("GERSA provider selection and fallback approval", () => {
     expect(generateWithGroq).not.toHaveBeenCalled();
   });
 
-  it("allows a configured fallback after explicit approval for a recoverable failure", async () => {
+  it("allows the approved Groq fallback for a recoverable Gemini failure", async () => {
     generateWithGemini.mockRejectedValue(new Error("Gemini HTTP 503"));
     generateWithGroq.mockResolvedValue("Approved recovery");
+    await expect(runEngine({
+      provider: "gemini", message: "Hi",
+      env: {
+        GROQ_API_KEY: "test-key",
+        GERSA_ALLOW_PROVIDER_FALLBACK: "true"
+      }
+    })).resolves.toEqual({ reply: "Approved recovery", provider: "groq" });
+    expect(generateWithGroq).toHaveBeenCalledTimes(1);
+  });
+
+  it("honors an explicitly configured Groq fallback only after approval", async () => {
+    generateWithGemini.mockRejectedValue(new Error("Gemini HTTP 503"));
+    generateWithGroq.mockResolvedValue("Configured recovery");
     await expect(runEngine({
       provider: "gemini", message: "Hi",
       env: {
@@ -50,8 +63,23 @@ describe("GERSA provider selection and fallback approval", () => {
         GROQ_API_KEY: "test-key",
         GERSA_ALLOW_PROVIDER_FALLBACK: "true"
       }
-    })).resolves.toEqual({ reply: "Approved recovery", provider: "groq" });
-    expect(generateWithGroq).toHaveBeenCalledTimes(1);
+    })).resolves.toEqual({ reply: "Configured recovery", provider: "groq" });
+  });
+
+  it("never routes to a paid or cost-unverified provider as automatic fallback", async () => {
+    const failure = new Error("Gemini HTTP 503");
+    const { generateWithOpenAI } = await import("./openai.js");
+    generateWithGemini.mockRejectedValue(failure);
+    await expect(runEngine({
+      provider: "gemini", message: "Hi",
+      env: {
+        FALLBACK_AI_PROVIDER: "openai",
+        OPENAI_API_KEY: "configured-but-not-approved",
+        GERSA_ALLOW_PROVIDER_FALLBACK: "true"
+      }
+    })).rejects.toBe(failure);
+    expect(generateWithOpenAI).not.toHaveBeenCalled();
+    expect(generateWithGroq).not.toHaveBeenCalled();
   });
 
   it("does not silently fall back from an explicitly selected non-Gemini provider", async () => {
