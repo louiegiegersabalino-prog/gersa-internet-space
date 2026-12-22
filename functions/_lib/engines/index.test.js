@@ -7,6 +7,7 @@ vi.mock("./anthropic.js", () => ({ generateWithAnthropic: vi.fn() }));
 
 import { generateWithGemini } from "./gemini.js";
 import { generateWithGroq } from "./groq.js";
+import { generateWithAnthropic } from "./anthropic.js";
 import { runEngine } from "./index.js";
 
 afterEach(() => vi.clearAllMocks());
@@ -18,6 +19,13 @@ describe("GERSA provider selection and fallback approval", () => {
       .resolves.toEqual({ reply: "Gemini answer", provider: "gemini" });
     expect(generateWithGemini).toHaveBeenCalledTimes(1);
     expect(generateWithGroq).not.toHaveBeenCalled();
+  });
+
+  it("resolves the claude alias through the canonical Anthropic engine", async () => {
+    generateWithAnthropic.mockResolvedValue("Anthropic answer");
+    await expect(runEngine({ provider: "claude", message: "Hi", env: {} }))
+      .resolves.toEqual({ reply: "Anthropic answer", provider: "claude" });
+    expect(generateWithAnthropic).toHaveBeenCalledTimes(1);
   });
 
   it("does not use a configured fallback unless owner approval is explicit", async () => {
