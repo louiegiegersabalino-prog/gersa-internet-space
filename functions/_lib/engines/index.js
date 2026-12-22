@@ -13,7 +13,6 @@ const ENGINES = {
   gemini: generateWithGemini,
   openai: generateWithOpenAI,
   anthropic: generateWithAnthropic,
-  claude: generateWithAnthropic,
   groq: generateWithGroq,
 };
 
@@ -32,7 +31,8 @@ export async function runEngine({ provider, message, env, jsonMode = false, conv
   ).toLowerCase().trim();
 
   const definition = getProviderDefinition(selected);
-  const engine = ENGINES[selected];
+  // Resolve aliases once through the registry; keep one canonical engine map.
+  const engine = definition ? ENGINES[definition.id] : undefined;
 
   if (!definition || !engine) {
     throw new Error(`GERSA Error: Unknown provider '${selected}'`);
