@@ -189,7 +189,26 @@ describe("GERSA chat endpoint security and request handling", () => {
       env
     });
 
+    expect(response.status).toBe(403);
+    expect((await response.json()).error).toMatch(/not enabled for GERSA members/i);
+    expect(enforceUsageLimit).not.toHaveBeenCalled();
+    expect(createProductionOneBrain).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed provider values with 400 before quota", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
+    const response = await onRequestPost({ request: request({ message: "Hello", provider: 42 }), env });
     expect(response.status).toBe(400);
+    expect((await response.json()).error).toBe("Invalid AI provider.");
+    expect(enforceUsageLimit).not.toHaveBeenCalled();
+    expect(createProductionOneBrain).not.toHaveBeenCalled();
+  });
+
+  it("fails closed with 503 for an unsafe server default before quota", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
+    const response = await onRequestPost({ request: request({ message: "Hello" }), env: { ...env, DEFAULT_AI_PROVIDER: "openai" } });
+    expect(response.status).toBe(503);
+    expect((await response.json()).error).toMatch(/configuration is unavailable/i);
     expect(enforceUsageLimit).not.toHaveBeenCalled();
     expect(createProductionOneBrain).not.toHaveBeenCalled();
   });

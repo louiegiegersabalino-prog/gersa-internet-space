@@ -1,14 +1,7 @@
 import { createProductionOneBrain } from "../_lib/one-brain/production.js";
 import { enforceUsageLimit } from "./_lib/usage-limit.js";
 import { getSupabaseConfig, SUPABASE_CONFIGURATION_ERROR } from "./_lib/supabase-config.js";
-
-const ALLOWED_PROVIDERS = [
-  "gemini",
-  "openai",
-  "anthropic",
-  "claude",
-  "groq"
-];
+import { resolveChatProvider } from "./_lib/provider-policy.js";
 const CHAT_PROCESSING_ERROR = "Hindi muna maiproseso ang mensahe mo. Pakisubukan ulit mamaya.";
 
 function responseForOneBrain(result) {
@@ -199,31 +192,23 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    let provider;
-    if (
-      body.provider === undefined ||
-      body.provider === null ||
-      body.provider === ""
-    ) {
-      provider = (env.DEFAULT_AI_PROVIDER || "gemini")
-        .toLowerCase()
-        .trim();
-    } else {
-      if (typeof body.provider !== "string") {
-        return jsonResponse(
-          { error: "Invalid AI provider." },
-          { status: 400 }
-        );
-      }
-      provider = body.provider.toLowerCase().trim();
-    }
-
-    if (!ALLOWED_PROVIDERS.includes(provider)) {
+    const providerSelection = resolveChatProvider({
+      requestedProvider: body.provider,
+      defaultProvider: env.DEFAULT_AI_PROVIDER || "gemini"
+    });
+    if (!providerSelection.ok) {
+      const invalidRequest = providerSelection.reason === "invalid_request";
+      const unsafeDefault = providerSelection.reason === "unsafe_server_default";
       return jsonResponse(
-        { error: "This AI provider is not supported." },
-        { status: 400 }
+        { error: invalidRequest
+          ? "Invalid AI provider."
+          : unsafeDefault
+            ? "GERSA AI provider configuration is unavailable. Please contact support."
+            : "This AI provider is not enabled for GERSA members." },
+        { status: invalidRequest ? 400 : unsafeDefault ? 503 : 403 }
       );
     }
+    const provider = providerSelection.provider;
 
     let conversationHistory = [];
     if (body.conversationId !== undefined && body.conversationId !== null) {

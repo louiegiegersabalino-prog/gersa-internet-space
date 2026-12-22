@@ -2,9 +2,7 @@ import { getSupabaseConfig } from "./_lib/supabase-config.js";
 
 const PROVIDERS = [
   ["Gemini", "GEMINI_API_KEY"],
-  ["Groq", "GROQ_API_KEY"],
-  ["OpenAI", "OPENAI_API_KEY"],
-  ["Anthropic", "ANTHROPIC_API_KEY"]
+  ["Groq", "GROQ_API_KEY"]
 ];
 const REPOSITORY = "louiegiegersabalino-prog/gersa-internet-space";
 const SOURCE_FILE_LIMIT = 40;
@@ -312,7 +310,7 @@ async function runAIConsistencyAudit(env) {
         : "The main chat endpoint does not show the expected ownership-checked, bounded conversation context flow.",
       ["functions/api/chat.js"]);
 
-    const providerFiles = ["gemini", "groq", "openai", "anthropic"];
+    const providerFiles = ["gemini", "groq"];
     const providerStatus = providerFiles.map(name => {
       const source = byPath[`functions/_lib/engines/${name}.js`] || "";
       return { name, available: Boolean(source), hasIdentity: /GERSA_SYSTEM_INSTRUCTION/.test(source) };

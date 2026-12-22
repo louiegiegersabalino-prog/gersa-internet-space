@@ -1,15 +1,10 @@
 import { generateWithGemini } from "./gemini.js";
-import { generateWithOpenAI } from "./openai.js";
-import { generateWithAnthropic } from "./anthropic.js";
 import { generateWithGroq } from "./groq.js";
 
-const ENGINES = {
+const ENGINES = Object.freeze({
   gemini: generateWithGemini,
-  openai: generateWithOpenAI,
-  anthropic: generateWithAnthropic,
-  claude: generateWithAnthropic,
-  groq: generateWithGroq,
-};
+  groq: generateWithGroq
+});
 
 function shouldAutomaticallyUseGroq(provider, error, env) {
   if (provider !== "gemini" || !env.GROQ_API_KEY) return false;
@@ -36,10 +31,10 @@ export async function runEngine({ provider, message, env, jsonMode = false, conv
     provider || env.DEFAULT_AI_PROVIDER || "gemini"
   ).toLowerCase().trim();
 
-  const engine = ENGINES[selected];
+  const engine = Object.hasOwn(ENGINES, selected) ? ENGINES[selected] : null;
 
-  if (!engine) {
-    throw new Error(`GERSA Error: Unknown provider '${selected}'`);
+  if (typeof engine !== "function") {
+    throw new Error(`GERSA Error: Provider is not enabled by the server policy '${selected}'`);
   }
 
   try {
@@ -59,8 +54,15 @@ export async function runEngine({ provider, message, env, jsonMode = false, conv
     const configuredFallback = (
       env.FALLBACK_AI_PROVIDER || ""
     ).toLowerCase().trim();
-    const fallback = configuredFallback ||
-      (shouldAutomaticallyUseGroq(selected, err, env) ? "groq" : "");
+    const fallback = configuredFallback
+      ? (configuredFallback === "groq" ? "groq" : "")
+      : (shouldAutomaticallyUseGroq(selected, err, env) ? "groq" : "");
+
+    if (configuredFallback && configuredFallback !== "groq") {
+      console.warn("[GERSA] Ignoring unsupported configured fallback provider", {
+        provider: configuredFallback.slice(0, 40)
+      });
+    }
 
     if (fallback && fallback !== selected && ENGINES[fallback]) {
       console.log(`[GERSA] Falling back from ${selected} to ${fallback}`);
