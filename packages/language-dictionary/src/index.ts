@@ -17,6 +17,8 @@ export type {
   DictionaryVersion
 } from "./types.js";
 export { normalizeDictionaryTerm, createDictionaryLookupKey } from "./normalization.js";
+export { importCuratedDictionarySeed } from "./seed/CuratedSeedLoader.js";
+export type { CuratedSeedOptions, CuratedSeedResult } from "./seed/CuratedSeedLoader.js";
 export { CandidateWorkflow, DictionaryEngine, scoreDictionaryCandidate, findDictionaryDuplicate } from "./core/index.js";
 export type { DictionaryLookupResult, DictionaryMatchKind, DictionaryObservation } from "./core/index.js";
 export { MemoryDictionaryStore, IndexedDbDictionaryStore } from "./storage/index.js";

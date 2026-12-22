@@ -49,6 +49,7 @@ export default function MyFiles({ userId }) {
   const [sortBy, setSortBy] = useState("newest");
   const [preview, setPreview] = useState(null);
   const previewUrlRef = useRef(null);
+  const loadRequestIdRef = useRef(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const fileInputRef = useRef(null);
@@ -100,10 +101,13 @@ export default function MyFiles({ userId }) {
   }
 
   const loadItems = useCallback(async () => {
+    const requestId = ++loadRequestIdRef.current;
     if (!supabase || !userId) {
-      setError("Hindi available ang Supabase connection. Mag-refresh o mag-login muli.");
-      setItems([]);
-      setLoading(false);
+      if (requestId === loadRequestIdRef.current) {
+        setError("Hindi available ang Supabase connection. Mag-refresh o mag-login muli.");
+        setItems([]);
+        setLoading(false);
+      }
       return;
     }
 
@@ -114,19 +118,26 @@ export default function MyFiles({ userId }) {
       const entries = await listAllStorageItems(options =>
         supabase.storage.from(BUCKET).list(path, options)
       );
+      if (requestId !== loadRequestIdRef.current) return;
       setItems(isFolderRoot
         ? entries.filter(item => item.id === null || item.metadata === null)
         : entries.filter(item => item.id !== null && item.metadata !== null));
     } catch (loadError) {
+      if (requestId !== loadRequestIdRef.current) return;
       setError(loadError.message || "May problema sa connection habang nilo-load ang files. Pakisubukan muli.");
       setItems([]);
     } finally {
-      setLoading(false);
+      if (requestId === loadRequestIdRef.current) setLoading(false);
     }
   }, [categoryId, currentFolder, isFolderRoot, userId]);
 
   useEffect(() => {
     loadItems();
+    return () => {
+      // Invalidate any request still pending when the folder/category changes
+      // or this component unmounts.
+      loadRequestIdRef.current += 1;
+    };
   }, [loadItems]);
 
   function chooseCategory(nextCategory) {

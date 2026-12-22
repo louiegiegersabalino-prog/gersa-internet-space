@@ -28,6 +28,6 @@ describe("GERSA AI Studio provider selector", () => {
 
   it("keeps automatic mode provider-neutral so server defaults and fallback routing remain active", () => {
     expect(appSource).toContain('selectedAiProvider !== "auto"');
-    expect(appSource).toContain('Automatic (Gemini primary · Groq fallback)');
+    expect(appSource).toContain('<option value="auto">Auto</option>');
   });
 });

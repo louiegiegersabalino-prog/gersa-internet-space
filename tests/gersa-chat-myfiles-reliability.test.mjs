@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+
+const appSource = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
+const myFilesSource = readFileSync(new URL("../src/components/MyFiles.jsx", import.meta.url), "utf8");
+
+describe("GERSA chat history reliability", () => {
+  it("does not abort AI processing when only the conversation timestamp update fails", () => {
+    const start = appSource.indexOf("async function saveChatMessage(");
+    const end = appSource.indexOf("\n  async function openConversation(", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+
+    const saveBlock = appSource.slice(start, end);
+    expect(saveBlock).toContain('from("ai_messages").insert');
+    expect(saveBlock).toContain('from("ai_conversations")');
+    expect(saveBlock).toContain("if (conversationError)");
+    expect(saveBlock).toContain('console.warn("[GERSA CHAT HISTORY]"');
+    expect(saveBlock).not.toContain("if (conversationError) throw conversationError");
+  });
+
+  it("falls back to text-only history when attachment columns are not migrated yet", () => {
+    expect(appSource).toContain("function isMissingChatAttachmentColumns(error)");
+    expect(appSource).toContain('error?.code === "42703"');
+    expect(appSource).toContain('error?.code === "PGRST204"');
+    expect(appSource).toContain("result = await load(LEGACY_CHAT_MESSAGE_SELECT)");
+    expect(appSource).toContain("await loadChatMessages(latest.id, userId)");
+    expect(appSource).toContain("await loadChatMessages(conversationId, session.user.id)");
+  });
+
+  it("ignores stale conversation loads after a newer selection or new chat", () => {
+    const start = appSource.indexOf("async function openConversation(conversationId)");
+    const end = appSource.indexOf("\n  function startNewConversation()", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+
+    const openBlock = appSource.slice(start, end);
+    expect(openBlock).toContain("const requestId = ++conversationLoadRequestRef.current");
+    expect(openBlock).toContain("if (requestId !== conversationLoadRequestRef.current) return;");
+    expect(openBlock).toContain("if (requestId === conversationLoadRequestRef.current)");
+    expect(appSource.slice(end, appSource.indexOf("\n  async function submitAuth", end)))
+      .toContain("conversationLoadRequestRef.current += 1");
+  });
+});
+
+describe("GERSA My Files request ordering", () => {
+  it("prevents older folder/category requests from overwriting the newest listing", () => {
+    const start = myFilesSource.indexOf("const loadItems = useCallback(async () => {");
+    const end = myFilesSource.indexOf("\n  function chooseCategory(", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+
+    const loadBlock = myFilesSource.slice(start, end);
+    expect(loadBlock).toContain("const requestId = ++loadRequestIdRef.current");
+    expect(loadBlock).toContain("if (requestId !== loadRequestIdRef.current) return;");
+    expect(loadBlock).toContain("if (requestId === loadRequestIdRef.current) setLoading(false)");
+    expect(loadBlock).toContain("loadRequestIdRef.current += 1");
+  });
+});
