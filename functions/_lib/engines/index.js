@@ -11,15 +11,22 @@ const ENGINES = {
   groq: generateWithGroq,
 };
 
+function providerFallbackIsOwnerApproved(env) {
+  // API-key presence is not proof of a free tier or billing approval.
+  // Keep every cross-provider fallback disabled unless the owner explicitly
+  // enables it in the server-side environment.
+  return env.GERSA_ALLOW_PROVIDER_FALLBACK === "true";
+}
+
 function shouldAutomaticallyUseGroq(provider, error, env) {
-  if (provider !== "gemini" || !env.GROQ_API_KEY) return false;
+  if (!providerFallbackIsOwnerApproved(env) || provider !== "gemini" || !env.GROQ_API_KEY) return false;
 
   const message = error?.message || "";
   const isLocationRejection =
     /user location is not supported for the api use/i.test(message);
   const isTemporaryCapacityOrServerFailure =
-    /Gemini HTTP (?:429|5\d\d)\b/i.test(message);
-  const isModelUnavailable = /Gemini HTTP 404\b/i.test(message);
+    /Gemini HTTP (?:429|5\d\d)\\b/i.test(message);
+  const isModelUnavailable = /Gemini HTTP 404\\b/i.test(message);
   const isNetworkFailure =
     /Gemini network request failed/i.test(message);
 
@@ -53,17 +60,21 @@ export async function runEngine({ provider, message, env, jsonMode = false, conv
       errorName: typeof err?.name === "string" ? err.name.slice(0, 80) : "Error"
     });
 
-    // Keep an explicitly configured fallback authoritative for existing
-    // deployments. Otherwise, automatically use Groq for Gemini location
-    // rejection and transient capacity/server/network failures.
-    const configuredFallback = (
-      env.FALLBACK_AI_PROVIDER || ""
-    ).toLowerCase().trim();
+    // A configured fallback is still subject to the same explicit owner
+    // approval gate. Never treat a configured API key as billing consent.
+    const fallbackApproved = providerFallbackIsOwnerApproved(env);
+    const configuredFallback = fallbackApproved
+      ? (env.FALLBACK_AI_PROVIDER || "").toLowerCase().trim()
+      : "";
     const fallback = configuredFallback ||
       (shouldAutomaticallyUseGroq(selected, err, env) ? "groq" : "");
 
     if (fallback && fallback !== selected && ENGINES[fallback]) {
-      console.log(`[GERSA] Falling back from ${selected} to ${fallback}`);
+      console.log("[GERSA] Provider fallback selected", {
+        from: selected,
+        to: fallback,
+        approval: "explicit-server-environment-flag"
+      });
       return {
         reply: await ENGINES[fallback]({ message, env, jsonMode, conversationHistory }),
         provider: fallback
