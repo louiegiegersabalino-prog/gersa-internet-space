@@ -8,9 +8,7 @@ const env = {
 };
 
 function geminiError(status, message) {
-  return new Response(JSON.stringify({
-    error: { message }
-  }), {
+  return new Response(JSON.stringify({ error: { message } }), {
     status,
     headers: { "Content-Type": "application/json" }
   });
@@ -30,90 +28,23 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("GERSA Gemini fallback routing", () => {
-  it("falls back to Groq with the current default model when Gemini is temporarily overloaded", async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(geminiError(
-        503,
-        "gemini-3.5-flash-lite is currently experiencing high demand"
-      ))
-      .mockResolvedValueOnce(groqSuccess());
-    vi.stubGlobal("fetch", fetchMock);
-
-    await expect(runEngine({
-      provider: "gemini",
-      message: "Gawan mo ako ng AI drama prompt",
-      env
-    })).resolves.toEqual({
-      reply: "GERSA AI fallback reply",
-      provider: "groq"
-    });
-
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(fetchMock.mock.calls[1][0]).toBe(
-      "https://api.groq.com/openai/v1/chat/completions"
+describe("GERSA Gemini fallback routing approval gate", () => {
+  it("does not fall back merely because a Groq API key exists", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      geminiError(503, "Gemini is temporarily overloaded")
     );
-    expect(JSON.parse(fetchMock.mock.calls[1][1].body).model).toBe(
-      "openai/gpt-oss-120b"
-    );
-  });
-
-  it("falls back to Groq for Gemini HTTP 429 rate limiting", async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(geminiError(429, "Rate limit exceeded"))
-      .mockResolvedValueOnce(groqSuccess("Recovered through Groq"));
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(runEngine({
       provider: "gemini",
       message: "Hello GERSA",
       env
-    })).resolves.toMatchObject({
-      reply: "Recovered through Groq",
-      provider: "groq"
-    });
+    })).rejects.toThrow("Gemini HTTP 503");
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("retains automatic Groq fallback for the unsupported-location error", async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(geminiError(
-        400,
-        "User location is not supported for the API use"
-      ))
-      .mockResolvedValueOnce(groqSuccess());
-    vi.stubGlobal("fetch", fetchMock);
-
-    await expect(runEngine({
-      provider: "gemini",
-      message: "Hello GERSA",
-      env
-    })).resolves.toMatchObject({ provider: "groq" });
-  });
-
-  it("replaces a retired GROQ_MODEL environment value with the current default", async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(geminiError(
-        400,
-        "User location is not supported for the API use"
-      ))
-      .mockResolvedValueOnce(groqSuccess());
-    vi.stubGlobal("fetch", fetchMock);
-
-    await expect(runEngine({
-      provider: "gemini",
-      message: "Hello GERSA",
-      env: {
-        ...env,
-        GROQ_MODEL: "llama-3.3-70b-versatile"
-      }
-    })).resolves.toMatchObject({ provider: "groq" });
-
-    expect(JSON.parse(fetchMock.mock.calls[1][1].body).model).toBe(
-      "openai/gpt-oss-120b"
-    );
-  });
-
-  it("does not automatically hide unrelated Gemini HTTP 400 errors", async () => {
+  it("does not use even an explicitly configured fallback without owner approval", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(
       geminiError(400, "Invalid request payload")
     );
@@ -122,43 +53,77 @@ describe("GERSA Gemini fallback routing", () => {
     await expect(runEngine({
       provider: "gemini",
       message: "Hello GERSA",
-      env
-    })).rejects.toThrow("Gemini HTTP 400: Invalid request payload");
+      env: { ...env, FALLBACK_AI_PROVIDER: "groq" }
+    })).rejects.toThrow("Gemini HTTP 400");
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps an explicitly configured fallback for other provider errors", async () => {
+  it("uses Groq for a recoverable Gemini failure only after explicit server-side approval", async () => {
     const fetchMock = vi.fn()
-      .mockResolvedValueOnce(geminiError(400, "Invalid request payload"))
-      .mockResolvedValueOnce(groqSuccess("Configured fallback reply"));
+      .mockResolvedValueOnce(geminiError(503, "Gemini temporarily overloaded"))
+      .mockResolvedValueOnce(groqSuccess("Approved fallback"));
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(runEngine({
       provider: "gemini",
       message: "Hello GERSA",
-      env: { ...env, FALLBACK_AI_PROVIDER: "groq" }
-    })).resolves.toMatchObject({
-      reply: "Configured fallback reply",
-      provider: "groq"
-    });
-  });
-  it("falls back to Groq when Gemini returns HTTP 404 for an unavailable model", async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(geminiError(404, "Model not found"))
-      .mockResolvedValueOnce(groqSuccess("Recovered from unavailable Gemini model"));
-    vi.stubGlobal("fetch", fetchMock);
-
-    await expect(runEngine({
-      provider: "gemini",
-      message: "Hello GERSA",
-      env
-    })).resolves.toMatchObject({
-      reply: "Recovered from unavailable Gemini model",
+      env: { ...env, GERSA_ALLOW_PROVIDER_FALLBACK: "true" }
+    })).resolves.toEqual({
+      reply: "Approved fallback",
       provider: "groq"
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("keeps a configured fallback behind the same approval gate", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(geminiError(400, "Invalid request payload"))
+      .mockResolvedValueOnce(groqSuccess("Configured and approved"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(runEngine({
+      provider: "gemini",
+      message: "Hello GERSA",
+      env: {
+        ...env,
+        FALLBACK_AI_PROVIDER: "groq",
+        GERSA_ALLOW_PROVIDER_FALLBACK: "true"
+      }
+    })).resolves.toMatchObject({
+      reply: "Configured and approved",
+      provider: "groq"
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not automatically fall back on unrelated Gemini HTTP 400 errors even after approval", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      geminiError(400, "Invalid request payload")
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(runEngine({
+      provider: "gemini",
+      message: "Hello GERSA",
+      env: { ...env, GERSA_ALLOW_PROVIDER_FALLBACK: "true" }
+    })).rejects.toThrow("Gemini HTTP 400");
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not fall back from an explicitly selected non-Gemini provider by default", async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new Error("OpenAI network failure"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(runEngine({
+      provider: "openai",
+      message: "Hello GERSA",
+      env
+    })).rejects.toThrow();
+
+    expect(fetchMock).toHaveBeenCalledTimes(0);
+  });
 });
