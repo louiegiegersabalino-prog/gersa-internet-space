@@ -31,7 +31,8 @@ describe("GERSA provider fallback", () => {
       message: "Kumusta, GERSA?",
       env: {
         GEMINI_API_KEY: "test-gemini-key",
-        GROQ_API_KEY: "test-groq-key"
+        GROQ_API_KEY: "test-groq-key",
+        GERSA_ALLOW_PROVIDER_FALLBACK: "true"
       }
     });
 
