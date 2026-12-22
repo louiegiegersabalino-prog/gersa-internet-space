@@ -79,7 +79,7 @@ describe("GERSA Gemini fallback routing approval gate", () => {
 
   it("keeps a configured fallback behind the same approval gate", async () => {
     const fetchMock = vi.fn()
-      .mockResolvedValueOnce(geminiError(400, "Invalid request payload"))
+      .mockResolvedValueOnce(geminiError(503, "Gemini temporarily overloaded"))
       .mockResolvedValueOnce(groqSuccess("Configured and approved"));
     vi.stubGlobal("fetch", fetchMock);
 
