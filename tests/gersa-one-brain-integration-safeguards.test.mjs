@@ -33,14 +33,14 @@ describe("GERSA One Brain integration safeguards", () => {
     expect(app).toContain('autoCapitalize="none"');
     expect(app).toContain('type="submit" className="button auth-submit"');
     expect(app).toContain('role="alert" aria-live="polite"');
-    expect(styles).toContain(".modal-backdrop {\n    display: flex;");
+    expect(styles).toMatch(/\.modal-backdrop\s*\{\s*display:\s*flex;/);
     expect(styles).toContain("overflow-y: auto;");
     expect(styles).toContain("font-size: 16px;");
   });
 
   it("prevents horizontal overflow in the signed-in mobile workspace", () => {
     expect(styles).toContain("@media (max-width: 700px)");
-    expect(styles).toContain(".member-app {\n    display: block;");
+    expect(styles).toMatch(/\.member-app\s*\{\s*display:\s*block;/);
     expect(styles).toContain("max-width: 100%;");
     expect(styles).toContain("overflow-x: clip;");
     expect(styles).toContain(".ai-chat-dock:not(.chat-is-minimized)");

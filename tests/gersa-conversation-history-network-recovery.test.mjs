@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 const appSource = readFileSync(
   new URL("../src/App.jsx", import.meta.url),
   "utf8"
-);
+).replace(/\r\n/g, "\n");
 
 describe("GERSA conversation history network recovery", () => {
   it("handles rejected history restoration requests and always clears loading state", () => {
