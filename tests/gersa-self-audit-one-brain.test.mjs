@@ -38,6 +38,13 @@ describe("GERSA Self-Audit current One Brain coverage", () => {
     expect(audit).toContain("!app.includes('activeSection !== \"ai\"')");
   });
 
+  it("checks the shared provider allowlist, fallback approval, and quota-before-execution gates", () => {
+    expect(audit).toContain("Member provider allowlist and fallback approval");
+    expect(audit).toContain("Quota-before-execution boundary");
+    expect(audit).toContain('"functions/api/_lib/provider-policy.js"');
+    expect(audit).toContain('"functions/_lib/engines/router-policy.js"');
+  });
+
   it("keeps the audit read-only and does not call AI generation", () => {
     expect(audit).toContain("live_ai_generation_skipped: true");
     expect(audit).toContain("automatic_repairs: false");
