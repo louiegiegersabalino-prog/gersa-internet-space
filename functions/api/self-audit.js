@@ -291,6 +291,7 @@ async function runAIConsistencyAudit(env) {
     const image = byPath["functions/_lib/image-generation.js"] || "";
     const imageModel = byPath["functions/_lib/image-model.js"] || "";
     const drama = byPath["functions/api/drama/generate.js"] || "";
+    const dramaCreator = byPath["src/components/DramaCreator.jsx"] || "";
     const engineIndex = byPath["functions/_lib/engines/index.js"] || "";
     const providerPolicy = byPath["functions/api/_lib/provider-policy.js"] || "";
     const providerRegistry = byPath["functions/_lib/engines/registry.js"] || "";
@@ -341,7 +342,8 @@ async function runAIConsistencyAudit(env) {
     const memberProviderAllowlist =
       /SUPPORTED_CHAT_PROVIDERS\s*=\s*Object\.freeze\(\["gemini",\s*"groq"\]\)/.test(providerPolicy) &&
       /resolveChatProvider/.test(chat) &&
-      /resolveChatProvider/.test(drama);
+      /resolveChatProvider/.test(drama) &&
+      !/provider\s*:\s*["'](?:openai|anthropic|claude|groq)["']/.test(dramaCreator);
     const fallbackApprovalGate =
       /GERSA_ALLOW_PROVIDER_FALLBACK/.test(engineIndex) &&
       /===\s*["']true["']/.test(engineIndex) &&
@@ -354,7 +356,7 @@ async function runAIConsistencyAudit(env) {
     add("provider-cost-authorization", "Member provider allowlist and fallback approval",
       memberProviderAllowlist && fallbackApprovalGate && safeFallbackPolicy ? "pass" : "warning",
       memberProviderAllowlist && fallbackApprovalGate && safeFallbackPolicy
-        ? "Member chat and Drama Creator are restricted to Gemini/Groq; cross-provider fallback requires the explicit owner flag and excludes ambiguous network failures. This is source wiring only; it does not inspect secret values or provider billing."
+        ? "Member chat and Drama Creator APIs are restricted to Gemini/Groq; the Drama Creator UI does not hardcode a provider. Cross-provider fallback requires the explicit owner flag and excludes ambiguous network failures. This is source wiring only; it does not inspect secret values or provider billing."
         : "Could not confirm the shared member-provider allowlist, explicit fallback approval gate, or safe failure classification.",
       ["functions/api/chat.js", "functions/api/drama/generate.js", "functions/api/_lib/provider-policy.js", "functions/_lib/engines/index.js", "functions/_lib/engines/registry.js", "functions/_lib/engines/router-policy.js"]);
 
