@@ -49,6 +49,7 @@ export default function MyFiles({ userId }) {
   const [sortBy, setSortBy] = useState("newest");
   const [preview, setPreview] = useState(null);
   const previewUrlRef = useRef(null);
+  const previewRequestIdRef = useRef(0);
   const loadRequestIdRef = useRef(0);
   const userIdRef = useRef(userId);
   userIdRef.current = userId;
@@ -71,6 +72,7 @@ export default function MyFiles({ userId }) {
   }, []);
 
   function closePreview() {
+    previewRequestIdRef.current += 1;
     if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
     previewUrlRef.current = null;
     setPreview(null);
@@ -80,6 +82,7 @@ export default function MyFiles({ userId }) {
     // A storage request belongs to the account that started it. Clear the old
     // account view immediately when the authenticated user changes.
     loadRequestIdRef.current += 1;
+    previewRequestIdRef.current += 1;
     closePreview();
     setItems([]);
     setError("");
@@ -92,6 +95,7 @@ export default function MyFiles({ userId }) {
   async function previewFile(item) {
     const operationUserId = userId;
     if (!operationUserId || userIdRef.current !== operationUserId) return;
+    const previewRequestId = ++previewRequestIdRef.current;
     const mimeType = item.metadata?.mimetype || item.metadata?.contentType || "";
     const isPreviewable = mimeType.startsWith("image/") || mimeType.startsWith("video/") || mimeType === "application/pdf";
     if (!isPreviewable) {
@@ -105,16 +109,16 @@ export default function MyFiles({ userId }) {
     setDownloading(item.name);
     try {
       const { data, error: downloadError } = await supabase.storage.from(BUCKET).download(path);
-      if (userIdRef.current !== operationUserId) return;
+      if (userIdRef.current !== operationUserId || previewRequestIdRef.current !== previewRequestId) return;
       if (downloadError || !data) throw new Error(downloadError?.message || "Hindi mabuksan ang file preview.");
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
       const url = URL.createObjectURL(data);
       previewUrlRef.current = url;
       setPreview({ item, url, mimeType });
     } catch (previewError) {
-      if (userIdRef.current === operationUserId) setError(previewError.message || "Hindi mabuksan ang file preview.");
+      if (userIdRef.current === operationUserId && previewRequestIdRef.current === previewRequestId) setError(previewError.message || "Hindi mabuksan ang file preview.");
     } finally {
-      if (userIdRef.current === operationUserId) setDownloading("");
+      if (userIdRef.current === operationUserId && previewRequestIdRef.current === previewRequestId) setDownloading("");
     }
   }
 
@@ -152,9 +156,10 @@ export default function MyFiles({ userId }) {
   useEffect(() => {
     loadItems();
     return () => {
-      // Invalidate any request still pending when the folder/category changes
-      // or this component unmounts.
+      // Invalidate pending list and preview requests when the folder/category
+      // changes or this component unmounts.
       loadRequestIdRef.current += 1;
+      previewRequestIdRef.current += 1;
     };
   }, [loadItems]);
 
