@@ -19,6 +19,24 @@ describe("GERSA production One Brain composition", () => {
     expect(result.output.reply.reply).toBe("Hello from engine");
     expect(runEngineFn).toHaveBeenCalledWith({ provider: "gemini", message: "Hello", env: {}, conversationHistory: [] });
   });
+  it("keeps approval-required work pending without a trusted GERSA Defense verifier", async () => {
+    const runEngineFn = vi.fn();
+    const brain = await createProductionOneBrain({
+      provider: "gemini",
+      env: {},
+      runEngineFn,
+      understand: async () => ({
+        ...understood("question", "Perform a consequential action."),
+        risk: { human_review_required: true, reversible: false },
+        authority: { authorization_required: true }
+      })
+    });
+
+    const result = await brain.process({ message: "Perform a consequential action." });
+    expect(result.status).toBe("pending_approval");
+    expect(runEngineFn).not.toHaveBeenCalled();
+  });
+
   it("forwards trusted conversation history to the selected text engine", async () => {
     const runEngineFn = vi.fn(async () => ({ reply: "Follow-up answer", provider: "gemini" }));
     const conversationHistory = [
