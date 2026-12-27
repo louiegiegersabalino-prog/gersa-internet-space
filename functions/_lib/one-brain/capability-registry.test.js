@@ -25,6 +25,15 @@ describe("GERSA One Brain capability registry", () => {
     expect(() => registry.register("conversation", { execute: vi.fn() })).toThrow(/already registered/);
   });
 
+  it("always marks system and automation capabilities as approval-required", () => {
+    const registry = createCapabilityRegistry([
+      { id: "system", execute: vi.fn(), requiresApproval: false },
+      { id: "automation", execute: vi.fn(), requiresApproval: false }
+    ]);
+    expect(registry.get("system").requiresApproval).toBe(true);
+    expect(registry.get("automation").requiresApproval).toBe(true);
+  });
+
   it("requires an executable handler", () => {
     const registry = createCapabilityRegistry();
     expect(() => registry.register("video_generation", {})).toThrow(/execute function/);
