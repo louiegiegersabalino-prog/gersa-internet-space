@@ -4,6 +4,7 @@ import { getSupabaseConfig, SUPABASE_CONFIGURATION_ERROR } from "./_lib/supabase
 import { persistAssistantMessage } from "./_lib/assistant-message-storage.js";
 import { resolveChatProvider } from "./_lib/provider-policy.js";
 import { readJsonBody } from "./_lib/request-body.js";
+import { createPlatformSpendGuard } from "./_lib/platform-spend-guard.js";
 
 const CHAT_PROCESSING_ERROR = "Hindi muna maiproseso ang mensahe mo. Pakisubukan ulit mamaya.";
 
@@ -168,6 +169,10 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
+    const spendGuard = createPlatformSpendGuard({
+      env, supabaseUrl, serviceRoleKey, userId: authUser.id
+    });
+
     markStage("request_validation");
     const parsedBody = await readJsonBody(request, 64 * 1024);
     if (!parsedBody.ok) {
@@ -260,7 +265,7 @@ export async function onRequestPost({ request, env }) {
 
     markStage("one_brain_processing");
     const brain = await createProductionOneBrain({
-      provider, env, token, supabaseUrl, anonKey
+      provider, env, token, supabaseUrl, anonKey, userId: authUser.id, spendGuard
     });
     const result = await brain.process({
       message: message.trim(),
@@ -320,11 +325,11 @@ export async function onRequestPost({ request, env }) {
     const httpStatus = err?.name === "ImageGenerationError" &&
       Number.isInteger(err.status) && [400, 429, 502, 503].includes(err.status)
         ? err.status
-        : (err?.statusCode === 429 ? 429 : 502);
+        : (err?.statusCode === 429 ? 429 : err?.statusCode === 503 ? 503 : 502);
 
     return jsonResponse(
       {
-        error: err?.name === "ImageGenerationError"
+        error: err?.name === "ImageGenerationError" || String(err?.code || "").startsWith("GERSA_PLATFORM_SPEND_")
           ? err.message
           : CHAT_PROCESSING_ERROR,
         referenceId: requestId
