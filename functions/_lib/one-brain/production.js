@@ -38,7 +38,7 @@ function buildResearchFollowUpQuery(message, turns) {
 
 /**
  * Connects One Brain to existing text/image engines and a text-only video
- * prompt workflow. Video rendering remains a manual handoff to a provider.
+ * prompt workflow. Native in-site video rendering is not connected yet.
  */
 export async function createProductionOneBrain({
   provider, env, token, supabaseUrl, anonKey, understand, runEngineFn = runEngine,
@@ -70,7 +70,7 @@ export async function createProductionOneBrain({
       "If duration or aspect ratio is not specified, choose a sensible short-video default and label it as a suggested default rather than a user requirement.",
       "Keep the prompt faithful to the member's idea. Do not invent factual claims about real people or places.",
       "Return a clearly labeled VIDEO PROMPT followed by concise suggested settings.",
-      "Be transparent: this step creates a prompt only; it does not render or export a video. Tell the member they can copy it into Meta AI at https://www.meta.ai/ to generate the video manually.",
+      "Be transparent: this step creates a production prompt only; it does not render or export a video. Keep the workflow inside GERSA as the product target. Do not direct the member to an external provider as the default workflow. Explain that native in-site rendering is not connected yet.",
       "",
       "MEMBER'S VIDEO IDEA:",
       message,

@@ -2,9 +2,9 @@ name: GERSA tests and build
 
 on:
   push:
-    branches: [main]
+    branches: [main, integration/one-brain-admin-mobile, feat/gersa-video-studio-foundation]
   pull_request:
-    branches: [main]
+    branches: [main, integration/one-brain-admin-mobile]
   workflow_dispatch:
 
 permissions:
@@ -14,6 +14,20 @@ jobs:
   verify:
     name: GERSA tests and build.
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: gersa_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d gersa_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -26,6 +40,18 @@ jobs:
         run: npm ci
       - name: Inspect dependency vulnerabilities
         run: npm audit --audit-level=high
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Run video job PostgreSQL integration tests
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGDATABASE: gersa_test
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: bash tests/postgres/run-video-job-integration.sh
       - name: Run tests
         run: npm test
       - name: Build website

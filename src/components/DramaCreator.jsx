@@ -11,7 +11,7 @@ function formatDate(value) {
   }).format(date);
 }
 
-export default function DramaCreator() {
+export default function DramaCreator({ onGenerateVideo }) {
   const [prompt, setPrompt] = useState("");
   const [productionMode, setProductionMode] = useState("all");
   const [durationPreset, setDurationPreset] = useState("short");
@@ -213,7 +213,12 @@ export default function DramaCreator() {
               <span><b>{details.episodes.length}</b> Episodes</span>
               <span><b>{details.characters.length}</b> Characters</span>
               <span><b>{details.scenes.length}</b> Scenes</span>
-            </div>            <DramaProjectEditor
+            </div>
+            <div className="drama-video-handoff">
+              <div><b>Ready to create the video?</b><small>Ililipat ang story, characters, scenes, prompts at saved image references sa Video Generator.</small></div>
+              <button type="button" className="ai-studio-send drama-submit" onClick={() => onGenerateVideo?.({ source: "story-scene-creator", project: selectedProject, details })} disabled={!onGenerateVideo || details.scenes.length === 0}>Generate Video →</button>
+            </div>
+            <DramaProjectEditor
               project={selectedProject}
               details={details}
               onSaved={async updatedProject => {
