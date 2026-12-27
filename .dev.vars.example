@@ -16,3 +16,12 @@ GEMINI_MODEL=
 GROQ_MODEL=
 OPENAI_MODEL=
 ANTHROPIC_MODEL=
+
+# Platform-wide monthly worst-case AI spend guard.
+# Disabled unless the owner explicitly enables it. When enabled, set a positive
+# USD ceiling and keep SUPABASE_SERVICE_ROLE_KEY server-only. Missing/invalid
+# configuration blocks provider execution. Reservations are conservative and
+# are not refunded automatically when provider outcomes are uncertain.
+GERSA_SPEND_GUARD_ENABLED=false
+# Example format only; choose the actual ceiling before enabling.
+# GERSA_MONTHLY_SPEND_CAP_USD=5.00
