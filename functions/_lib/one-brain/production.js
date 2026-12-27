@@ -4,6 +4,7 @@ import { createOneBrain } from "./core.js";
 import { createCapabilityRegistry } from "./capability-registry.js";
 import { createBaselineInputUnderstanding } from "./input-understanding.js";
 import { runResearchPipeline } from "../intelligence/orchestrator.js";
+import { createGersaDefenseVerifier } from "./gersa-defense-verifier.js";
 
 const FOLLOW_UP_REFERENCE_PATTERN = /\b(it|that|those|them|same|previous|earlier|above|this one|the last one|ito|iyan|iyon|yun|yan|nito|nauna|kanina|pareho|ganyan|ganito|ulit|ipagpatuloy|ituloy|palitan|baguhin|dagdagan|bawasan|paano naman)\b/i;
 
@@ -168,5 +169,9 @@ export async function createProductionOneBrain({
   // No trusted GERSA Defense verifier is wired into production yet. Omitting
   // `authorize` is deliberate: the One Brain core keeps every approval-required
   // capability in pending_approval instead of trusting request-body claims.
-  return createOneBrain({ understand: inputUnderstanding, capabilities });
+  return createOneBrain({
+    understand: inputUnderstanding,
+    capabilities,
+    authorize: createGersaDefenseVerifier({ env, userId })
+  });
 }
