@@ -105,6 +105,12 @@ describe("GERSA One Brain integration safeguards", () => {
     expect(assistantHistoryMigration).toContain("from PUBLIC, anon, authenticated");
   });
 
+  it("centers the fixed chat dock inside the remaining tablet workspace", () => {
+    expect(styles).toContain("left:calc(126px + 50%)");
+    expect(styles).not.toContain("left:calc(252px + 50%)");
+    expect(styles).toContain("@media(max-width:700px)");
+  });
+
   it("keeps the platform-wide monthly spend guard opt-in, server-only, and fail-closed", () => {
     expect(platformSpendGuard).toContain('env?.GERSA_SPEND_GUARD_ENABLED !== "true"');
     expect(platformSpendGuard).toContain("GERSA_MONTHLY_SPEND_CAP_USD");
