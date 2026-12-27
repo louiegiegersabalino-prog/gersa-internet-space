@@ -715,7 +715,7 @@ export default function App() {
                     <h2>AI provider</h2>
                     <p>Choose how GERSA selects the response engine.</p>
                     <select className="settings-select" value={selectedAiProvider} onChange={event => setSelectedAiProvider(event.target.value)} aria-label="Preferred AI provider">
-                      <option value="auto">Automatic (Gemini primary, Groq fallback)</option><option value="gemini">Google Gemini</option><option value="groq">Groq</option>
+                      <option value="auto">Automatic (Gemini primary; Groq fallback only if owner-approved)</option><option value="gemini">Google Gemini</option><option value="groq">Groq</option>
                     </select>
                     <span className="settings-note">Unavailable providers are not selectable.</span>
                   </article>

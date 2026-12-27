@@ -2,13 +2,13 @@ import { runEngine } from "../../_lib/engines/index.js";
 import {
   buildDramaGenerationMessage,
   buildDramaSceneRecoveryMessage,
-  isAllowedDramaProvider,
   normalizeDramaPackage,
   normalizeDramaPackageWithRecoveredScenes
 } from "../../_lib/drama-creator.js";
 import { normalizeDramaProductionProfile } from "../../_lib/drama-production-profile.js";
 import { enforceUsageLimit } from "../_lib/usage-limit.js";
 import { getSupabaseConfig, SUPABASE_CONFIGURATION_ERROR } from "../_lib/supabase-config.js";
+import { resolveChatProvider } from "../_lib/provider-policy.js";
 
 const MAX_DRAMA_PROMPT_LENGTH = 10000;
 const MAX_DRAMA_LANGUAGE_LENGTH = 100;
@@ -127,13 +127,23 @@ export async function onRequestPost({ request, env }) {
       return jsonError(`Drama request must be ${MAX_DRAMA_PROMPT_LENGTH.toLocaleString()} characters or fewer.`, 400);
     }
 
-    const provider = body.provider === undefined || body.provider === null || body.provider === ""
-      ? (env.DEFAULT_AI_PROVIDER || "gemini").toLowerCase().trim()
-      : (typeof body.provider === "string" ? body.provider.toLowerCase().trim() : "");
-
-    if (!isAllowedDramaProvider(provider)) {
-      return jsonError("This AI provider is not supported.", 400);
+    const providerSelection = resolveChatProvider({
+      requestedProvider: body.provider,
+      defaultProvider: env.DEFAULT_AI_PROVIDER || "gemini"
+    });
+    if (!providerSelection.ok) {
+      const invalidRequest = providerSelection.reason === "invalid_request";
+      const unsafeDefault = providerSelection.reason === "unsafe_server_default";
+      return jsonError(
+        invalidRequest
+          ? "Invalid AI provider."
+          : unsafeDefault
+            ? "GERSA AI provider configuration is unavailable. Please contact support."
+            : "This AI provider is not enabled for GERSA members.",
+        invalidRequest ? 400 : unsafeDefault ? 503 : 403
+      );
     }
+    const provider = providerSelection.provider;
 
     if (body.language !== undefined && body.language !== null && typeof body.language !== "string") {
       return jsonError("Invalid drama language.", 400);
