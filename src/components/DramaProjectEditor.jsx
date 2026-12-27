@@ -42,7 +42,7 @@ function initialValues(type, record) {
   return values;
 }
 
-export default function DramaProjectEditor({ project, details, onSaved }) {
+export default function DramaProjectEditor({ userId, project, details, onSaved }) {
   const [editing, setEditing] = useState(null);
   const [values, setValues] = useState({});
   const [busy, setBusy] = useState(false);
@@ -101,7 +101,7 @@ export default function DramaProjectEditor({ project, details, onSaved }) {
         scene: "drama_scenes"
       }[editing.type];
 
-      let query = supabase.from(table).update(payload).eq("id", editing.id);
+      let query = supabase.from(table).update(payload).eq("id", editing.id).eq("user_id", userId);
       if (editing.type !== "project") query = query.eq("project_id", project.id);
       const { data, error: updateError } = await query.select("*").single();
       if (updateError) throw updateError;
