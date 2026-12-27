@@ -41,8 +41,8 @@ function buildResearchFollowUpQuery(message, turns) {
  * prompt workflow. Video rendering remains a manual handoff to a provider.
  */
 export async function createProductionOneBrain({
-  provider, env, token, supabaseUrl, anonKey, understand, runEngineFn = runEngine,
-  runResearchPipelineFn = runResearchPipeline
+  provider, env, token, supabaseUrl, anonKey, understand, authorize,
+  runEngineFn = runEngine, runResearchPipelineFn = runResearchPipeline
 } = {}) {
   if (!env || typeof env !== "object") throw new TypeError("A runtime environment is required.");
   const inputUnderstanding = understand ??
@@ -154,5 +154,7 @@ export async function createProductionOneBrain({
       ? [{ id: "research", execute: researchHandler }]
       : [])
   ]);
-  return createOneBrain({ understand: inputUnderstanding, capabilities });
+  // `authorize` is an optional trusted server-side verifier. Never derive it
+  // from request-body data; without it, approval-required work stays pending.
+  return createOneBrain({ understand: inputUnderstanding, capabilities, authorize });
 }

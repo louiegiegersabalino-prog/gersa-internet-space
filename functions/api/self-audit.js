@@ -33,6 +33,9 @@ const SOURCE_SCAN_PRIORITY = [
   "functions/_lib/one-brain/input-understanding.js",
   "functions/_lib/image-generation.js",
   "functions/_lib/engines/index.js",
+  "functions/_lib/engines/registry.js",
+  "functions/_lib/engines/router-policy.js",
+  "functions/api/_lib/provider-policy.js",
   "functions/_lib/engines/gemini.js",
   "functions/_lib/engines/groq.js",
   "functions/_lib/engines/openai.js",
@@ -247,12 +250,16 @@ async function runRepositoryCodeAudit(env) {
 
 const AI_AUDIT_FILES = [
   "functions/api/chat.js",
+  "functions/api/image.js",
   "functions/_lib/one-brain/production.js",
   "functions/_lib/one-brain/core.js",
   "functions/_lib/one-brain/router.js",
   "functions/_lib/one-brain/capability-registry.js",
   "functions/_lib/one-brain/input-understanding.js",
   "functions/_lib/engines/index.js",
+  "functions/_lib/engines/registry.js",
+  "functions/_lib/engines/router-policy.js",
+  "functions/api/_lib/provider-policy.js",
   "functions/_lib/engines/gemini.js",
   "functions/_lib/engines/groq.js",
   "functions/_lib/engines/openai.js",
@@ -277,6 +284,7 @@ async function runAIConsistencyAudit(env) {
     const findings = [];
     const add = (id, title, status, detail, files = []) => findings.push({ id, title, status, detail, files });
     const chat = byPath["functions/api/chat.js"] || "";
+    const imageApi = byPath["functions/api/image.js"] || "";
     const production = byPath["functions/_lib/one-brain/production.js"] || "";
     const core = byPath["functions/_lib/one-brain/core.js"] || "";
     const router = byPath["functions/_lib/one-brain/router.js"] || "";
@@ -285,6 +293,11 @@ async function runAIConsistencyAudit(env) {
     const image = byPath["functions/_lib/image-generation.js"] || "";
     const imageModel = byPath["functions/_lib/image-model.js"] || "";
     const drama = byPath["functions/api/drama/generate.js"] || "";
+    const dramaCreator = byPath["src/components/DramaCreator.jsx"] || "";
+    const engineIndex = byPath["functions/_lib/engines/index.js"] || "";
+    const providerPolicy = byPath["functions/api/_lib/provider-policy.js"] || "";
+    const providerRegistry = byPath["functions/_lib/engines/registry.js"] || "";
+    const routerPolicy = byPath["functions/_lib/engines/router-policy.js"] || "";
 
     const coreFilesAvailable = Boolean(chat && production && core && router && registry && input);
     add("one-brain-production-core", "One Brain production orchestration",
@@ -328,16 +341,74 @@ async function runAIConsistencyAudit(env) {
           : "GERSA identity instruction markers were detected in all inspected provider adapters. Prompt equivalence still requires deeper review.",
       providerFiles.map(name => `functions/_lib/engines/${name}.js`));
 
+    const memberProviderAllowlist =
+      /SUPPORTED_CHAT_PROVIDERS\s*=\s*Object\.freeze\(\["gemini",\s*"groq"\]\)/.test(providerPolicy) &&
+      /resolveChatProvider/.test(chat) &&
+      /resolveChatProvider/.test(drama) &&
+      !/provider\s*:\s*["'](?:openai|anthropic|claude|groq)["']/.test(dramaCreator);
+    const fallbackApprovalGate =
+      /GERSA_ALLOW_PROVIDER_FALLBACK/.test(engineIndex) &&
+      /===\s*["']true["']/.test(engineIndex) &&
+      /isProviderEligibleForAutomaticFallback/.test(engineIndex) &&
+      /automaticRouting:\s*["']fallback["']/.test(providerRegistry);
+    const safeFallbackPolicy = (() => {
+      const match = routerPolicy.match(/export function isSafeAutomaticFallbackFailure[\s\S]*?}/);
+      return Boolean(match && !match[0].includes("network_error"));
+    })();
+    add("provider-cost-authorization", "Member provider allowlist and fallback approval",
+      memberProviderAllowlist && fallbackApprovalGate && safeFallbackPolicy ? "pass" : "warning",
+      memberProviderAllowlist && fallbackApprovalGate && safeFallbackPolicy
+        ? "Member chat and Drama Creator APIs are restricted to Gemini/Groq; the Drama Creator UI does not hardcode a provider. Cross-provider fallback requires the explicit owner flag and excludes ambiguous network failures. This is source wiring only; it does not inspect secret values or provider billing."
+        : "Could not confirm the shared member-provider allowlist, explicit fallback approval gate, or safe failure classification.",
+      ["functions/api/chat.js", "functions/api/drama/generate.js", "functions/api/_lib/provider-policy.js", "functions/_lib/engines/index.js", "functions/_lib/engines/registry.js", "functions/_lib/engines/router-policy.js"]);
+
+    const quotaOrderVerified =
+      /const prepared = await brain\.prepare[\s\S]*?IMAGE_QUOTA_CAPABILITIES\.has\(prepared\.capability\)[\s\S]*?enforceUsageLimit[\s\S]*?const result = await prepared\.execute/.test(chat);
+    add("quota-before-execution", "Quota-before-execution boundary",
+      quotaOrderVerified ? "pass" : "warning",
+      quotaOrderVerified
+        ? "The chat endpoint prepares and routes before applying chat quota, then executes only after the quota gate. Image capabilities are excluded from chat quota because their authenticated image handler owns the image quota."
+        : "Could not confirm the prepare → capability-specific quota → execute order in the chat endpoint.",
+      ["functions/api/chat.js", "functions/_lib/one-brain/core.js", "functions/_lib/image-generation.js"]);
+
+    const dramaOneBrainRouting =
+      drama.includes("createOneBrain({") &&
+      drama.includes('primary_intent: "drama_creation"') &&
+      drama.includes("createCapabilityRegistry([") &&
+      drama.includes('id: "drama_generation"');
+    const dramaPrepareIndex = drama.indexOf("const prepared = await brain.prepare");
+    const dramaQuotaIndex = drama.indexOf('action: "drama"', dramaPrepareIndex);
+    const dramaExecuteIndex = drama.indexOf("const brainResult = await prepared.execute()", dramaQuotaIndex);
+    const dramaQuotaOrder = dramaPrepareIndex >= 0 &&
+      dramaQuotaIndex > dramaPrepareIndex &&
+      dramaExecuteIndex > dramaQuotaIndex;
+    add("drama-one-brain-routing", "Drama Creator One Brain capability routing",
+      dramaOneBrainRouting && dramaQuotaOrder ? "pass" : "warning",
+      dramaOneBrainRouting && dramaQuotaOrder
+        ? "Story & Scene Creator routes through the registered One Brain drama_generation capability, checks the authenticated drama quota after preparation, and executes only after the quota gate."
+        : "Could not confirm that Drama Creator uses One Brain preparation, the registered drama_generation capability, and quota-before-execution ordering.",
+      ["functions/api/drama/generate.js", "functions/_lib/one-brain/core.js", "functions/_lib/one-brain/capability-registry.js", "functions/_lib/one-brain/router.js"]);
+
     const imageBindingGuard = /env\.AI\s*&&\s*typeof\s+env\.AI\.run\s*===\s*["']function["']/.test(production);
     const imageHandlerConnected = /generateImageForAuthenticatedUser/.test(production) &&
       /image_generation/.test(production) && /generateImageForAuthenticatedUser/.test(image);
-    add("image-generation-wiring", "Image generation capability and runtime binding",
-      imageHandlerConnected && imageBindingGuard && /IMAGE_MODEL/.test(image) && /IMAGE_MODEL\s*=/.test(imageModel)
+    const imageApiOneBrain = imageApi.includes("createOneBrain({") &&
+      imageApi.includes("createCapabilityRegistry([") &&
+      imageApi.includes('id: "image_generation"') &&
+      imageApi.includes("const prepared = await brain.prepare") &&
+      imageApi.includes("const result = await prepared.execute()");
+    const imageApiAuthGate = imageApi.includes('authHeader.startsWith("Bearer ")') &&
+      imageApi.includes('if (!authResponse.ok)');
+    const imageQuotaGate = /enforceUsageLimit/.test(image) &&
+      /action:\s*["']image["']/.test(image);
+    add("image-generation-wiring", "Image generation One Brain, authentication, quota, and runtime binding",
+      imageHandlerConnected && imageBindingGuard && imageApiOneBrain && imageApiAuthGate &&
+      imageQuotaGate && /IMAGE_MODEL/.test(image) && /IMAGE_MODEL\s*=/.test(imageModel)
         ? "pass" : "warning",
-      imageHandlerConnected && imageBindingGuard
-        ? "Image generation is registered only when the Cloudflare AI binding exists and is connected to the authenticated image handler. This does not prove that the deployed binding or model quota is available."
-        : "Image generation wiring or its runtime binding guard could not be confirmed.",
-      ["functions/_lib/one-brain/production.js", "functions/_lib/image-generation.js", "functions/_lib/image-model.js"]);
+      imageHandlerConnected && imageBindingGuard && imageApiOneBrain && imageApiAuthGate && imageQuotaGate
+        ? "The image API validates the member session, prepares and executes the registered One Brain image_generation capability, and delegates to an authenticated handler that enforces the image quota before provider work. Cloudflare AI binding and model configuration are source-checked only; live availability is not proven."
+        : "Could not confirm the complete image path: One Brain routing, member authentication, image-specific quota enforcement, or Cloudflare AI runtime binding.",
+      ["functions/api/image.js", "functions/_lib/one-brain/production.js", "functions/_lib/image-generation.js", "functions/_lib/image-model.js"]);
 
     const imageUnavailableHonesty = /capability_unavailable/.test(core) &&
       /needsClarification|clarification/.test(core);

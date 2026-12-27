@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { onRequestPost } from "../functions/api/drama/generate.js";
 import {
   buildDramaGenerationMessage,
-  isAllowedDramaProvider,
   normalizeDramaPackage
 } from "../functions/_lib/drama-creator.js";
+import { isSupportedChatProvider } from "../functions/api/_lib/provider-policy.js";
+
+const dramaRouteSource = readFileSync(new URL("../functions/api/drama/generate.js", import.meta.url), "utf8");
 
 const validPackage = {
   project: {
@@ -90,13 +93,24 @@ describe("GERSA Drama Creator package", () => {
     expect(result.scenes[0].positive_prompt).toContain("Mara: Young woman with shoulder-length black hair and a red jacket.");
   });
 
-  it("allows only supported AI providers", () => {
-    expect(isAllowedDramaProvider("groq")).toBe(true);
-    expect(isAllowedDramaProvider("unknown")).toBe(false);
-  });
+
 
 });
 
+
+describe("GERSA Drama Creator One Brain integration", () => {
+  it("prepares the dedicated capability, checks quota, then executes through One Brain", () => {
+    expect(dramaRouteSource).toContain("createOneBrain({");
+    expect(dramaRouteSource).toContain('primary_intent: "drama_creation"');
+    expect(dramaRouteSource).toContain('{ id: "drama_generation", execute: executeDramaGeneration }');
+    const prepareIndex = dramaRouteSource.indexOf("const prepared = await brain.prepare");
+    const quotaIndex = dramaRouteSource.indexOf('action: "drama"', prepareIndex);
+    const executeIndex = dramaRouteSource.indexOf("const brainResult = await prepared.execute()", quotaIndex);
+    expect(prepareIndex).toBeGreaterThanOrEqual(0);
+    expect(quotaIndex).toBeGreaterThan(prepareIndex);
+    expect(executeIndex).toBeGreaterThan(quotaIndex);
+  });
+});
 
 describe("GERSA Drama Creator API", () => {
   it("blocks generation before contacting the provider when the member quota is exhausted", async () => {
@@ -133,6 +147,68 @@ describe("GERSA Drama Creator API", () => {
     expect(fetchMock.mock.calls.some(([url]) =>
       url === "https://api.groq.com/openai/v1/chat/completions"
     )).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
+  it.each(["openai", "anthropic", "claude", "unknown"])(
+    "rejects unapproved Drama Creator provider %s before quota or provider calls",
+    async provider => {
+      const fetchMock = vi.fn(async url => {
+        if (url.endsWith("/auth/v1/user")) return Response.json({ id: "member-123" });
+        return new Response("Unexpected request", { status: 500 });
+      });
+      vi.stubGlobal("fetch", fetchMock);
+
+      const response = await onRequestPost({
+        request: new Request("https://gersa.example/api/drama/generate", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer valid-session"
+          },
+          body: JSON.stringify({
+            prompt: "Create a Filipino mystery drama",
+            provider
+          })
+        }),
+        env: {
+          SUPABASE_URL: "https://supabase.example",
+          SUPABASE_ANON_KEY: "public-test-key",
+          GROQ_API_KEY: "test-groq-key"
+        }
+      });
+
+      expect(response.status).toBe(403);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      vi.unstubAllGlobals();
+    }
+  );
+
+  it("fails closed when an unapproved provider is configured as the Drama Creator default", async () => {
+    const fetchMock = vi.fn(async url => {
+      if (url.endsWith("/auth/v1/user")) return Response.json({ id: "member-123" });
+      return new Response("Unexpected request", { status: 500 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await onRequestPost({
+      request: new Request("https://gersa.example/api/drama/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer valid-session"
+        },
+        body: JSON.stringify({ prompt: "Create a Filipino mystery drama" })
+      }),
+      env: {
+        SUPABASE_URL: "https://supabase.example",
+        SUPABASE_ANON_KEY: "public-test-key",
+        DEFAULT_AI_PROVIDER: "openai"
+      }
+    });
+
+    expect(response.status).toBe(503);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     vi.unstubAllGlobals();
   });
 
