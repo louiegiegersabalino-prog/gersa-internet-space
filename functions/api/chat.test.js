@@ -216,7 +216,7 @@ describe("GERSA chat endpoint security and request handling", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
 
     const response = await onRequestPost({
-      request: request({ message: "Hello", provider: "unknown-provider" }),
+      request: request({ message: "Hello", provider: "groq" }),
       env
     });
 
