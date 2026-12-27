@@ -369,6 +369,24 @@ async function runAIConsistencyAudit(env) {
         : "Could not confirm the prepare → capability-specific quota → execute order in the chat endpoint.",
       ["functions/api/chat.js", "functions/_lib/one-brain/core.js", "functions/_lib/image-generation.js"]);
 
+    const dramaOneBrainRouting =
+      drama.includes("createOneBrain({") &&
+      drama.includes('primary_intent: "drama_creation"') &&
+      drama.includes("createCapabilityRegistry([") &&
+      drama.includes('id: "drama_generation"');
+    const dramaPrepareIndex = drama.indexOf("const prepared = await brain.prepare");
+    const dramaQuotaIndex = drama.indexOf('action: "drama"', dramaPrepareIndex);
+    const dramaExecuteIndex = drama.indexOf("const brainResult = await prepared.execute()", dramaQuotaIndex);
+    const dramaQuotaOrder = dramaPrepareIndex >= 0 &&
+      dramaQuotaIndex > dramaPrepareIndex &&
+      dramaExecuteIndex > dramaQuotaIndex;
+    add("drama-one-brain-routing", "Drama Creator One Brain capability routing",
+      dramaOneBrainRouting && dramaQuotaOrder ? "pass" : "warning",
+      dramaOneBrainRouting && dramaQuotaOrder
+        ? "Story & Scene Creator routes through the registered One Brain drama_generation capability, checks the authenticated drama quota after preparation, and executes only after the quota gate."
+        : "Could not confirm that Drama Creator uses One Brain preparation, the registered drama_generation capability, and quota-before-execution ordering.",
+      ["functions/api/drama/generate.js", "functions/_lib/one-brain/core.js", "functions/_lib/one-brain/capability-registry.js", "functions/_lib/one-brain/router.js"]);
+
     const imageBindingGuard = /env\.AI\s*&&\s*typeof\s+env\.AI\.run\s*===\s*["']function["']/.test(production);
     const imageHandlerConnected = /generateImageForAuthenticatedUser/.test(production) &&
       /image_generation/.test(production) && /generateImageForAuthenticatedUser/.test(image);
