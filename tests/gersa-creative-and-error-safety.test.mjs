@@ -133,7 +133,7 @@ describe("GERSA member-safe errors", () => {
       httpStatus: 502
     }));
     expect(info.mock.calls.some(call =>
-      call[0] === "[GERSA CHAT]" && call[1]?.stage === "one_brain_processing"
+      call[0] === "[GERSA CHAT]" && call[1]?.stage === "one_brain_execution"
     )).toBe(true);
   });
 });
