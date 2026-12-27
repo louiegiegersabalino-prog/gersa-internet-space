@@ -103,11 +103,16 @@ Recommended order:
 - #101 current head test/build passes.
 - #96 current head has no test/build check.
 
+Important policy conflict found in the actual source:
+- #96's current engine fallback can select Groq automatically when a Groq key exists and a recoverable Gemini error occurs; it does not require the explicit owner approval flag.
+- #101 requires the exact server-side flag `GERSA_ALLOW_PROVIDER_FALLBACK=true` before cross-provider fallback and classifies failures before routing. This is more consistent with the owner-confirmed no-paid-activation-without-approval rule.
+- #96 also adds a server-side chat allowlist for Gemini/Groq before quota consumption. Preserve that boundary when consolidating #101's metadata registry; registry metadata for OpenAI/Anthropic must not silently make those providers selectable.
+
 Recommended order:
-1. Reconcile the policy semantics and file changes between #96 and #101.
-2. Ensure fallback cannot occur unless the exact server-side approval flag is enabled.
-3. Keep OpenAI/Anthropic excluded from automatic fallback unless billing status is explicitly verified and approved.
-4. Add tests proving unsupported member provider selection fails before quota consumption.
+1. Use #101's explicit fallback-approval gate as the fallback policy baseline.
+2. Preserve #96's Gemini/Groq-only member chat allowlist and fail-closed validation before quota consumption.
+3. Keep OpenAI/Anthropic metadata-only/manual-only and unavailable to member chat until pricing, billing approval, and server policy are explicitly reviewed.
+4. Add tests proving fallback is impossible without the exact approval flag and unsupported member provider selection fails before quota consumption.
 5. Integrate one canonical provider policy and registry, not parallel allowlists.
 
 ### E. Security headers and middleware
