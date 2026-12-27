@@ -348,7 +348,7 @@ async function runAIConsistencyAudit(env) {
       /isProviderEligibleForAutomaticFallback/.test(engineIndex) &&
       /automaticRouting:\s*["']fallback["']/.test(providerRegistry);
     const safeFallbackPolicy = (() => {
-      const match = routerPolicy.match(/export function isSafeAutomaticFallbackFailure[\s\S]*?\n}/);
+      const match = routerPolicy.match(/export function isSafeAutomaticFallbackFailure[\s\S]*?}/);
       return Boolean(match && !match[0].includes("network_error"));
     })();
     add("provider-cost-authorization", "Member provider allowlist and fallback approval",
