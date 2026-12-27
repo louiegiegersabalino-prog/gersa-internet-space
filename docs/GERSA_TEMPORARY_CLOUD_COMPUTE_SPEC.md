@@ -40,7 +40,7 @@ The router evaluates task requirements, measured local resources, provider capab
 
 ## 4. Provider-neutral contracts
 
-The implementation must define versioned schemas before adding provider-specific code.
+The implementation must define versioned schemas before adding provider-specific code. The detailed normative schemas, lifecycle, approval binding, adapter interface, failure semantics, and acceptance tests are defined in [`GERSA_COMPUTE_JOB_CONTRACTS_V1.md`](./GERSA_COMPUTE_JOB_CONTRACTS_V1.md).
 
 ### 4.1 Provider capability report
 
