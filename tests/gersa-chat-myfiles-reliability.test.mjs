@@ -103,5 +103,6 @@ describe("GERSA Media Lab account isolation", () => {
     expect(mediaSource).toContain('const storageKey = userId ? `${STORAGE_KEY}:${userId}` : `${STORAGE_KEY}:anonymous`');
     expect(mediaSource).toContain('readScores(storageKey)');
     expect(mediaSource).toContain('localStorage.setItem(storageKey, JSON.stringify(next))');
+    expect(mediaSource).not.toContain('localStorage.setItem(STORAGE_KEY, JSON.stringify(next))');
   });
 });
