@@ -37,7 +37,10 @@ function shouldAutomaticallyUseGroq(provider, error, env) {
   );
 }
 
-export async function runEngine({ provider, message, env, jsonMode = false, conversationHistory = [] }) {
+export async function runEngine({
+  provider, message, env, jsonMode = false, conversationHistory = [],
+  spendGuard, capability = "conversation"
+}) {
   const selected = (
     provider || env.DEFAULT_AI_PROVIDER || "gemini"
   ).toLowerCase().trim();
@@ -49,6 +52,16 @@ export async function runEngine({ provider, message, env, jsonMode = false, conv
   }
 
   try {
+    const selectedModel = selected === "gemini"
+      ? (env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim()
+      : selected === "groq"
+        ? ((env.GROQ_MODEL || "").trim() === "llama-3.3-70b-versatile" || !(env.GROQ_MODEL || "").trim()
+            ? "openai/gpt-oss-120b"
+            : env.GROQ_MODEL.trim())
+        : "";
+    if (typeof spendGuard === "function") {
+      await spendGuard({ provider: selected, model: selectedModel, capability });
+    }
     return {
       reply: await engine({ message, env, jsonMode, conversationHistory }),
       provider: selected
@@ -58,6 +71,8 @@ export async function runEngine({ provider, message, env, jsonMode = false, conv
       provider: selected,
       errorName: typeof err?.name === "string" ? err.name.slice(0, 80) : "Error"
     });
+
+    if (String(err?.code || "").startsWith("GERSA_PLATFORM_SPEND_")) throw err;
 
     // Groq is a paid/external provider path. Never use it unless the owner
     // explicitly enables the server-side opt-in flag. The only supported
@@ -73,6 +88,12 @@ export async function runEngine({ provider, message, env, jsonMode = false, conv
 
     if (fallback && fallback !== selected && ENGINES[fallback]) {
       console.log(`[GERSA] Falling back from ${selected} to ${fallback}`);
+      if (typeof spendGuard === "function") {
+        const fallbackModel = ((env.GROQ_MODEL || "").trim() === "llama-3.3-70b-versatile" || !(env.GROQ_MODEL || "").trim())
+          ? "openai/gpt-oss-120b"
+          : env.GROQ_MODEL.trim();
+        await spendGuard({ provider: fallback, model: fallbackModel, capability });
+      }
       return {
         reply: await ENGINES[fallback]({ message, env, jsonMode, conversationHistory }),
         provider: fallback
