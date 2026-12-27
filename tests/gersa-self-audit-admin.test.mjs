@@ -86,6 +86,11 @@ describe("GERSA Self-Audit admin-only middleware", () => {
     expect(response.status).toBe(200);
     expect(ctx.next).toHaveBeenCalledTimes(1);
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(response.headers.get("X-Frame-Options")).toBe("DENY");
+    expect(response.headers.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
+    expect(response.headers.get("Strict-Transport-Security")).toBe("max-age=31536000");
+    expect(response.headers.get("Permissions-Policy")).toContain("geolocation=()");
   });
 
   it("fails closed when Supabase runtime configuration is unavailable", async () => {
