@@ -78,6 +78,12 @@ describe("GERSA One Brain integration safeguards", () => {
     expect(app).toContain('fetch("/api/chat/attachment"');
   });
 
+  it("keeps direct member provider selection on Gemini only", () => {
+    expect(app).toContain('["auto", "gemini"].includes(saved)');
+    expect(app).not.toContain('<option value="groq">');
+    expect(chatApi).toContain("resolveChatProvider");
+  });
+
   it("restricts browser-created message rows to user-authored content", () => {
     expect(assistantHistoryMigration).toContain("role = 'user'");
     expect(assistantHistoryMigration).toContain("revoke update on table public.ai_messages");
