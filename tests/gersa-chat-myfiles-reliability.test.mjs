@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 
 const appSource = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
 const myFilesSource = readFileSync(new URL("../src/components/MyFiles.jsx", import.meta.url), "utf8");
+const dramaSource = readFileSync(new URL("../src/components/DramaCreator.jsx", import.meta.url), "utf8");
+const editorSource = readFileSync(new URL("../src/components/DramaProjectEditor.jsx", import.meta.url), "utf8");
 
 describe("GERSA chat history reliability", () => {
   it("does not abort AI processing when only the conversation timestamp update fails", () => {
@@ -73,5 +75,22 @@ describe("GERSA My Files account isolation", () => {
     expect(myFilesSource).toContain("const operationUserId = userId");
     expect(myFilesSource).toContain("const path = [operationUserId, categoryId, currentFolder, item.name]");
     expect(myFilesSource).toContain("operationUserId,\n      categoryId,\n      destinationFolder,");
+  });
+});
+
+
+describe("GERSA Drama workspace account isolation", () => {
+  it("remounts the Story and Scene workspace when the signed-in account changes", () => {
+    expect(appSource).toContain('<DramaCreator key={session.user.id} userId={session.user.id} />');
+  });
+
+  it("scopes project lists, project details, and deletion to the authenticated user", () => {
+    expect(dramaSource).toContain('.eq("user_id", userId)');
+    expect(dramaSource.match(/\.eq\("user_id", userId\)/g)?.length).toBeGreaterThanOrEqual(4);
+    expect(dramaSource).toContain('<DramaProjectEditor\n              userId={userId}');
+  });
+
+  it("scopes every editor update to the owning user", () => {
+    expect(editorSource).toContain('.update(payload).eq("id", editing.id).eq("user_id", userId)');
   });
 });

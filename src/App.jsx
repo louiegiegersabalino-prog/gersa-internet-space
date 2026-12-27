@@ -775,7 +775,7 @@ export default function App() {
 
             {activeSection === "projects" && (
               <Suspense fallback={<div className="workspace-module-loading" role="status">Loading Story & Scene Creator…</div>}>
-                <DramaCreator />
+                <DramaCreator key={session.user.id} userId={session.user.id} />
               </Suspense>
             )}
 
