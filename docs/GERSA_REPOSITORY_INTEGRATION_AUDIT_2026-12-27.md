@@ -7,7 +7,7 @@
 - Repository: `louiegiegersabalino-prog/gersa-internet-space`
 - Main HEAD observed: `af4c8381a49a2fecaac7f182300ead233b02c46e`
 - Open pull requests returned by GitHub: 21.
-- Branch listing page 1 returned 100 branches; this is not a complete branch inventory because pagination was not exhausted.
+- Branch listing was paginated: 110 branches returned across two pages (100 + 10). Of these, 21 are heads of currently open PRs; 89 have no matching open PR head. A branch without an open PR is not automatically stale or safe to delete.
 - No merge or deployment was performed during this audit.
 
 ## 2. Open PR inventory
@@ -147,7 +147,7 @@ Recommended order:
 
 ## 5. Branch backlog not represented by an open PR
 
-The first 100-branch page includes numerous branches without a matching open PR head, including research/documentation and feature branches for:
+The 89 branches without a matching open PR head include numerous research/documentation and feature branches for:
 - Temporary cloud compute and Kimi K3 disk-streaming research.
 - Filipino-English dictionary and dictionary lookup/storage workflows.
 - One Brain knowledge intelligence and smart router foundations.
@@ -158,7 +158,7 @@ The first 100-branch page includes numerous branches without a matching open PR 
 - UI/home artwork/workspace variants.
 - Cloudflare build/deployment configuration and production-readiness audits.
 
-This is only a first-page snapshot. “No open PR head found” does not mean the branch is unused, safe to delete, or already merged. Check closed/merged PR history and commit ancestry before cleanup. The branch listing was not paginated beyond the first 100 entries.
+“No open PR head found” does not mean the branch is unused, safe to delete, or already merged. Check closed/merged PR history and commit ancestry before cleanup.
 
 ## 6. Recommended integration sequence
 
