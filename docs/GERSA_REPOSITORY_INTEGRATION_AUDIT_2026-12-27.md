@@ -29,7 +29,7 @@
 | #88 | Mobile layout safety | main | Tests/build success; Pages check success | Candidate independent UI hardening; inspect overlap with #92's App/styles files. |
 | #86 | Persist generated image attachments | main | Tests/build success; Pages check success | Review migration and storage ownership with image/chat integration before merge. |
 | #83 | Automatic image creation UI | main | Tests/build success; Pages check success | Explicitly depends on #82 and #69; do not merge before backend dependency is integrated. |
-| #82 | One Brain automatic image backend | #69 One Brain branch | Current head test/build check failed; Pages check success | Stacked on #69; resolve #69 and rerun before considering. |
+| #82 | One Brain automatic image backend | #69 One Brain branch | Tests/build success; Pages check success | Stacked on #69; its own checks pass, but it still depends on resolving/integrating #69 first. |
 | #70 | Brand artwork background | main | Tests/build success; Pages check success | Low-dependency visual change; check asset availability and design direction. |
 | #69 | One Brain core foundation | main | Current head test/build check failed; Pages check success | Foundational dependency for #82/#83; PR description's older success claim does not override current head failure. |
 | #64 | Global security hardening baseline | main | Tests/build success; Pages check success | Overlaps #98 and #92 header/middleware work; reconcile into one reviewed security baseline. |
@@ -40,7 +40,7 @@
 
 - A successful Pages check is not the same as a passing test/build suite.
 - A skipped preview-build check is not a test failure; it means that particular preview step did not run.
-- PR #69 and #82 have a failed test/build check on the observed head commit. The PR #69 description cites an earlier successful run; the current head result takes precedence.
+- PR #69 has a failed test/build check on the observed head commit. PR #82's own observed head checks pass; it remains dependent on #69. The PR #69 description cites an earlier successful run; the current head result takes precedence.
 - PR #96, #98, and #99 currently show Pages success but no test/build check on their observed heads.
 - CI success does not prove live Supabase migrations, authenticated admin access, paid-provider cost behavior, or real provider generation.
 
@@ -53,8 +53,8 @@ Dependency chain declared by the PRs:
 `#69 One Brain foundation → #82 image backend → #83 automatic image UI`
 
 Observed risks:
-- #69 current head test/build failed.
-- #82 is stacked on #69 and also has a failed test/build check.
+- #69 current head test/build failed in two tests: member-safe provider error handling returned HTTP 200 where the test expected 502; video intent routing returned `creative` instead of `video_generation`.
+- #82 is stacked on #69 and its own current head test/build checks pass.
 - #83 has passing checks but explicitly depends on #69 and #82.
 - The foundation PR states it is not yet connected to the live chat endpoint/UI by itself.
 
