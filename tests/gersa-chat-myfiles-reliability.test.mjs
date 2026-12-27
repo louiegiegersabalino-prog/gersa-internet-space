@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 
 const appSource = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
 const myFilesSource = readFileSync(new URL("../src/components/MyFiles.jsx", import.meta.url), "utf8");
+const dramaSource = readFileSync(new URL("../src/components/DramaCreator.jsx", import.meta.url), "utf8");
+const editorSource = readFileSync(new URL("../src/components/DramaProjectEditor.jsx", import.meta.url), "utf8");
 
 describe("GERSA chat history reliability", () => {
   it("does not abort AI processing when only the conversation timestamp update fails", () => {
