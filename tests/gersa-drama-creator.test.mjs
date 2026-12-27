@@ -89,8 +89,38 @@ describe("GERSA Drama Creator package", () => {
     expect(result.scenes[0].positive_prompt).toContain("Mara: Young woman with shoulder-length black hair and a red jacket.");
   });
 
-  it("allows only supported AI providers", () => {
-    // Direct member provider selection is governed by the shared chat policy.
+  it("rejects direct Groq provider selection before quota consumption", async () => {
+    let quotaCalls = 0;
+    const fetchMock = vi.fn(async url => {
+      if (url.endsWith("/auth/v1/user")) return Response.json({ id: "member-123" });
+      if (url.endsWith("/rest/v1/rpc/consume_ai_usage_limit")) {
+        quotaCalls += 1;
+        return Response.json([{ allowed: true, retry_after_seconds: 900 }]);
+      }
+      return new Response("Unexpected request", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await onRequestPost({
+      request: new Request("https://gersa.example/api/drama/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer valid-session" },
+        body: JSON.stringify({ prompt: "Create a Filipino mystery drama", provider: "groq" })
+      }),
+      env: {
+        SUPABASE_URL: "https://supabase.example",
+        SUPABASE_ANON_KEY: "public-test-key",
+        GROQ_API_KEY: "test-groq-key"
+      }
+    });
+
+    expect(response.status).toBe(400);
+    expect(quotaCalls).toBe(0);
+    expect(fetchMock.mock.calls.some(([url]) =>
+      String(url).includes("generativelanguage.googleapis.com") ||
+      String(url).includes("api.groq.com")
+    )).toBe(false);
+    vi.unstubAllGlobals();
   });
 
 });
@@ -369,7 +399,7 @@ describe("GERSA Drama Creator API", () => {
           return Response.json([{ allowed: true, retry_after_seconds: 900 }]);
         }
         if (target === "https://generativelanguage.googleapis.com/v1/interactions") {
-          return Response.json({ choices: [{ message: { content: JSON.stringify(validPackage) } }] });
+          return Response.json({ status: "completed", steps: [{ type: "model_output", content: [{ type: "text", text: JSON.stringify(validPackage) }] }] });
         }
         if (target.endsWith("/rest/v1/drama_projects") && options.method === "POST") {
           return Response.json([{ id: "project-123" }]);
@@ -419,7 +449,7 @@ describe("GERSA Drama Creator API", () => {
         return Response.json([{ allowed: true, retry_after_seconds: 900 }]);
       }
       if (target === "https://generativelanguage.googleapis.com/v1/interactions") {
-        return Response.json({ choices: [{ message: { content: JSON.stringify(validPackage) } }] });
+        return Response.json({ status: "completed", steps: [{ type: "model_output", content: [{ type: "text", text: JSON.stringify(validPackage) }] }] });
       }
       if (target.endsWith("/rest/v1/drama_projects") && options.method === "POST") {
         return Response.json([{ id: "project-123" }]);
