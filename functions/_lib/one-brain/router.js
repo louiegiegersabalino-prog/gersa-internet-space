@@ -12,6 +12,7 @@ const INTENT_ROUTES = Object.freeze({
   research: "research",
   planning: "planning",
   creation: "creative",
+  drama_creation: "drama_generation",
   modification: "creative",
   technical: "technical",
   troubleshooting: "technical",
