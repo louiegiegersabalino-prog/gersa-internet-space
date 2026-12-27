@@ -5597,3 +5597,17 @@ Use only: `VERIFIED_IMPLEMENTED`, `IMPLEMENTED_UNVERIFIED`, `PARTIAL`, `DESIGNED
 
 ### 9.5 No-error engineering rule
 Zero errors cannot be guaranteed in advance. The engineering target is reproducible verification: every reported defect has reproduction steps, expected/actual behavior, a fix, a regression test where practical, and a rerun result. Unknown or untested behavior must remain explicitly unknown; never mark a feature complete because its page or source file exists.
+
+
+### 9.6 Follow-up repository reconciliation snapshot (2026-12-27)
+
+The review addendum's earlier PR inventory is historical and must not be treated as current. A later read-only review found these additional candidate records:
+
+- PR #114: media-lab/account-scoped score work; draft candidate, not merged at the time of review.
+- PR #115: Drama generation through One Brain; draft candidate, not merged at the time of review.
+- PR #116: image generation through One Brain; draft candidate, not merged at the time of review. Candidate commit `9e81cd748a7f610c0cc00dc9741499ed16f5077a` had a successful `GERSA tests and build` workflow; its preview-build workflow was skipped. This is CI evidence only, not proof of live member journeys.
+- PR #117: rebuild-plan documentation candidate; not an implementation release.
+- `docs/temporary-cloud-compute-v1` and `docs/kimi-k3-streaming-research` are detached research/specification branches, not automatically part of `main`.
+- PR #62 contains the Global Language & Creation requirements now consolidated as Part 8 in this blueprint. Its old branch must not be merged directly; only the reconciled requirements are carried forward.
+
+Refresh every PR state, base/head SHA, changed-file list, CI result, and dependency before integration. This snapshot is historical evidence for this documentation change, not a promise that those PR states remain unchanged.
