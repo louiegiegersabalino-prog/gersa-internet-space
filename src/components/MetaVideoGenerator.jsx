@@ -34,14 +34,15 @@ const SCORE_FIELDS = [
 ];
 const STORAGE_KEY = "gersa.media-test-lab.v1";
 
-function readScores() {
+function readScores(storageKey) {
   try {
-    const value = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "{}");
+    const value = JSON.parse(window.localStorage.getItem(storageKey) || "{}");
     return value && typeof value === "object" ? value : {};
   } catch { return {}; }
 }
 
-export default function MetaVideoGenerator() {
+export default function MetaVideoGenerator({ userId }) {
+  const storageKey = userId ? `${STORAGE_KEY}:${userId}` : `${STORAGE_KEY}:anonymous`;
   const [mediaType, setMediaType] = useState("video");
   const [provider, setProvider] = useState("meta");
   const [idea, setIdea] = useState("");
@@ -49,7 +50,7 @@ export default function MetaVideoGenerator() {
   const [frame, setFrame] = useState(FRAME_OPTIONS[0].value);
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState("");
-  const [scores, setScores] = useState(readScores);
+  const [scores, setScores] = useState(() => readScores(storageKey));
 
   const finalPrompt = useMemo(() => {
     const cleanIdea = idea.trim();
@@ -94,7 +95,7 @@ export default function MetaVideoGenerator() {
       [scoreKey]: { ...currentScore, [field]: Number(value) }
     };
     setScores(next);
-    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); }
+    try { window.localStorage.setItem(storageKey, JSON.stringify(next)); }
     catch { setNotice("Hindi ma-save ang score sa browser na ito."); }
   }
 
