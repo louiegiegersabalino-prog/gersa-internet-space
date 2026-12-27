@@ -30,9 +30,9 @@ Even with that flag enabled, the current automatic fallback is limited to:
 - Gemini as the selected primary provider;
 - Groq as the only eligible fallback candidate;
 - a configured Groq API key;
-- a recoverable failure: rate limit, upstream 5xx, unavailable model, network failure, or unsupported region.
+- a recoverable, explicit provider failure: rate limit, upstream 5xx, unavailable model, or unsupported region.
 
-Authentication, forbidden, invalid-request, unknown, and other non-recoverable failures remain visible and do not trigger fallback. OpenAI and Anthropic are not automatic fallback targets. API-key presence is never treated as proof of a free tier or owner consent.
+Authentication, forbidden, invalid-request, unknown, and other non-recoverable failures remain visible and do not trigger fallback. Generic network timeouts/errors are treated as ambiguous because the upstream may have accepted the request; they do not trigger a second provider call. OpenAI and Anthropic are not automatic fallback targets. API-key presence is never treated as proof of a free tier or owner consent.
 
 The approval flag is not enabled by this code change. No environment variable, API key, billing setting, Supabase data, or production deployment setting is changed.
 
