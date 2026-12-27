@@ -120,6 +120,14 @@ Current `main` has a One Brain production composition connected to `/api/chat`:
 
 **Cost-policy gap to re-check on current main:** the member UI defaults to Automatic (Gemini primary, Groq fallback) and visibly disables OpenAI/Anthropic, but `functions/api/chat.js` and the Drama Creator provider validator still allow Gemini, OpenAI, Anthropic/Claude, and Groq at the server boundary. The current engine also permits automatic Gemini→Groq fallback when a Groq key exists for selected failure classes, and accepts a configured fallback without the explicit owner-approval flag proposed in #101. UI-disabled options are not a server security boundary. Actual secret values/runtime provider usage were not inspected, so this is a code-path risk, not a claim that paid providers were used. The owner-confirmed policy requires cost-unknown provider use and cross-provider fallback to remain blocked until explicit approval. PR #96/#101 contain candidate policy work but are not merged.
 
+
+
+## 2D. Additional current-main capability-boundary findings
+
+- A standalone authenticated `/api/image` endpoint remains in `functions/api/image.js`. It directly calls the shared image-generation helper and enforces the image quota, separate from the One Brain chat route. A code search of current main found no frontend `/api/image` call; references were limited to documentation, Self-Audit source lists, and tests. This suggests it may be a legacy/direct capability endpoint, but do not remove it until external clients or integrations are ruled out. If One Brain must be the only public orchestrator, decide whether this endpoint should be retired, made internal, or routed through a signed One Brain capability context.
+- The current Self-Audit AI consistency scan lists One Brain, engine, and image files but does not yet list the new `functions/api/_lib/provider-policy.js`, provider registry, or router failure policy. The audit could therefore miss regressions in the new provider boundary. Add these files and a static policy check before treating Self-Audit as evidence of provider-cost-policy compliance.
+- The runtime provider-key inventory in Self-Audit reports configured keys, not member-route authorization. A configured OpenAI/Anthropic key must not be interpreted as an enabled member provider.
+
 ## 3. Dependency and overlap clusters
 
 ### A. One Brain and image generation
