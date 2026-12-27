@@ -12,9 +12,35 @@ create policy "Members read their own drama scene versions"
   on public.drama_scene_versions for select to authenticated
   using (auth.uid() = user_id);
 
--- Do not allow direct client inserts: otherwise a member could forge historical
--- snapshots. Only the owner-checked revision RPC may create a snapshot.
-revoke insert on table public.drama_scene_versions from public, anon, authenticated;
+-- Revisions are append-only: authenticated members may read their own history,
+-- but cannot insert, update, or delete snapshots directly. The SECURITY DEFINER
+-- revision RPC is the only writer.
+revoke all on table public.drama_scene_versions from public, anon, authenticated;
+grant select on table public.drama_scene_versions to authenticated;
+
+-- Once this migration is installed, scene updates must use the owner-checked
+-- revision RPC. Keep read/insert/delete behavior for the member's own scenes,
+-- but remove the broad ALL policy and deny direct UPDATE at the SQL privilege
+-- and RLS layers. Before this migration is applied, the legacy editor fallback
+-- remains available; after application, the RPC is the only update path.
+drop policy if exists "Members manage their own drama scenes" on public.drama_scenes;
+drop policy if exists "Members read their own drama scenes" on public.drama_scenes;
+drop policy if exists "Members insert their own drama scenes" on public.drama_scenes;
+drop policy if exists "Members delete their own drama scenes" on public.drama_scenes;
+
+create policy "Members read their own drama scenes"
+  on public.drama_scenes for select to authenticated
+  using (auth.uid() = user_id);
+
+create policy "Members insert their own drama scenes"
+  on public.drama_scenes for insert to authenticated
+  with check (auth.uid() = user_id);
+
+create policy "Members delete their own drama scenes"
+  on public.drama_scenes for delete to authenticated
+  using (auth.uid() = user_id);
+
+revoke update on table public.drama_scenes from public, anon, authenticated;
 
 create or replace function public.save_drama_scene_revision(
   p_scene_id uuid,
