@@ -103,7 +103,7 @@ export default function MetaVideoGenerator({ userId }) {
     const next = { ...scores };
     delete next[scoreKey];
     setScores(next);
-    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* Browser storage may be disabled. */ }
+    try { window.localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Browser storage may be disabled. */ }
   }
 
   return (
