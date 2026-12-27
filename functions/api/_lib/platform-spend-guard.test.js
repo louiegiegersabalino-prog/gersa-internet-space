@@ -71,6 +71,26 @@ describe("platform-wide spend guard", () => {
     expect(options.body).toContain('"p_monthly_cap_micro_usd":5000000');
   });
 
+  it("uses conservative reviewed reservations for Groq and Workers AI", async () => {
+    const groqFetch = vi.fn().mockResolvedValue(Response.json([{
+      allowed: true, remaining_micro_usd: 4_920_000
+    }]));
+    const groqGuard = createPlatformSpendGuard({ ...base, fetchImpl: groqFetch });
+    await groqGuard({ provider: "groq", model: "openai/gpt-oss-120b", capability: "chat_fallback" });
+    expect(JSON.parse(groqFetch.mock.calls[0][1].body).p_reserved_micro_usd).toBe(80_000);
+
+    const imageFetch = vi.fn().mockResolvedValue(Response.json([{
+      allowed: true, remaining_micro_usd: 4_998_000
+    }]));
+    const imageGuard = createPlatformSpendGuard({ ...base, fetchImpl: imageFetch });
+    await imageGuard({
+      provider: "cloudflare-workers-ai",
+      model: "@cf/black-forest-labs/flux-2-klein-4b",
+      capability: "image_generation"
+    });
+    expect(JSON.parse(imageFetch.mock.calls[0][1].body).p_reserved_micro_usd).toBe(2_000);
+  });
+
   it("blocks when the shared monthly ceiling is exhausted", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(Response.json([{
       allowed: false,
