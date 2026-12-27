@@ -52,7 +52,17 @@ export default function MyFiles({ userId }) {
   const previewRequestIdRef = useRef(0);
   const loadRequestIdRef = useRef(0);
   const userIdRef = useRef(userId);
+  const categoryIdRef = useRef(categoryId);
+  const currentFolderRef = useRef(currentFolder);
   userIdRef.current = userId;
+  categoryIdRef.current = categoryId;
+  currentFolderRef.current = currentFolder;
+
+  function isCurrentStorageContext(operationUserId, operationCategoryId, operationFolder) {
+    return userIdRef.current === operationUserId &&
+      categoryIdRef.current === operationCategoryId &&
+      currentFolderRef.current === operationFolder;
+  }
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const fileInputRef = useRef(null);
@@ -154,6 +164,10 @@ export default function MyFiles({ userId }) {
   }, [categoryId, currentFolder, isFolderRoot, userId]);
 
   useEffect(() => {
+    setUploading(false);
+    setDownloading("");
+    setNotice("");
+    setError("");
     loadItems();
     return () => {
       // Invalidate pending list and preview requests when the folder/category
@@ -186,10 +200,12 @@ export default function MyFiles({ userId }) {
     }
 
     const operationUserId = userId;
-    if (!operationUserId || userIdRef.current !== operationUserId) return;
+    const operationCategoryId = categoryId;
+    const operationFolder = currentFolder;
+    if (!operationUserId || !isCurrentStorageContext(operationUserId, operationCategoryId, operationFolder)) return;
 
-    const destinationFolder = categoryId === "Folders"
-      ? (currentFolder || safeFolderName(folderName))
+    const destinationFolder = operationCategoryId === "Folders"
+      ? (operationFolder || safeFolderName(folderName))
       : "";
     if (categoryId === "Folders" && !destinationFolder) {
       setError("Maglagay muna ng pangalan ng folder bago mag-upload.");
@@ -213,10 +229,12 @@ export default function MyFiles({ userId }) {
 
       if (userIdRef.current !== operationUserId) return;
       if (uploadError) {
-        setError(uploadError.message || "Hindi na-upload ang file. Pakisubukan muli.");
-      } else {
+        if (isCurrentStorageContext(operationUserId, operationCategoryId, operationFolder)) {
+          setError(uploadError.message || "Hindi na-upload ang file. Pakisubukan muli.");
+        }
+      } else if (isCurrentStorageContext(operationUserId, operationCategoryId, operationFolder)) {
         setNotice("Matagumpay na na-upload ang file sa iyong private storage.");
-        if (categoryId === "Folders" && !currentFolder) {
+        if (operationCategoryId === "Folders" && !operationFolder) {
           setCurrentFolder(destinationFolder);
           setFolderName("");
         } else {
@@ -224,16 +242,18 @@ export default function MyFiles({ userId }) {
         }
       }
     } catch (uploadError) {
-      if (userIdRef.current === operationUserId) setError(uploadError.message || "May problema sa connection habang nag-a-upload. Pakisubukan muli.");
+      if (isCurrentStorageContext(operationUserId, operationCategoryId, operationFolder)) setError(uploadError.message || "May problema sa connection habang nag-a-upload. Pakisubukan muli.");
     } finally {
-      if (userIdRef.current === operationUserId) setUploading(false);
+      if (isCurrentStorageContext(operationUserId, operationCategoryId, operationFolder)) setUploading(false);
     }
   }
 
   async function downloadFile(item) {
     const operationUserId = userId;
-    if (!operationUserId || userIdRef.current !== operationUserId) return;
-    const path = [operationUserId, categoryId, currentFolder, item.name].filter(Boolean).join("/");
+    const operationCategoryId = categoryId;
+    const operationFolder = currentFolder;
+    if (!operationUserId || !isCurrentStorageContext(operationUserId, operationCategoryId, operationFolder)) return;
+    const path = [operationUserId, operationCategoryId, operationFolder, item.name].filter(Boolean).join("/");
     setError("");
     setNotice("");
     setDownloading(item.name);
@@ -245,7 +265,7 @@ export default function MyFiles({ userId }) {
 
       if (userIdRef.current !== operationUserId) return;
       if (downloadError || !data) {
-        setError(downloadError?.message || "Hindi ma-download ang file. Pakisubukan muli.");
+        if (isCurrentStorageContext(operationUserId, operationCategoryId, operationFolder)) setError(downloadError?.message || "Hindi ma-download ang file. Pakisubukan muli.");
         return;
       }
 
@@ -258,20 +278,22 @@ export default function MyFiles({ userId }) {
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 
-      setNotice("Sinimulan ang pag-download ng file.");
+      if (isCurrentStorageContext(operationUserId, operationCategoryId, operationFolder)) setNotice("Sinimulan ang pag-download ng file.");
     } catch (downloadError) {
-      if (userIdRef.current === operationUserId) setError(downloadError.message || "May problema sa connection habang nagda-download. Pakisubukan muli.");
+      if (isCurrentStorageContext(operationUserId, operationCategoryId, operationFolder)) setError(downloadError.message || "May problema sa connection habang nagda-download. Pakisubukan muli.");
     } finally {
-      if (userIdRef.current === operationUserId) setDownloading("");
+      if (isCurrentStorageContext(operationUserId, operationCategoryId, operationFolder)) setDownloading("");
     }
   }
 
   async function deleteFile(item) {
     const operationUserId = userId;
-    if (!operationUserId || userIdRef.current !== operationUserId) return;
-    const path = [operationUserId, categoryId, currentFolder, item.name].filter(Boolean).join("/");
+    const operationCategoryId = categoryId;
+    const operationFolder = currentFolder;
+    if (!operationUserId || !isCurrentStorageContext(operationUserId, operationCategoryId, operationFolder)) return;
+    const path = [operationUserId, operationCategoryId, operationFolder, item.name].filter(Boolean).join("/");
     if (!window.confirm(`Burahin ang "${item.name}"? Hindi na ito maibabalik mula sa GERSA Storage.`)) return;
-    if (userIdRef.current !== operationUserId) return;
+    if (!isCurrentStorageContext(operationUserId, operationCategoryId, operationFolder)) return;
 
     setError("");
     setNotice("");
@@ -279,13 +301,15 @@ export default function MyFiles({ userId }) {
       const { error: deleteError } = await supabase.storage.from(BUCKET).remove([path]);
       if (userIdRef.current !== operationUserId) return;
       if (deleteError) {
-        setError(deleteError.message || "Hindi nabura ang file.");
+        if (isCurrentStorageContext(operationUserId, operationCategoryId, operationFolder)) setError(deleteError.message || "Hindi nabura ang file.");
         return;
       }
-      setNotice("Nabura na ang file.");
-      await loadItems();
+      if (isCurrentStorageContext(operationUserId, operationCategoryId, operationFolder)) {
+        setNotice("Nabura na ang file.");
+        await loadItems();
+      }
     } catch (deleteError) {
-      if (userIdRef.current === operationUserId) setError(deleteError.message || "May problema sa connection habang nagbubura ng file. Pakisubukan muli.");
+      if (isCurrentStorageContext(operationUserId, operationCategoryId, operationFolder)) setError(deleteError.message || "May problema sa connection habang nagbubura ng file. Pakisubukan muli.");
     }
   }
 
