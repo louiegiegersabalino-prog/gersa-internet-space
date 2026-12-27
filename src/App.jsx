@@ -69,7 +69,7 @@ export default function App() {
   const [selectedAiProvider, setSelectedAiProvider] = useState(() => {
     try {
       const saved = window.localStorage.getItem("gersa.ai.provider");
-      return ["auto", "gemini", "groq"].includes(saved) ? saved : "auto";
+      return ["auto", "gemini"].includes(saved) ? saved : "auto";
     } catch { return "auto"; }
   });
   const [chatMessages, setChatMessages] = useState([]);
@@ -723,7 +723,7 @@ export default function App() {
                     <h2>AI provider</h2>
                     <p>Choose how GERSA selects the response engine.</p>
                     <select className="settings-select" value={selectedAiProvider} onChange={event => setSelectedAiProvider(event.target.value)} aria-label="Preferred AI provider">
-                      <option value="auto">Automatic (Gemini primary, Groq fallback)</option><option value="gemini">Google Gemini</option><option value="groq">Groq</option>
+                      <option value="auto">Automatic (Gemini primary; approved fallback only)</option><option value="gemini">Google Gemini</option>
                     </select>
                     <span className="settings-note">Unavailable providers are not selectable.</span>
                   </article>
@@ -780,7 +780,6 @@ export default function App() {
                   >
                     <option value="auto">Auto</option>
                     <option value="gemini">Gemini</option>
-                    <option value="groq">Groq</option>
                     <option value="openai" disabled>OpenAI unavailable</option>
                     <option value="anthropic" disabled>Anthropic unavailable</option>
                   </select>
