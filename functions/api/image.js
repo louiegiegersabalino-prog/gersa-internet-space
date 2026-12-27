@@ -1,6 +1,7 @@
 import { generateImageForAuthenticatedUser, ImageGenerationError } from "../_lib/image-generation.js";
 import { getSupabaseConfig, SUPABASE_CONFIGURATION_ERROR } from "./_lib/supabase-config.js";
 import { readJsonBody } from "./_lib/request-body.js";
+import { createPlatformSpendGuard } from "./_lib/platform-spend-guard.js";
 
 const MAX_PROMPT_LENGTH = 4000;
 
@@ -22,6 +23,9 @@ export async function onRequestPost({ request, env }) {
       return Response.json({ error: SUPABASE_CONFIGURATION_ERROR }, { status: 503 });
     }
     const { supabaseUrl, anonKey } = supabaseConfig;
+    const serviceRoleKey = typeof env?.SUPABASE_SERVICE_ROLE_KEY === "string"
+      ? env.SUPABASE_SERVICE_ROLE_KEY.trim()
+      : "";
     const authHeader = request.headers.get("Authorization") || "";
     const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
 
@@ -54,8 +58,11 @@ export async function onRequestPost({ request, env }) {
       }, { status: 400 });
     }
 
+    const spendGuard = createPlatformSpendGuard({
+      env, supabaseUrl, serviceRoleKey, userId: (await authResponse.clone().json()).id
+    });
     const result = await generateImageForAuthenticatedUser({
-      prompt: body.prompt, env, token, supabaseUrl, anonKey
+      prompt: body.prompt, env, token, supabaseUrl, anonKey, spendGuard
     });
     return Response.json(result);
   } catch (error) {
