@@ -4,6 +4,7 @@ import { createOneBrain } from "./core.js";
 import { createCapabilityRegistry } from "./capability-registry.js";
 import { createBaselineInputUnderstanding } from "./input-understanding.js";
 import { runResearchPipeline } from "../intelligence/orchestrator.js";
+import { createGersaDefenseVerifier } from "./gersa-defense-verifier.js";
 
 const FOLLOW_UP_REFERENCE_PATTERN = /\b(it|that|those|them|same|previous|earlier|above|this one|the last one|ito|iyan|iyon|yun|yan|nito|nauna|kanina|pareho|ganyan|ganito|ulit|ipagpatuloy|ituloy|palitan|baguhin|dagdagan|bawasan|paano naman)\b/i;
 
@@ -41,7 +42,7 @@ function buildResearchFollowUpQuery(message, turns) {
  * prompt workflow. Video rendering remains a manual handoff to a provider.
  */
 export async function createProductionOneBrain({
-  provider, env, token, supabaseUrl, anonKey, understand, runEngineFn = runEngine,
+  provider, env, token, supabaseUrl, anonKey, userId, spendGuard, understand, runEngineFn = runEngine,
   runResearchPipelineFn = runResearchPipeline
 } = {}) {
   if (!env || typeof env !== "object") throw new TypeError("A runtime environment is required.");
@@ -55,7 +56,9 @@ export async function createProductionOneBrain({
       env,
       conversationHistory: Array.isArray(context?.conversationHistory)
         ? context.conversationHistory
-        : []
+        : [],
+      spendGuard,
+      capability: "chat"
     });
     return { reply: response, provider: response?.provider ?? provider };
   };
@@ -76,7 +79,9 @@ export async function createProductionOneBrain({
       message,
       conversationContext
     ].filter(Boolean).join("\n");
-    const response = await runEngineFn({ provider, message: promptRequest, env });
+    const response = await runEngineFn({
+      provider, message: promptRequest, env, spendGuard, capability: "video_prompt"
+    });
     return { reply: response, provider: response?.provider ?? provider };
   };
 
@@ -88,7 +93,7 @@ export async function createProductionOneBrain({
       ? ["Create a new image using the current request and prior conversation context only to resolve references to the subject or style.", "This is new text-to-image generation, not pixel-level editing of an uploaded or previously generated image.", conversationContext, "CURRENT IMAGE REQUEST:", message].join("\n")
       : message;
     const result = await generateImageForAuthenticatedUser({
-      prompt, env, token, supabaseUrl, anonKey
+      prompt, env, token, supabaseUrl, anonKey, spendGuard
     });
     return {
       image: result.image,
@@ -101,6 +106,13 @@ export async function createProductionOneBrain({
   const researchHandler = async ({ message, context }) => {
     const followUpTurns = getFollowUpTurns(message, context?.conversationHistory);
     const query = buildResearchFollowUpQuery(message, followUpTurns);
+    if (typeof spendGuard === "function") {
+      await spendGuard({
+        provider: "brave-search",
+        model: "brave-search",
+        capability: "research"
+      });
+    }
     const packet = await runResearchPipelineFn({ query, env, count: 5 });
     const sourceLines = packet.sources.map((source, index) => [
       `${index + 1}. ${source.title || "Untitled source"}`,
@@ -154,5 +166,13 @@ export async function createProductionOneBrain({
       ? [{ id: "research", execute: researchHandler }]
       : [])
   ]);
-  return createOneBrain({ understand: inputUnderstanding, capabilities });
+  // The trusted GERSA Defense verifier adapter is wired, but it returns
+  // false until a separately operated HTTPS authority and server token are
+  // configured. Missing config, invalid decisions, replay, expiry, and network
+  // failures all keep approval-required capabilities in pending_approval.
+  return createOneBrain({
+    understand: inputUnderstanding,
+    capabilities,
+    authorize: createGersaDefenseVerifier({ env, userId })
+  });
 }

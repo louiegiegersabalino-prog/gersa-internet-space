@@ -146,7 +146,7 @@ export default function DramaCreator() {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
         body: JSON.stringify({
-          prompt: prompt.trim(), provider: "groq", language: "Filipino",
+          prompt: prompt.trim(), provider: "gemini", language: "Filipino",
           visualStyle: productionMode === "all" ? "Adaptable across cinematic realistic, animated/3D/anime, and image-based styles" : productionMode,
           productionMode,
           durationPreset,
@@ -314,7 +314,7 @@ export default function DramaCreator() {
             </select>
           </label>
         </div>
-        <div className="drama-form-meta">Story engine: GERSA AI · Current text execution: Groq · Scene planning only; video rendering is a later phase.</div>
+        <div className="drama-form-meta">Story engine: GERSA AI · Gemini primary; owner-approved fallback only · Scene planning only; video rendering is a later phase.</div>
         <button className="ai-studio-send drama-submit" type="submit" disabled={busy || !prompt.trim()}>{busy ? "GERSA is creating your drama..." : "Generate and save project"}</button>
       </form>
       {busy && <div className="drama-status" role="status">Generating the drama and saving its project, episode, characters and scenes. Please wait.</div>}
@@ -326,7 +326,7 @@ export default function DramaCreator() {
         <div className="drama-result-stats">
           <span><b>{result.characters?.length ?? 0}</b> Characters</span><span><b>{result.scenes?.length ?? 0}</b> Scenes</span>
           <span><b>{result.episode?.episode_number ?? 1}</b> Episode</span><span><b>{result.project?.metadata?.production_profile?.durationLabel || "Selected duration"}</b> Target duration</span>
-          <span><b>{result.provider || "groq"}</b> Provider</span>
+          <span><b>{result.provider || "gemini"}</b> Provider</span>
         </div>
         <p className="drama-save-note">Na-save ang project. Na-refresh na rin ang iyong saved-project list.</p>
       </div>}

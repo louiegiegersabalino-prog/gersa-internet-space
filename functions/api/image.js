@@ -1,5 +1,7 @@
 import { generateImageForAuthenticatedUser, ImageGenerationError } from "../_lib/image-generation.js";
 import { getSupabaseConfig, SUPABASE_CONFIGURATION_ERROR } from "./_lib/supabase-config.js";
+import { readJsonBody } from "./_lib/request-body.js";
+import { createPlatformSpendGuard } from "./_lib/platform-spend-guard.js";
 
 const MAX_PROMPT_LENGTH = 4000;
 
@@ -21,6 +23,9 @@ export async function onRequestPost({ request, env }) {
       return Response.json({ error: SUPABASE_CONFIGURATION_ERROR }, { status: 503 });
     }
     const { supabaseUrl, anonKey } = supabaseConfig;
+    const serviceRoleKey = typeof env?.SUPABASE_SERVICE_ROLE_KEY === "string"
+      ? env.SUPABASE_SERVICE_ROLE_KEY.trim()
+      : "";
     const authHeader = request.headers.get("Authorization") || "";
     const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
 
@@ -35,13 +40,19 @@ export async function onRequestPost({ request, env }) {
     if (!authResponse.ok) {
       return Response.json({ error: "Your session is invalid. Please sign in again." }, { status: 401 });
     }
-
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return Response.json({ error: "Invalid request body." }, { status: 400 });
+    const authUser = await authResponse.json();
+    if (typeof authUser?.id !== "string" || !authUser.id) {
+      return Response.json({ error: "Your session is invalid. Please sign in again." }, { status: 401 });
     }
+
+    const parsedBody = await readJsonBody(request, 16 * 1024);
+    if (!parsedBody.ok) {
+      return Response.json(
+        { error: parsedBody.reason === "too_large" ? "Request body is too large." : "Invalid request body." },
+        { status: parsedBody.status }
+      );
+    }
+    const body = parsedBody.value;
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return Response.json({ error: "Invalid request data." }, { status: 400 });
     }
@@ -51,8 +62,11 @@ export async function onRequestPost({ request, env }) {
       }, { status: 400 });
     }
 
+    const spendGuard = createPlatformSpendGuard({
+      env, supabaseUrl, serviceRoleKey, userId: authUser.id
+    });
     const result = await generateImageForAuthenticatedUser({
-      prompt: body.prompt, env, token, supabaseUrl, anonKey
+      prompt: body.prompt, env, token, supabaseUrl, anonKey, spendGuard
     });
     return Response.json(result);
   } catch (error) {

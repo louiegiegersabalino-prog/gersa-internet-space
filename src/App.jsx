@@ -69,7 +69,7 @@ export default function App() {
   const [selectedAiProvider, setSelectedAiProvider] = useState(() => {
     try {
       const saved = window.localStorage.getItem("gersa.ai.provider");
-      return ["auto", "gemini", "groq"].includes(saved) ? saved : "auto";
+      return ["auto", "gemini"].includes(saved) ? saved : "auto";
     } catch { return "auto"; }
   });
   const [chatMessages, setChatMessages] = useState([]);
@@ -416,8 +416,12 @@ export default function App() {
       }
 
       if (!response.ok) {
+        const errorMessage = result.error || `Hindi nakasagot ang GERSA AI. (HTTP ${response.status})`;
+        const referenceId = typeof result.referenceId === "string"
+          ? result.referenceId
+          : response.headers.get("X-Request-Id");
         throw new Error(
-          result.error || `Hindi nakasagot ang GERSA AI. (HTTP ${response.status})`
+          referenceId ? `${errorMessage} (Reference ID: ${referenceId})` : errorMessage
         );
       }
 
@@ -443,28 +447,36 @@ export default function App() {
         }
       }
 
-      try {
-        await saveChatMessage(
-          conversationId,
-          "assistant",
-          reply,
-          result.provider || null,
-          savedImage ? {
-            path: savedImage.path,
-            mimeType: result.mimeType || "image/png",
-            model: result.model || "GERSA IMAGE"
-          } : null
-        );
-      } catch (historyError) {
-        const missingAttachmentSchema =
-          historyError?.code === "42703" ||
-          historyError?.code === "PGRST204" ||
-          /attachment_path|attachment_mime_type/i.test(historyError?.message || "");
-        if (!savedImage || !missingAttachmentSchema) throw historyError;
+      if (!result.assistantMessageId) {
+        throw new Error("Hindi nakumpirma ang secure na pag-save ng assistant reply. Pakisubukan muli.");
+      }
 
-        console.error("[GERSA IMAGE HISTORY]", { code: "CHAT_ATTACHMENT_COLUMNS_MISSING" });
-        storageStatus = "Image saved to My Files, but its chat preview needs the latest GERSA database migration.";
-        await saveChatMessage(conversationId, "assistant", reply, result.provider || null);
+      if (savedImage) {
+        try {
+          const { data: authData, error: authError } = await supabase.auth.getSession();
+          if (authError) throw authError;
+          const accessToken = authData.session?.access_token;
+          if (!accessToken) throw new Error("Session unavailable.");
+
+          const attachmentResponse = await fetch("/api/chat/attachment", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${accessToken}`
+            },
+            body: JSON.stringify({
+              conversationId,
+              messageId: result.assistantMessageId,
+              path: savedImage.path,
+              mimeType: result.mimeType || "image/png",
+              model: result.model || "GERSA IMAGE"
+            })
+          });
+          if (!attachmentResponse.ok) throw new Error("Attachment metadata update failed.");
+        } catch {
+          console.warn("[GERSA CHAT ATTACHMENT]", { code: "CHAT_ATTACHMENT_LINK_FAILED" });
+          storageStatus = "Image saved to My Files, but its chat preview could not be attached.";
+        }
       }
 
       setChatMessages(current => [
@@ -715,7 +727,7 @@ export default function App() {
                     <h2>AI provider</h2>
                     <p>Choose how GERSA selects the response engine.</p>
                     <select className="settings-select" value={selectedAiProvider} onChange={event => setSelectedAiProvider(event.target.value)} aria-label="Preferred AI provider">
-                      <option value="auto">Automatic (Gemini primary, Groq fallback)</option><option value="gemini">Google Gemini</option><option value="groq">Groq</option>
+                      <option value="auto">Automatic (Gemini primary; approved fallback only)</option><option value="gemini">Google Gemini</option>
                     </select>
                     <span className="settings-note">Unavailable providers are not selectable.</span>
                   </article>
@@ -772,7 +784,6 @@ export default function App() {
                   >
                     <option value="auto">Auto</option>
                     <option value="gemini">Gemini</option>
-                    <option value="groq">Groq</option>
                     <option value="openai" disabled>OpenAI unavailable</option>
                     <option value="anthropic" disabled>Anthropic unavailable</option>
                   </select>

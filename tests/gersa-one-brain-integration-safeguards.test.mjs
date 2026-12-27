@@ -8,6 +8,13 @@ const chatApi = readFileSync(new URL("../functions/api/chat.js", import.meta.url
 const adminMiddleware = readFileSync(new URL("../functions/api/_middleware.js", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 const chatStyles = readFileSync(new URL("../src/components/ConversationSidebar.css", import.meta.url), "utf8");
+const assistantHistoryMigration = readFileSync(new URL("../supabase/migrations/20261227000100_server_owned_assistant_messages.sql", import.meta.url), "utf8");
+const platformSpendGuard = readFileSync(new URL("../functions/api/_lib/platform-spend-guard.js", import.meta.url), "utf8");
+const platformSpendMigration = readFileSync(new URL("../supabase/migrations/20261227000200_platform_spend_guard.sql", import.meta.url), "utf8");
+const imageApi = readFileSync(new URL("../functions/api/image.js", import.meta.url), "utf8");
+const dramaApi = readFileSync(new URL("../functions/api/drama/generate.js", import.meta.url), "utf8");
+const defenseVerifier = readFileSync(new URL("../functions/_lib/one-brain/gersa-defense-verifier.js", import.meta.url), "utf8");
+const productionBrain = readFileSync(new URL("../functions/_lib/one-brain/production.js", import.meta.url), "utf8");
 
 describe("GERSA One Brain integration safeguards", () => {
   it("uses the My Files assistant dock as the single chat UI across every member workspace", () => {
@@ -67,6 +74,67 @@ describe("GERSA One Brain integration safeguards", () => {
     expect(app).toContain('hydrateChatMessages');
     expect(app).toContain('conversationLoadRequestRef');
     expect(app).toContain('LEGACY_CHAT_MESSAGE_SELECT');
+  });
+
+  it("persists assistant turns through the trusted server path, never the browser client", () => {
+    expect(chatApi).toContain("persistAssistantMessage");
+    expect(chatApi).toContain("SUPABASE_SERVICE_ROLE_KEY");
+    expect(chatApi).toContain("assistantMessageId");
+    expect(app).not.toContain('saveChatMessage(\n          conversationId,\n          "assistant"');
+    expect(app).toContain('fetch("/api/chat/attachment"');
+  });
+
+  it("keeps the Supabase service-role secret out of browser source", () => {
+    expect(app).not.toContain("SUPABASE_SERVICE_ROLE_KEY");
+  });
+
+  it("shows a safe request reference when the chat API returns an error", () => {
+    expect(app).toContain('response.headers.get("X-Request-Id")');
+    expect(app).toContain("Reference ID:");
+  });
+
+  it("keeps direct member provider selection on Gemini only", () => {
+    expect(app).toContain('["auto", "gemini"].includes(saved)');
+    expect(app).not.toContain('<option value="groq">');
+    expect(chatApi).toContain("resolveChatProvider");
+  });
+
+  it("restricts browser-created message rows to user-authored content", () => {
+    expect(assistantHistoryMigration).toContain("role = 'user'");
+    expect(assistantHistoryMigration).toContain("revoke update on table public.ai_messages");
+    expect(assistantHistoryMigration).toContain("from PUBLIC, anon, authenticated");
+  });
+
+  it("centers the fixed chat dock inside the remaining tablet workspace", () => {
+    expect(styles).toContain("left:calc(126px + 50%)");
+    expect(styles).not.toContain("left:calc(252px + 50%)");
+    expect(styles).toContain("@media(max-width:700px)");
+  });
+
+  it("keeps the platform-wide monthly spend guard opt-in, server-only, and fail-closed", () => {
+    expect(platformSpendGuard).toContain('env?.GERSA_SPEND_GUARD_ENABLED !== "true"');
+    expect(platformSpendGuard).toContain("GERSA_MONTHLY_SPEND_CAP_USD");
+    expect(platformSpendGuard).toContain("serviceRoleKey");
+    expect(platformSpendGuard).toContain("GERSA_PLATFORM_SPEND_GUARD_UNCONFIGURED");
+    expect(platformSpendGuard).toContain("GERSA_PLATFORM_SPEND_LIMIT_REACHED");
+    expect(platformSpendMigration).toContain("auth.role() <> 'service_role'");
+    expect(platformSpendMigration).toContain("revoke all on table public.ai_platform_spend_events");
+    expect(platformSpendMigration).toContain("grant execute on function public.reserve_ai_platform_spend");
+    expect(chatApi).toContain("createPlatformSpendGuard");
+    expect(imageApi).toContain("createPlatformSpendGuard");
+    expect(dramaApi).toContain("createPlatformSpendGuard");
+  });
+
+  it("wires the separate GERSA Defense authority while keeping missing or invalid decisions fail-closed", () => {
+    expect(productionBrain).toContain("createGersaDefenseVerifier");
+    expect(productionBrain).toContain("authorize: createGersaDefenseVerifier({ env, userId })");
+    expect(defenseVerifier).toContain("GERSA_DEFENSE_URL");
+    expect(defenseVerifier).toContain("GERSA_DEFENSE_SERVICE_TOKEN");
+    expect(defenseVerifier).toContain("decision?.consumed === true");
+    expect(defenseVerifier).toContain("decision?.requestDigest === requestDigest");
+    expect(defenseVerifier).toContain("MAX_DECISION_LIFETIME_MS");
+    expect(chatApi).toContain("authorization: authorizationToken");
+    expect(chatApi).toContain("MAX_DECISION_TOKEN_LENGTH");
   });
 
   it("keeps Self-Audit isolated behind the server-managed admin role", () => {

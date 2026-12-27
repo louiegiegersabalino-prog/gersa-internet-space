@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import { onRequestPost } from "../functions/api/drama/generate.js";
 import {
   buildDramaGenerationMessage,
-  isAllowedDramaProvider,
   normalizeDramaPackage
 } from "../functions/_lib/drama-creator.js";
 
@@ -90,15 +89,88 @@ describe("GERSA Drama Creator package", () => {
     expect(result.scenes[0].positive_prompt).toContain("Mara: Young woman with shoulder-length black hair and a red jacket.");
   });
 
-  it("allows only supported AI providers", () => {
-    expect(isAllowedDramaProvider("groq")).toBe(true);
-    expect(isAllowedDramaProvider("unknown")).toBe(false);
+  it("rejects direct Groq provider selection before quota consumption", async () => {
+    let quotaCalls = 0;
+    const fetchMock = vi.fn(async url => {
+      if (url.endsWith("/auth/v1/user")) return Response.json({ id: "member-123" });
+      if (url.endsWith("/rest/v1/rpc/consume_ai_usage_limit")) {
+        quotaCalls += 1;
+        return Response.json([{ allowed: true, retry_after_seconds: 900 }]);
+      }
+      return new Response("Unexpected request", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await onRequestPost({
+      request: new Request("https://gersa.example/api/drama/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer valid-session" },
+        body: JSON.stringify({ prompt: "Create a Filipino mystery drama", provider: "groq" })
+      }),
+      env: {
+        SUPABASE_URL: "https://supabase.example",
+        SUPABASE_ANON_KEY: "public-test-key",
+        GEMINI_API_KEY: "test-gemini-key",
+        GROQ_API_KEY: "test-groq-key"
+      }
+    });
+
+    expect(response.status).toBe(400);
+    expect(quotaCalls).toBe(0);
+    expect(fetchMock.mock.calls.some(([url]) =>
+      String(url).includes("generativelanguage.googleapis.com") ||
+      String(url).includes("api.groq.com")
+    )).toBe(false);
+    vi.unstubAllGlobals();
   });
 
 });
 
 
 describe("GERSA Drama Creator API", () => {
+  it("consumes a second quota unit before a billable scene-recovery call", async () => {
+    const incomplete = structuredClone(validPackage);
+    delete incomplete.scenes;
+    let quotaCalls = 0;
+    let providerCalls = 0;
+    const fetchMock = vi.fn(async url => {
+      if (url.endsWith("/auth/v1/user")) return Response.json({ id: "member-123" });
+      if (url.endsWith("/rest/v1/rpc/consume_ai_usage_limit")) {
+        quotaCalls += 1;
+        return Response.json([quotaCalls === 1
+          ? { allowed: true, retry_after_seconds: 900 }
+          : { allowed: false, retry_after_seconds: 120 }]);
+      }
+      if (url === "https://generativelanguage.googleapis.com/v1/interactions") {
+        providerCalls += 1;
+        return Response.json({ status: "completed", steps: [{ type: "model_output", content: [{ type: "text", text: JSON.stringify(incomplete) }] }] });
+      }
+      return new Response("Unexpected request", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await onRequestPost({
+      request: new Request("https://gersa.example/api/drama/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer valid-session" },
+        body: JSON.stringify({ prompt: "Create a Filipino mystery drama", provider: "gemini" })
+      }),
+      env: {
+        SUPABASE_URL: "https://supabase.example",
+        SUPABASE_ANON_KEY: "public-test-key",
+        GEMINI_API_KEY: "test-gemini-key",
+        GROQ_API_KEY: "test-groq-key"
+      }
+    });
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("120");
+    expect(quotaCalls).toBe(2);
+    expect(providerCalls).toBe(1);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/rest/v1/drama_projects"))).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
   it("blocks generation before contacting the provider when the member quota is exhausted", async () => {
     const fetchMock = vi.fn(async url => {
       if (url.endsWith("/auth/v1/user")) return Response.json({ id: "member-123" });
@@ -118,12 +190,13 @@ describe("GERSA Drama Creator API", () => {
         },
         body: JSON.stringify({
           prompt: "x".repeat(10000),
-          provider: "groq"
+          provider: "gemini"
         })
       }),
       env: {
         SUPABASE_URL: "https://supabase.example",
         SUPABASE_ANON_KEY: "public-test-key",
+        GEMINI_API_KEY: "test-gemini-key",
         GROQ_API_KEY: "test-groq-key"
       }
     });
@@ -131,7 +204,7 @@ describe("GERSA Drama Creator API", () => {
     expect(response.status).toBe(429);
     expect(response.headers.get("Retry-After")).toBe("120");
     expect(fetchMock.mock.calls.some(([url]) =>
-      url === "https://api.groq.com/openai/v1/chat/completions"
+      url === "https://generativelanguage.googleapis.com/v1/interactions"
     )).toBe(false);
     vi.unstubAllGlobals();
   });
@@ -146,9 +219,9 @@ describe("GERSA Drama Creator API", () => {
       if (url.endsWith("/rest/v1/rpc/consume_ai_usage_limit")) {
         return Response.json([{ allowed: true, retry_after_seconds: 900 }]);
       }
-      if (url === "https://api.groq.com/openai/v1/chat/completions") {
+      if (url === "https://generativelanguage.googleapis.com/v1/interactions") {
         return Response.json({
-          choices: [{ message: { content: generated } }]
+          status: "completed", steps: [{ type: "model_output", content: [{ type: "text", text: generated }] }]
         });
       }
       if (url.endsWith("/rest/v1/drama_projects")) {
@@ -179,14 +252,15 @@ describe("GERSA Drama Creator API", () => {
         },
         body: JSON.stringify({
           prompt: "Create a Filipino mystery drama",
-          provider: "groq"
+          provider: "gemini"
         })
       }),
       env: {
         SUPABASE_URL: "https://supabase.example",
         SUPABASE_ANON_KEY: "public-test-key",
+        GEMINI_API_KEY: "test-gemini-key",
         GROQ_API_KEY: "test-groq-key",
-        DEFAULT_AI_PROVIDER: "groq"
+        DEFAULT_AI_PROVIDER: "gemini"
       }
     });
 
@@ -197,7 +271,7 @@ describe("GERSA Drama Creator API", () => {
     expect(result.episode.id).toBe("episode-123");
     expect(result.characters[0].id).toBe("character-123");
     expect(result.scenes[0].id).toBe("scene-123");
-    expect(result.provider).toBe("groq");
+    expect(result.provider).toBe("gemini");
     expect(savedTables).toEqual([
       "drama_projects",
       "drama_episodes",
@@ -215,7 +289,7 @@ describe("GERSA Drama Creator API", () => {
       if (url.endsWith("/rest/v1/rpc/consume_ai_usage_limit")) {
         return Response.json([{ allowed: true, retry_after_seconds: 900 }]);
       }
-      if (url === "https://api.groq.com/openai/v1/chat/completions") {
+      if (url === "https://generativelanguage.googleapis.com/v1/interactions") {
         return Response.json(
           { error: { code: "RATE_LIMIT_EXCEEDED", message: "Rate limit reached" } },
           { status: 429, headers: { "Retry-After": "30" } }
@@ -229,13 +303,14 @@ describe("GERSA Drama Creator API", () => {
       request: new Request("https://gersa.example/api/drama/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer valid-session" },
-        body: JSON.stringify({ prompt: "Create a Filipino mystery drama", provider: "groq" })
+        body: JSON.stringify({ prompt: "Create a Filipino mystery drama", provider: "gemini" })
       }),
       env: {
         SUPABASE_URL: "https://supabase.example",
         SUPABASE_ANON_KEY: "public-test-key",
+        GEMINI_API_KEY: "test-gemini-key",
         GROQ_API_KEY: "test-groq-key",
-        DEFAULT_AI_PROVIDER: "groq"
+        DEFAULT_AI_PROVIDER: "gemini"
       }
     });
 
@@ -278,7 +353,7 @@ describe("GERSA Drama Creator API", () => {
       request: new Request("https://gersa.example/api/drama/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer valid-session" },
-        body: JSON.stringify({ prompt: "x".repeat(10001), provider: "groq" })
+        body: JSON.stringify({ prompt: "x".repeat(10001), provider: "gemini" })
       }),
       env: { SUPABASE_URL: "https://supabase.example", SUPABASE_ANON_KEY: "public-test-key" }
     });
@@ -307,7 +382,7 @@ describe("GERSA Drama Creator API", () => {
         request: new Request("https://gersa.example/api/drama/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer valid-session" },
-          body: JSON.stringify({ prompt: "Create a Filipino mystery drama", provider: "groq", ...invalidField })
+          body: JSON.stringify({ prompt: "Create a Filipino mystery drama", provider: "gemini", ...invalidField })
         }),
         env: { SUPABASE_URL: "https://supabase.example", SUPABASE_ANON_KEY: "public-test-key" }
       });
@@ -328,8 +403,8 @@ describe("GERSA Drama Creator API", () => {
         if (target.endsWith("/rest/v1/rpc/consume_ai_usage_limit")) {
           return Response.json([{ allowed: true, retry_after_seconds: 900 }]);
         }
-        if (target === "https://api.groq.com/openai/v1/chat/completions") {
-          return Response.json({ choices: [{ message: { content: JSON.stringify(validPackage) } }] });
+        if (target === "https://generativelanguage.googleapis.com/v1/interactions") {
+          return Response.json({ status: "completed", steps: [{ type: "model_output", content: [{ type: "text", text: JSON.stringify(validPackage) }] }] });
         }
         if (target.endsWith("/rest/v1/drama_projects") && options.method === "POST") {
           return Response.json([{ id: "project-123" }]);
@@ -349,13 +424,14 @@ describe("GERSA Drama Creator API", () => {
         request: new Request("https://gersa.example/api/drama/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer valid-session" },
-          body: JSON.stringify({ prompt: "Create a Filipino mystery drama", provider: "groq" })
+          body: JSON.stringify({ prompt: "Create a Filipino mystery drama", provider: "gemini" })
         }),
         env: {
           SUPABASE_URL: "https://supabase.example",
           SUPABASE_ANON_KEY: "public-test-key",
-          GROQ_API_KEY: "test-groq-key",
-          DEFAULT_AI_PROVIDER: "groq"
+          GEMINI_API_KEY: "test-gemini-key",
+        GROQ_API_KEY: "test-groq-key",
+          DEFAULT_AI_PROVIDER: "gemini"
         }
       });
 
@@ -378,8 +454,8 @@ describe("GERSA Drama Creator API", () => {
       if (target.endsWith("/rest/v1/rpc/consume_ai_usage_limit")) {
         return Response.json([{ allowed: true, retry_after_seconds: 900 }]);
       }
-      if (target === "https://api.groq.com/openai/v1/chat/completions") {
-        return Response.json({ choices: [{ message: { content: JSON.stringify(validPackage) } }] });
+      if (target === "https://generativelanguage.googleapis.com/v1/interactions") {
+        return Response.json({ status: "completed", steps: [{ type: "model_output", content: [{ type: "text", text: JSON.stringify(validPackage) }] }] });
       }
       if (target.endsWith("/rest/v1/drama_projects") && options.method === "POST") {
         return Response.json([{ id: "project-123" }]);
@@ -397,13 +473,14 @@ describe("GERSA Drama Creator API", () => {
       request: new Request("https://gersa.example/api/drama/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: "Bearer valid-session" },
-        body: JSON.stringify({ prompt: "Create a Filipino mystery drama", provider: "groq" })
+        body: JSON.stringify({ prompt: "Create a Filipino mystery drama", provider: "gemini" })
       }),
       env: {
         SUPABASE_URL: "https://supabase.example",
         SUPABASE_ANON_KEY: "public-test-key",
+        GEMINI_API_KEY: "test-gemini-key",
         GROQ_API_KEY: "test-groq-key",
-        DEFAULT_AI_PROVIDER: "groq"
+        DEFAULT_AI_PROVIDER: "gemini"
       }
     });
 

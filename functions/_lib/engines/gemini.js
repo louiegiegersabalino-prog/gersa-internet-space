@@ -16,6 +16,17 @@ const GERSA_SYSTEM_INSTRUCTION = [
   "PROMPT QUALITY: Avoid generic advice and unnecessary preambles. Make each prompt specific, visually concrete, and directly usable. Respect requested aspect ratio, duration, number of characters, genre, and platform. If not specified, use practical defaults and label them."
 ].join(" ");
 
+function readRetryAfterSeconds(response) {
+  const value = response.headers.get("retry-after");
+  if (!value) return null;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds > 0) return Math.min(3600, Math.ceil(seconds));
+  const date = Date.parse(value);
+  if (!Number.isFinite(date)) return null;
+  const remaining = Math.ceil((date - Date.now()) / 1000);
+  return remaining > 0 ? Math.min(3600, remaining) : null;
+}
+
 function extractInteractionText(data) {
   if (typeof data?.output_text === "string" && data.output_text.trim()) {
     return data.output_text.trim();
@@ -68,6 +79,7 @@ export async function generateWithGemini({ message, env, conversationHistory = [
               ]
             : message,
           system_instruction: `${GERSA_SYSTEM_INSTRUCTION}\nCURRENT DATE (UTC): ${new Date().toISOString().slice(0, 10)}. Use this date only as the current-date reference; do not infer live news or events without an active research source. Never state a different current date.`,
+          generation_config: { max_output_tokens: 4096 },
           store: false
         })
       }
@@ -98,7 +110,16 @@ export async function generateWithGemini({ message, env, conversationHistory = [
       model
     });
 
-    throw new Error(`Gemini HTTP ${res.status}: ${errorMessage}`);
+    const error = new Error(`Gemini HTTP ${res.status}: ${errorMessage}`);
+    const providerCode = typeof data?.error?.code === "string" &&
+      /^[A-Z0-9_]{1,32}$/i.test(data.error.code)
+        ? data.error.code.toUpperCase()
+        : `GEMINI_HTTP_${res.status}`;
+    error.code = providerCode;
+    error.statusCode = res.status;
+    const retryAfterSeconds = readRetryAfterSeconds(res);
+    if (retryAfterSeconds) error.retryAfterSeconds = retryAfterSeconds;
+    throw error;
   }
 
   if (data?.status && data.status !== "completed") {

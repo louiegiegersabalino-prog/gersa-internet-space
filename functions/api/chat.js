@@ -1,14 +1,12 @@
 import { createProductionOneBrain } from "../_lib/one-brain/production.js";
 import { enforceUsageLimit } from "./_lib/usage-limit.js";
 import { getSupabaseConfig, SUPABASE_CONFIGURATION_ERROR } from "./_lib/supabase-config.js";
+import { persistAssistantMessage } from "./_lib/assistant-message-storage.js";
+import { resolveChatProvider } from "./_lib/provider-policy.js";
+import { readJsonBody } from "./_lib/request-body.js";
+import { createPlatformSpendGuard } from "./_lib/platform-spend-guard.js";
+import { MAX_DECISION_TOKEN_LENGTH } from "../_lib/one-brain/gersa-defense-verifier.js";
 
-const ALLOWED_PROVIDERS = [
-  "gemini",
-  "openai",
-  "anthropic",
-  "claude",
-  "groq"
-];
 const CHAT_PROCESSING_ERROR = "Hindi muna maiproseso ang mensahe mo. Pakisubukan ulit mamaya.";
 
 function responseForOneBrain(result) {
@@ -133,6 +131,9 @@ export async function onRequestPost({ request, env }) {
       return jsonResponse({ error: SUPABASE_CONFIGURATION_ERROR }, { status: 503 });
     }
     const { supabaseUrl, anonKey } = supabaseConfig;
+    const serviceRoleKey = typeof env?.SUPABASE_SERVICE_ROLE_KEY === "string"
+      ? env.SUPABASE_SERVICE_ROLE_KEY.trim()
+      : "";
 
     markStage("authentication");
     const authHeader = request.headers.get("Authorization") || "";
@@ -169,16 +170,19 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
+    const spendGuard = createPlatformSpendGuard({
+      env, supabaseUrl, serviceRoleKey, userId: authUser.id
+    });
+
     markStage("request_validation");
-    let body;
-    try {
-      body = await request.json();
-    } catch {
+    const parsedBody = await readJsonBody(request, 64 * 1024);
+    if (!parsedBody.ok) {
       return jsonResponse(
-        { error: "Invalid request body." },
-        { status: 400 }
+        { error: parsedBody.reason === "too_large" ? "Request body is too large." : "Invalid request body." },
+        { status: parsedBody.status }
       );
     }
+    const body = parsedBody.value;
 
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return jsonResponse(
@@ -186,6 +190,16 @@ export async function onRequestPost({ request, env }) {
         { status: 400 }
       );
     }
+
+    if (body.authorizationToken !== undefined &&
+        body.authorizationToken !== null &&
+        (typeof body.authorizationToken !== "string" ||
+          body.authorizationToken.length > MAX_DECISION_TOKEN_LENGTH)) {
+      return jsonResponse({ error: "Invalid approval token." }, { status: 400 });
+    }
+    const authorizationToken = typeof body.authorizationToken === "string"
+      ? body.authorizationToken.trim()
+      : null;
 
     const message = body.message;
     if (
@@ -199,31 +213,25 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    let provider;
-    if (
-      body.provider === undefined ||
-      body.provider === null ||
-      body.provider === ""
-    ) {
-      provider = (env.DEFAULT_AI_PROVIDER || "gemini")
-        .toLowerCase()
-        .trim();
-    } else {
-      if (typeof body.provider !== "string") {
-        return jsonResponse(
-          { error: "Invalid AI provider." },
-          { status: 400 }
-        );
-      }
-      provider = body.provider.toLowerCase().trim();
-    }
-
-    if (!ALLOWED_PROVIDERS.includes(provider)) {
+    const providerSelection = resolveChatProvider({
+      requestedProvider: body.provider,
+      defaultProvider: env.DEFAULT_AI_PROVIDER || "gemini"
+    });
+    if (!providerSelection.ok) {
+      const invalidRequest = providerSelection.reason === "invalid_request";
+      const unsafeDefault = providerSelection.reason === "unsafe_server_default";
       return jsonResponse(
-        { error: "This AI provider is not supported." },
-        { status: 400 }
+        {
+          error: invalidRequest
+            ? "Invalid AI provider."
+            : unsafeDefault
+              ? "GERSA AI provider configuration is unavailable. Please contact support."
+              : "This AI provider is not enabled for GERSA members."
+        },
+        { status: invalidRequest ? 400 : unsafeDefault ? 503 : 403 }
       );
     }
+    const provider = providerSelection.provider;
 
     let conversationHistory = [];
     if (body.conversationId !== undefined && body.conversationId !== null) {
@@ -235,6 +243,13 @@ export async function onRequestPost({ request, env }) {
           (typeof body.messageId !== "string" || !CONVERSATION_ID_PATTERN.test(body.messageId))) {
         return jsonResponse({ error: "Invalid conversation message." }, { status: 400 });
       }
+    if (body.conversationId && !serviceRoleKey) {
+      return jsonResponse(
+        { error: "Hindi available ang secure chat-history service. Pakisubukan muli mamaya." },
+        { status: 503 }
+      );
+    }
+
       markStage("conversation_history");
       conversationHistory = await loadConversationHistory({
         supabaseUrl,
@@ -261,7 +276,7 @@ export async function onRequestPost({ request, env }) {
 
     markStage("one_brain_processing");
     const brain = await createProductionOneBrain({
-      provider, env, token, supabaseUrl, anonKey
+      provider, env, token, supabaseUrl, anonKey, userId: authUser.id, spendGuard
     });
     const result = await brain.process({
       message: message.trim(),
@@ -269,11 +284,26 @@ export async function onRequestPost({ request, env }) {
         ...(typeof body.sessionId === "string" ? { sessionId: body.sessionId.slice(0, 128) } : {}),
         ...(typeof body.projectId === "string" ? { projectId: body.projectId.slice(0, 128) } : {}),
         conversationHistory
-      }
+      },
+      authorization: authorizationToken
     });
 
+    const responseBody = responseForOneBrain(result);
+    if (body.conversationId) {
+      markStage("assistant_history_persistence");
+      const savedAssistantMessage = await persistAssistantMessage({
+        supabaseUrl,
+        serviceRoleKey,
+        conversationId: body.conversationId,
+        userId: authUser.id,
+        content: responseBody.reply,
+        provider: responseBody.provider
+      });
+      responseBody.assistantMessageId = savedAssistantMessage.id;
+    }
+
     markStage("completed");
-    return jsonResponse(responseForOneBrain(result));
+    return jsonResponse(responseBody);
   } catch (err) {
     console.error("[GERSA CHAT ERROR]", {
       requestId,
@@ -304,14 +334,15 @@ export async function onRequestPost({ request, env }) {
       retryAfterSeconds >= 1 && retryAfterSeconds <= 3600
         ? { "Retry-After": String(retryAfterSeconds) }
         : {};
+    const spendGuardError = String(err?.code || "").startsWith("GERSA_PLATFORM_SPEND_");
     const httpStatus = err?.name === "ImageGenerationError" &&
       Number.isInteger(err.status) && [400, 429, 502, 503].includes(err.status)
         ? err.status
-        : (err?.statusCode === 429 ? 429 : 502);
+        : (err?.statusCode === 429 ? 429 : spendGuardError && err?.statusCode === 503 ? 503 : 502);
 
     return jsonResponse(
       {
-        error: err?.name === "ImageGenerationError"
+        error: err?.name === "ImageGenerationError" || String(err?.code || "").startsWith("GERSA_PLATFORM_SPEND_")
           ? err.message
           : CHAT_PROCESSING_ERROR,
         referenceId: requestId

@@ -63,6 +63,8 @@ export function createOneBrain({ understand, capabilities = {}, authorize } = {}
         await authorize({
           authorization,
           capability: route.capability,
+          message: normalizedMessage,
+          context,
           understanding,
           plan
         }) === true;

@@ -4,7 +4,8 @@ import { runEngine } from "../functions/_lib/engines/index.js";
 const env = {
   GEMINI_API_KEY: "test-gemini-key",
   GEMINI_MODEL: "gemini-test-model",
-  GROQ_API_KEY: "test-groq-key"
+  GROQ_API_KEY: "test-groq-key",
+  GERSA_ALLOW_PROVIDER_FALLBACK: "true"
 };
 
 function geminiError(status, message) {
@@ -137,7 +138,7 @@ describe("GERSA Gemini fallback routing", () => {
     await expect(runEngine({
       provider: "gemini",
       message: "Hello GERSA",
-      env: { ...env, FALLBACK_AI_PROVIDER: "groq" }
+      env: { ...env, GERSA_ALLOW_PROVIDER_FALLBACK: "true", FALLBACK_AI_PROVIDER: "groq" }
     })).resolves.toMatchObject({
       reply: "Configured fallback reply",
       provider: "groq"

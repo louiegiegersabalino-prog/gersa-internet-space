@@ -27,7 +27,7 @@ Use `npm run dev` only when you need the Vite frontend by itself; that command d
 2. In Project Settings → API, copy the Project URL and anon/publishable key.
 3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in your local `.env`.
 4. Run `supabase/schema.sql` in the Supabase SQL Editor.
-5. Apply every SQL migration in `supabase/migrations/` in filename order. This creates the Drama Creator tables, private Storage bucket and policies, and server-side AI usage limits.
+5. Apply only migrations explicitly approved for deployment in `supabase/migrations/`, in filename order. Skip any file marked `PROPOSAL ONLY`; it is not an executable migration. Before applying `20261227000100_server_owned_assistant_messages.sql`, add the encrypted `SUPABASE_SERVICE_ROLE_KEY` Pages Function secret to both Production and Preview, then verify it is present without printing its value. This migration restricts browser inserts to user messages and removes member UPDATE privileges on chat messages.
 6. In Authentication → URL Configuration, add `http://localhost:8788/**` and your deployed Pages URL to the allowed redirect URLs.
 7. Keep email confirmation enabled for a public website.
 
@@ -89,9 +89,14 @@ In the Cloudflare Pages project, open **Settings → Variables and Secrets**. Fo
 
 - `SUPABASE_URL`
 - `SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY` (server-only; required for trusted assistant-history writes and chat-attachment metadata)
 - For each enabled provider, its API key: `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`, and/or `ANTHROPIC_API_KEY`
 
-These are read by Pages Functions from `env`. Set them separately for Production and Preview; changes apply to the relevant Pages Functions runtime and do not need to be provided to the Vite build. Do not expose AI provider keys to Vite or commit them.
+These are read by Pages Functions from `env`. Set them separately for Production and Preview; changes apply to the relevant Pages Functions runtime and do not need to be provided to the Vite build. The service-role key must remain an encrypted Pages Secret and must never be placed in a `VITE_` variable, browser bundle, GitHub Actions build environment, or client-side code. Direct member provider selection for chat and Drama Creator is limited to Gemini. Groq is available only as an automatic fallback when the owner explicitly sets `GERSA_ALLOW_PROVIDER_FALLBACK=true`; leave it unset unless billing and provider access are approved. Do not expose AI provider keys to Vite or commit them.
+
+The optional platform-wide monthly spend guard is disabled by default. To enable it, the owner must set `GERSA_SPEND_GUARD_ENABLED=true`, choose a positive `GERSA_MONTHLY_SPEND_CAP_USD`, and configure `SUPABASE_SERVICE_ROLE_KEY` as a server-only Pages Function secret. It reserves conservative worst-case amounts across all members before Gemini, approved Groq fallback, or Workers AI image calls. Unknown providers/models and missing guard configuration fail closed. Reservations are intentionally not refunded automatically when an upstream outcome is uncertain. Apply `20261227000200_platform_spend_guard.sql` only after review and explicit approval. The guard is not active merely because the code exists.
+
+Approval-required One Brain actions call the separate GERSA Defense verifier adapter. Configure `GERSA_DEFENSE_URL` (HTTPS only) and `GERSA_DEFENSE_SERVICE_TOKEN` as server-only Pages Function secrets only after the separately operated Defense service implements the one-time decision contract: it must consume the opaque decision token and return an approved decision bound to the exact member ID, capability, SHA-256 digest of the canonical message, full request context, structured understanding, and execution plan, decision ID, and expiry (maximum five minutes). The digest uses stable key ordering; changing a project/session target or execution parameter invalidates the approval. Missing configuration, invalid/replayed/expired decisions, or network errors remain `pending_approval`. The adapter is wired, but no live Defense endpoint is present or configured in this repository; do not treat this as an active approval authority yet.
 
 Non-secret runtime values can be declared under the Wrangler `vars` key. A top-level `vars` applies across environments and does not replace the existing top-level Workers AI binding. Pages Wrangler environment overrides are not Workers environment inheritance: if adding an `env.production` or `env.preview` override for non-inheritable configuration such as `vars`, repeat all required non-inheritable bindings there, including the `AI` binding, or deployment validation can fail. The project keeps its current AI binding unchanged and uses separately scoped encrypted Secrets for the Supabase runtime values instead.
 
