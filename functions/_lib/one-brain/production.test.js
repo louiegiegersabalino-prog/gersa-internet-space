@@ -43,11 +43,30 @@ describe("GERSA production One Brain composition", () => {
 
   it("executes approval-required work only after the configured GERSA Defense authority consumes a matching decision", async () => {
     const message = "Perform a consequential action.";
-    const plan = { requiresHumanReview: true, reversible: false };
+    const understanding = {
+      ...understood("question", message),
+      risk: { human_review_required: true, reversible: false },
+      authority: { authorization_required: true }
+    };
+    const plan = {
+      capability: "conversation",
+      steps: [
+        "understand_request",
+        "check_context_and_constraints",
+        "select_specialized_capability",
+        "execute_authorized_work",
+        "validate_result",
+        "prepare_response"
+      ],
+      requiresHumanReview: true,
+      reversible: false
+    };
     const requestDigest = await createDefenseRequestDigest({
       subjectId: "member-1",
       capability: "conversation",
       message,
+      context: null,
+      understanding,
       plan
     });
     const fetchMock = vi.fn().mockResolvedValue(Response.json({
