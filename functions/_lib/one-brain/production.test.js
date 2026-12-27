@@ -17,7 +17,10 @@ describe("GERSA production One Brain composition", () => {
     expect(result.status).toBe("completed");
     expect(result.capability).toBe("conversation");
     expect(result.output.reply.reply).toBe("Hello from engine");
-    expect(runEngineFn).toHaveBeenCalledWith({ provider: "gemini", message: "Hello", env: {}, conversationHistory: [] });
+    expect(runEngineFn).toHaveBeenCalledWith({
+      provider: "gemini", message: "Hello", env: {}, conversationHistory: [],
+      spendGuard: undefined, capability: "chat"
+    });
   });
   it("keeps approval-required work pending without a trusted GERSA Defense verifier", async () => {
     const runEngineFn = vi.fn();
@@ -55,7 +58,9 @@ describe("GERSA production One Brain composition", () => {
       provider: "gemini",
       message: "What is my project?",
       env: {},
-      conversationHistory
+      conversationHistory,
+      spendGuard: undefined,
+      capability: "chat"
     });
   });
 
