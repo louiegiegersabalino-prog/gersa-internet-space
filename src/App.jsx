@@ -861,6 +861,7 @@ export default function App() {
 
         <nav className={mobileMenu ? "nav nav-open" : "nav"}>
           <a href="#features" onClick={() => setMobileMenu(false)}>Features</a>
+          <a href="#platform" onClick={() => setMobileMenu(false)}>Platform</a>
           <a href="#vision" onClick={() => setMobileMenu(false)}>Our vision</a>
           <button className="nav-link" onClick={() => openAuth("login")}>
             <LogIn size={15}/> Log in
@@ -941,6 +942,75 @@ export default function App() {
               <p>Use GERSA AI for chat, image generation and structured drama planning.</p>
             </article>
           </div>
+        </section>
+
+        <section className="platform-showcase section" id="platform">
+          <div className="platform-showcase-heading">
+            <div>
+              <div className="section-kicker">INSIDE THE WORKSPACE</div>
+              <h2>One connected space.<br/><span>Clear tools for real work.</span></h2>
+              <p className="section-intro">GERSA brings its member tools together under one workspace. Here is what is available in the current website and what is still being built.</p>
+            </div>
+            <div className="platform-core-mark" aria-hidden="true"><Atom size={42}/><span>ONE<br/>BRAIN</span></div>
+          </div>
+
+          <div className="platform-architecture" aria-label="GERSA architecture">
+            <article className="platform-layer platform-layer-core">
+              <span className="platform-layer-icon"><Sparkles size={21}/></span>
+              <div><small>THE ORCHESTRATOR</small><h3>GERSA One Brain</h3><p>One shared assistant experience for conversations and connected capabilities.</p></div>
+              <b>CORE</b>
+            </article>
+            <div className="platform-layer-connector" aria-hidden="true"><i/></div>
+            <div className="platform-layer-grid">
+              <article className="platform-layer">
+                <span className="platform-layer-icon"><Cpu size={20}/></span>
+                <div><small>CAPABILITY ENGINES</small><h3>AI & creative tools</h3><p>Chat, image requests, story projects, and video prompt workflows.</p></div>
+              </article>
+              <article className="platform-layer">
+                <span className="platform-layer-icon"><FolderOpen size={20}/></span>
+                <div><small>MEMBER WORKSPACE</small><h3>Files & projects</h3><p>Personal file area and saved creative work, scoped to the signed-in account.</p></div>
+              </article>
+              <article className="platform-layer">
+                <span className="platform-layer-icon"><ShieldCheck size={20}/></span>
+                <div><small>PROTECTION BOUNDARY</small><h3>GERSA Defense</h3><p>Security and authorization are designed as a separate authority—not another AI provider.</p></div>
+              </article>
+            </div>
+          </div>
+
+          <div className="platform-module-heading"><div><div className="section-kicker">CURRENT WEBSITE MODULES</div><h3>What you can open today</h3></div><span>STATUS IS SHOWN HONESTLY</span></div>
+          <div className="platform-module-grid">
+            <article className="platform-module-card">
+              <div className="platform-module-top"><span><Sparkles size={19}/></span><b className="platform-state platform-state-live">Workspace module</b></div>
+              <h4>AI Studio</h4><p>Shared GERSA assistant, provider selection, and saved conversation history.</p>
+              <button onClick={() => openAuth("register")}>Open with a member account <ArrowRight size={14}/></button>
+            </article>
+            <article className="platform-module-card">
+              <div className="platform-module-top"><span><FolderOpen size={19}/></span><b className="platform-state platform-state-live">Workspace module</b></div>
+              <h4>My Files</h4><p>Member file workspace for organizing and accessing personal uploads.</p>
+              <button onClick={() => openAuth("register")}>Explore member access <ArrowRight size={14}/></button>
+            </article>
+            <article className="platform-module-card">
+              <div className="platform-module-top"><span><Layers3 size={19}/></span><b className="platform-state platform-state-live">Workspace module</b></div>
+              <h4>Story & Scene Creator</h4><p>Build and manage structured story and scene projects.</p>
+              <button onClick={() => openAuth("register")}>Explore projects <ArrowRight size={14}/></button>
+            </article>
+            <article className="platform-module-card">
+              <div className="platform-module-top"><span><Video size={19}/></span><b className="platform-state platform-state-limited">Prompt workflow</b></div>
+              <h4>Meta Video Generator</h4><p>Prepare video concepts and prompts. Native video rendering is not claimed as available.</p>
+              <button onClick={() => openAuth("register")}>View workspace <ArrowRight size={14}/></button>
+            </article>
+            <article className="platform-module-card">
+              <div className="platform-module-top"><span><ShieldCheck size={19}/></span><b className="platform-state platform-state-limited">Basic controls</b></div>
+              <h4>Security Center</h4><p>Current account and session controls. Device history and advanced security tools remain in development.</p>
+              <button onClick={() => openAuth("register")}>View account tools <ArrowRight size={14}/></button>
+            </article>
+            <article className="platform-module-card platform-module-future">
+              <div className="platform-module-top"><span><Cpu size={19}/></span><b className="platform-state platform-state-build">In development</b></div>
+              <h4>Local Studio & Compute</h4><p>Hardware detection, Ollama, optional ComfyUI, and temporary cloud compute are planned—not active website features yet.</p>
+              <button onClick={() => openAuth("register")}>Follow GERSA development <ArrowRight size={14}/></button>
+            </article>
+          </div>
+          <div className="platform-truth-note"><ShieldCheck size={17}/><p><b>Built with clear status labels.</b> A visible workspace page does not mean every engine is connected. We will mark each capability as available, limited, in development, or not yet connected as it is verified.</p></div>
         </section>
 
         <section className="vision panel" id="vision">
