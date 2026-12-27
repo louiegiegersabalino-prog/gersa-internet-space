@@ -57,6 +57,71 @@ describe("GERSA provider selection and fallback", () => {
     expect(generateWithGroq).not.toHaveBeenCalled();
   });
 
+  it("reserves the platform budget before the selected provider runs", async () => {
+    generateWithGemini.mockResolvedValue("Gemini answer");
+    const spendGuard = vi.fn().mockResolvedValue({ enabled: true });
+
+    await expect(runEngine({
+      provider: "gemini",
+      message: "Hi",
+      env: {},
+      spendGuard,
+      capability: "chat"
+    })).resolves.toEqual({ reply: "Gemini answer", provider: "gemini" });
+
+    expect(spendGuard).toHaveBeenCalledWith({
+      provider: "gemini",
+      model: "gemini-3.5-flash-lite",
+      capability: "chat"
+    });
+    expect(generateWithGemini).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not call a provider or fallback when the shared budget is exhausted", async () => {
+    const spendGuard = vi.fn().mockRejectedValue(Object.assign(
+      new Error("Monthly platform cap reached"),
+      { code: "GERSA_PLATFORM_SPEND_LIMIT_REACHED", statusCode: 429 }
+    ));
+
+    await expect(runEngine({
+      provider: "gemini",
+      message: "Hi",
+      env: { GERSA_ALLOW_PROVIDER_FALLBACK: "true", GROQ_API_KEY: "test-key" },
+      spendGuard
+    })).rejects.toMatchObject({
+      code: "GERSA_PLATFORM_SPEND_LIMIT_REACHED",
+      statusCode: 429
+    });
+
+    expect(generateWithGemini).not.toHaveBeenCalled();
+    expect(generateWithGroq).not.toHaveBeenCalled();
+  });
+
+  it("reserves a separate worst-case amount before an approved Groq fallback", async () => {
+    generateWithGemini.mockRejectedValue(new Error("Gemini HTTP 503"));
+    generateWithGroq.mockResolvedValue("Groq recovery");
+    const spendGuard = vi.fn().mockResolvedValue({ enabled: true });
+
+    await expect(runEngine({
+      provider: "gemini",
+      message: "Hi",
+      env: { GERSA_ALLOW_PROVIDER_FALLBACK: "true", GROQ_API_KEY: "test-key" },
+      spendGuard,
+      capability: "chat"
+    })).resolves.toEqual({ reply: "Groq recovery", provider: "groq" });
+
+    expect(spendGuard).toHaveBeenNthCalledWith(1, {
+      provider: "gemini",
+      model: "gemini-3.5-flash-lite",
+      capability: "chat"
+    });
+    expect(spendGuard).toHaveBeenNthCalledWith(2, {
+      provider: "groq",
+      model: "openai/gpt-oss-120b",
+      capability: "chat"
+    });
+  });
+
   it("does not silently fall back from an explicitly selected non-Gemini provider", async () => {
     const failure = new Error("OpenAI unavailable");
     const { generateWithOpenAI } = await import("./openai.js");
