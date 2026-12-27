@@ -1,4 +1,6 @@
 import { generateImageForAuthenticatedUser, ImageGenerationError } from "../_lib/image-generation.js";
+import { createOneBrain } from "../_lib/one-brain/core.js";
+import { createCapabilityRegistry } from "../_lib/one-brain/capability-registry.js";
 import { getSupabaseConfig, SUPABASE_CONFIGURATION_ERROR } from "./_lib/supabase-config.js";
 
 const MAX_PROMPT_LENGTH = 4000;
@@ -51,10 +53,42 @@ export async function onRequestPost({ request, env }) {
       }, { status: 400 });
     }
 
-    const result = await generateImageForAuthenticatedUser({
-      prompt: body.prompt, env, token, supabaseUrl, anonKey
+    // Keep this endpoint on the same orchestration path as chat and Drama.
+    // The image handler owns its image-specific quota check before provider work.
+    const brain = createOneBrain({
+      understand: async () => ({
+        primary_intent: "image_generation",
+        original_input: "",
+        needs_user_clarification: false,
+        clarification: { required: false },
+        risk: { human_review_required: false, reversible: true },
+        authority: { authorization_required: false }
+      }),
+      capabilities: createCapabilityRegistry([
+        {
+          id: "image_generation",
+          execute: ({ message }) => generateImageForAuthenticatedUser({
+            prompt: message, env, token, supabaseUrl, anonKey
+          })
+        }
+      ])
     });
-    return Response.json(result);
+
+    const prepared = await brain.prepare({ message: body.prompt.trim() });
+    if (prepared.kind !== "prepared") {
+      return Response.json(
+        { error: "GERSA image generation is not available for this request." },
+        { status: 503 }
+      );
+    }
+    const result = await prepared.execute();
+    if (result.status !== "completed" || !result.output) {
+      return Response.json(
+        { error: "GERSA could not complete the image request." },
+        { status: 502 }
+      );
+    }
+    return Response.json(result.output);
   } catch (error) {
     console.error("[GERSA IMAGE ERROR]", {
       errorName: typeof error?.name === "string" ? error.name.slice(0, 80) : "Error",
