@@ -69,6 +69,14 @@ describe("GERSA One Brain integration safeguards", () => {
     expect(app).toContain('LEGACY_CHAT_MESSAGE_SELECT');
   });
 
+  it("persists assistant turns through the trusted server path, never the browser client", () => {
+    expect(chatApi).toContain("persistAssistantMessage");
+    expect(chatApi).toContain("SUPABASE_SERVICE_ROLE_KEY");
+    expect(chatApi).toContain("assistantMessageId");
+    expect(app).not.toContain('saveChatMessage(\n          conversationId,\n          "assistant"');
+    expect(app).toContain('fetch("/api/chat/attachment"');
+  });
+
   it("keeps Self-Audit isolated behind the server-managed admin role", () => {
     expect(app).toContain('session?.user?.app_metadata?.role === "admin"');
     expect(app).toContain('isAdminRoute && session && isGersaAdmin');
