@@ -58,6 +58,66 @@ GitHub's mergeability metadata was refreshed during this audit. It is a snapshot
 
 A clean mergeability flag is not approval to merge and does not replace CI, diff review, migration review, or owner approval. A dirty state must be resolved on a feature/integration branch before any merge consideration.
 
+
+
+## 2B. Closed PR history and what is already integrated
+
+The closed-PR endpoint returned 84 PRs. Across the 110 current branch names, 83 have at least one closed-PR head match; some branches also have open PRs. Closed does not always mean merged, so inspect the `merged_at` value and PR body.
+
+### Confirmed merged work relevant to current scope
+
+- **#93 — merged 2026-12-22:** integrated One Brain into `/api/chat`, shared chat composer/renderer/history, admin-only Self-Audit, mobile safety, image generation path, conditional Brave research, and video-prompt/manual-handoff behavior. The current `main` source was re-read during this audit and contains `createProductionOneBrain` in `functions/api/chat.js`, image response handling in `src/App.jsx`, `ChatComposer`, `AdminDashboard`, and the One Brain production composition. This means One Brain is already integrated as a bounded server-side orchestrator; it is not merely a standalone unconnected foundation.
+- **#81 — merged:** authenticated One Brain chat adapter; later integration was further consolidated by #93.
+- **#66 — merged:** GERSA Intelligence Engine foundation.
+- **#48 — merged:** dictionary engine main sync. Closed PR #4 explicitly says it was superseded by #48.
+- **#54 — merged:** validated Drama Creator input limits. Closed PR #53 explicitly says it was superseded by #54.
+- **#47 — merged:** Meta AI Video Generator workspace. Closed PR #39 explicitly says it was superseded by #47.
+- **#84 — merged:** AI Media Generator Test Lab.
+- **#103 — merged:** Windows integration test stability.
+
+### Open PRs that appear duplicated or superseded by merged #93
+
+These must not be merged blindly. The merged #93 file list and current `main` source overlap substantially with them:
+
+- #90 admin-only Self-Audit.
+- #91 shared chat composer.
+- #92 unified conversation/admin workspace.
+- #69 One Brain core foundation.
+- #82 One Brain image backend (stacked on #69).
+- #83 automatic image UI (declares dependencies on #69/#82).
+- #86 generated-image attachment persistence.
+- #88 mobile layout safety.
+
+The correct next step is a file-level comparison against current `main` and #93's merged commit. If their code is already present, retain the PR/branch for traceability and mark it superseded rather than merging duplicate changes. If a unique fix is missing, extract only that change into a fresh, small PR.
+
+### Closed but not merged — review for unique, unreleased work
+
+- **#87 — One Brain live-core batch:** closed without merge. Its PR description contains a broad set of features that overlap with #93 (One Brain, image, research, dictionary, history and reliability). Do not assume every line was included; compare its unique diff with current main.
+- **#95 — earlier Smart Router foundation:** closed without merge; later #101 is the current open free-first router candidate.
+- **#100 — central dispatcher prototype:** closed without merge; current main already contains the bounded One Brain core. Treat as research/prototype unless a unique missing capability is found.
+- **#4 — dictionary lookup:** closed without merge and explicitly superseded by merged #48.
+- **#39 — Meta Video workspace:** closed without merge and explicitly superseded by merged #47.
+- **#53 — Drama input limits:** closed without merge and explicitly superseded by merged #54.
+
+### Other current branches
+
+There are 27 branch names in the current 110-branch inventory with no matching closed-PR head in the returned closed-PR page, including the Kimi K3 and temporary cloud-compute research branches, language dictionary work, knowledge-intelligence work, and multiple UI/Drama/My Files experiments. Some of these also have open PRs or may have a PR outside the returned page. Do not delete or archive them without a full PR-history and commit-ancestry check.
+
+## 2C. Current-main One Brain status correction
+
+The earlier PR #69 description said that its foundation alone did not connect to the live chat endpoint. That statement describes PR #69's own scope, not the current repository state after later merges.
+
+Current `main` has a One Brain production composition connected to `/api/chat`:
+- The endpoint authenticates the member, validates the request, checks conversation ownership/history, enforces chat usage limits, then invokes `createProductionOneBrain`.
+- The production composition registers text workflows, conditional Workers AI image generation, video-prompt preparation/manual handoff, and conditional Brave Search research.
+- The frontend handles One Brain image responses and uses a shared composer/message flow.
+- Audio, native document generation, 3D, external automation, and native video rendering remain unconnected according to the merged #93 capability snapshot.
+- The image-attachment migration is present in the merged code path but its live Supabase application remains unverified/not authorized by this audit.
+
+**New P1 audit finding from the merged #93 code audit:** chat quota is consumed before One Brain determines whether the request needs clarification or maps to an unavailable capability. That can consume a chat allowance without executing provider work. Any fix must separate classification/planning from execution or otherwise reserve quota at the correct point; do not simply move the quota call after the current `brain.process()`, because that would run the provider before quota approval.
+
+**Cost-policy gap to re-check on current main:** `functions/api/chat.js` currently lists Gemini, OpenAI, Anthropic/Claude, and Groq in its provider allowlist. The owner-confirmed policy requires that paid/cost-unknown provider use and fallback remain blocked until explicit approval. PR #96/#101 contain candidate policy work but are not merged. Verify the actual deployed provider configuration and UI selection behavior before enabling or claiming any paid provider.
+
 ## 3. Dependency and overlap clusters
 
 ### A. One Brain and image generation
