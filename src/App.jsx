@@ -781,7 +781,7 @@ export default function App() {
 
             {activeSection === "meta-video" && (
               <Suspense fallback={<div className="workspace-module-loading" role="status">Loading Meta Video Generator…</div>}>
-                <MetaVideoGenerator />
+                <MetaVideoGenerator key={session.user.id} userId={session.user.id} />
               </Suspense>
             )}
 
