@@ -196,6 +196,16 @@ export async function onRequestPost({ request, env }) {
       if (!recoveryMessage) throw normalizationError;
 
       failureStage = "provider_recovery";
+      // Scene recovery is a second billable provider invocation. Consume a
+      // second server-side quota unit before making that external request.
+      const recoveryLimitResponse = await enforceUsageLimit({
+        supabaseUrl,
+        token,
+        anonKey,
+        action: "drama"
+      });
+      if (recoveryLimitResponse) return recoveryLimitResponse;
+
       const recoveryResult = await runEngine({
         provider: engineResult.provider || provider,
         message: recoveryMessage,
