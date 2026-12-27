@@ -27,7 +27,7 @@ describe("GERSA Self-Audit current One Brain coverage", () => {
   });
 
   it("checks image generation registration and Cloudflare AI binding without running a paid generation", () => {
-    expect(audit).toContain("Image generation capability and runtime binding");
+    expect(audit).toContain("Image generation One Brain, authentication, quota, and runtime binding");
     expect(audit).toContain("capability-unavailable");
     expect(audit).toContain("Natural Filipino and English image requests");
     expect(production).toContain("generateImageForAuthenticatedUser");
