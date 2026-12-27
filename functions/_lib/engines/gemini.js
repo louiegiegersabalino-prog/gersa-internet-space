@@ -79,6 +79,7 @@ export async function generateWithGemini({ message, env, conversationHistory = [
               ]
             : message,
           system_instruction: `${GERSA_SYSTEM_INSTRUCTION}\nCURRENT DATE (UTC): ${new Date().toISOString().slice(0, 10)}. Use this date only as the current-date reference; do not infer live news or events without an active research source. Never state a different current date.`,
+          generation_config: { max_output_tokens: 4096 },
           store: false
         })
       }
