@@ -1,5 +1,6 @@
 import { generateImageForAuthenticatedUser, ImageGenerationError } from "../_lib/image-generation.js";
 import { getSupabaseConfig, SUPABASE_CONFIGURATION_ERROR } from "./_lib/supabase-config.js";
+import { readJsonBody } from "./_lib/request-body.js";
 
 const MAX_PROMPT_LENGTH = 4000;
 
@@ -36,12 +37,14 @@ export async function onRequestPost({ request, env }) {
       return Response.json({ error: "Your session is invalid. Please sign in again." }, { status: 401 });
     }
 
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return Response.json({ error: "Invalid request body." }, { status: 400 });
+    const parsedBody = await readJsonBody(request, 16 * 1024);
+    if (!parsedBody.ok) {
+      return Response.json(
+        { error: parsedBody.reason === "too_large" ? "Request body is too large." : "Invalid request body." },
+        { status: parsedBody.status }
+      );
     }
+    const body = parsedBody.value;
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return Response.json({ error: "Invalid request data." }, { status: 400 });
     }
