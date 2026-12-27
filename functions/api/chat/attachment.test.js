@@ -35,6 +35,22 @@ describe("chat attachment persistence security", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it("fails closed when the server-only persistence key is missing", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await onRequestPost({
+      request: request({
+        conversationId,
+        messageId,
+        path: `${userId}/Images/image.png`,
+        mimeType: "image/png"
+      }),
+      env: { SUPABASE_URL: env.SUPABASE_URL, SUPABASE_ANON_KEY: env.SUPABASE_ANON_KEY }
+    });
+    expect(response.status).toBe(503);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("rejects a storage path owned by another member before privileged update", async () => {
     const fetchMock = vi.fn().mockResolvedValue(Response.json({ id: userId }));
     vi.stubGlobal("fetch", fetchMock);
