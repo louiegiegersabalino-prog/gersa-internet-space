@@ -10,6 +10,7 @@ import { enforceUsageLimit } from "../_lib/usage-limit.js";
 import { getSupabaseConfig, SUPABASE_CONFIGURATION_ERROR } from "../_lib/supabase-config.js";
 import { resolveChatProvider } from "../_lib/provider-policy.js";
 import { readJsonBody } from "../_lib/request-body.js";
+import { createPlatformSpendGuard } from "../_lib/platform-spend-guard.js";
 
 const MAX_DRAMA_PROMPT_LENGTH = 10000;
 const MAX_DRAMA_LANGUAGE_LENGTH = 100;
@@ -73,6 +74,7 @@ async function insertRows({ supabaseUrl, token, anonKey, table, rows }) {
 export async function onRequestPost({ request, env }) {
   let supabaseUrl = "";
   let anonKey = "";
+  let serviceRoleKey = "";
   let token = "";
   let userId = "";
   let projectId = "";
@@ -86,6 +88,9 @@ export async function onRequestPost({ request, env }) {
     }
     supabaseUrl = supabaseConfig.supabaseUrl;
     anonKey = supabaseConfig.anonKey;
+    serviceRoleKey = typeof env?.SUPABASE_SERVICE_ROLE_KEY === "string"
+      ? env.SUPABASE_SERVICE_ROLE_KEY.trim()
+      : "";
 
     failureStage = "session_verification";
     const authHeader = request.headers.get("Authorization") || "";
@@ -108,6 +113,10 @@ export async function onRequestPost({ request, env }) {
     if (!userId) {
       return jsonError("Unable to verify your GERSA member account.", 401);
     }
+
+    const spendGuard = createPlatformSpendGuard({
+      env, supabaseUrl, serviceRoleKey, userId
+    });
 
     const parsedBody = await readJsonBody(request, 32 * 1024);
     if (!parsedBody.ok) {
@@ -192,7 +201,9 @@ export async function onRequestPost({ request, env }) {
         productionProfile
       }),
       env,
-      jsonMode: true
+      jsonMode: true,
+      spendGuard,
+      capability: "drama"
     });
     failureStage = "response_normalization";
     let drama;
@@ -222,7 +233,9 @@ export async function onRequestPost({ request, env }) {
         provider: engineResult.provider || provider,
         message: recoveryMessage,
         env,
-        jsonMode: true
+        jsonMode: true,
+        spendGuard,
+        capability: "drama_recovery"
       });
       drama = normalizeDramaPackageWithRecoveredScenes(
         engineResult.reply,
@@ -292,13 +305,17 @@ export async function onRequestPost({ request, env }) {
       save_characters: "DRAMA_SAVE_CHARACTERS_FAILED",
       save_scenes: "DRAMA_SAVE_SCENES_FAILED"
     };
-    const providerRateLimited = isProviderRateLimitError(error);
+    const spendGuardBlocked = String(error?.code || "").startsWith("GERSA_PLATFORM_SPEND_");
+    const providerRateLimited = isProviderRateLimitError(error) ||
+      error?.code === "GERSA_PLATFORM_SPEND_LIMIT_REACHED";
     const retryAfterSeconds = Number.isInteger(error?.retryAfterSeconds) && error.retryAfterSeconds > 0
       ? Math.min(3600, error.retryAfterSeconds)
       : null;
     const diagnostic = {
       stage: failureStage,
-      code: providerRateLimited ? "DRAMA_PROVIDER_RATE_LIMITED" : diagnosticCodeByStage[failureStage] || "DRAMA_INTERNAL_ERROR",
+      code: spendGuardBlocked
+        ? error.code
+        : providerRateLimited ? "DRAMA_PROVIDER_RATE_LIMITED" : diagnosticCodeByStage[failureStage] || "DRAMA_INTERNAL_ERROR",
       ...(typeof error?.code === "string" && /^[A-Z0-9_]{1,32}$/.test(error.code)
         ? { detailCode: error.code }
         : {}),
@@ -327,6 +344,14 @@ export async function onRequestPost({ request, env }) {
     console.error("[GERSA DRAMA GENERATION ERROR]", diagnostic);
     if (cleanupFailed) {
       console.error("[GERSA DRAMA CLEANUP ERROR]", { code: "DRAMA_PARTIAL_SAVE_CLEANUP_FAILED" });
+    }
+
+    if (spendGuardBlocked && error?.statusCode !== 429) {
+      return jsonError(
+        "GERSA's shared monthly AI spending guard is unavailable. No drama project was saved.",
+        503,
+        diagnostic
+      );
     }
 
     if (providerRateLimited) {
