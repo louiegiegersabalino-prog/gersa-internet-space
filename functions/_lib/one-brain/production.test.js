@@ -22,7 +22,7 @@ describe("GERSA production One Brain composition", () => {
       spendGuard: undefined, capability: "chat"
     });
   });
-  it("keeps approval-required work pending without a trusted GERSA Defense verifier", async () => {
+  it("keeps approval-required work pending until the trusted GERSA Defense service is configured", async () => {
     const runEngineFn = vi.fn();
     const brain = await createProductionOneBrain({
       provider: "gemini",
