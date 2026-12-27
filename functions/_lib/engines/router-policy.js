@@ -29,6 +29,9 @@ export function classifyProviderFailure(error) {
 }
 
 export function isSafeAutomaticFallbackFailure(error) {
-  return ["rate_limited", "upstream_unavailable", "model_unavailable", "network_error", "region_unavailable"]
+  // A network timeout is ambiguous: the provider may have accepted and billed
+  // the request even though GERSA did not receive a response. Keep it UNKNOWN
+  // for fallback purposes to avoid duplicate work or charges.
+  return ["rate_limited", "upstream_unavailable", "model_unavailable", "region_unavailable"]
     .includes(classifyProviderFailure(error));
 }
