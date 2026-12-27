@@ -1,4 +1,6 @@
 import { runEngine } from "../../_lib/engines/index.js";
+import { createOneBrain } from "../../_lib/one-brain/core.js";
+import { createCapabilityRegistry } from "../../_lib/one-brain/capability-registry.js";
 import {
   buildDramaGenerationMessage,
   buildDramaSceneRecoveryMessage,
@@ -171,6 +173,78 @@ export async function onRequestPost({ request, env }) {
       return jsonError(profileError.message || "Invalid drama production settings.", 400);
     }
 
+    const executeDramaGeneration = async ({ message, context }) => {
+      failureStage = "provider_execution";
+      const engineResult = await runEngine({
+        provider: context.provider,
+        message: buildDramaGenerationMessage({
+          prompt: message,
+          language: context.language,
+          visualStyle: context.visualStyle,
+          sceneCount: context.productionProfile.sceneCount,
+          productionProfile: context.productionProfile
+        }),
+        env: context.env,
+        jsonMode: true
+      });
+
+      failureStage = "response_normalization";
+      let drama;
+      try {
+        drama = normalizeDramaPackage(engineResult.reply, context.productionProfile);
+      } catch (normalizationError) {
+        if (normalizationError?.code !== "DRAMA_MISSING_SCENES") throw normalizationError;
+
+        // Recover only the missing scene list instead of regenerating the entire
+        // project. This keeps the original story and character identities stable.
+        const recoveryMessage = buildDramaSceneRecoveryMessage(engineResult.reply, context.productionProfile);
+        if (!recoveryMessage) throw normalizationError;
+
+        failureStage = "provider_recovery";
+        const recoveryResult = await runEngine({
+          provider: engineResult.provider || context.provider,
+          message: recoveryMessage,
+          env: context.env,
+          jsonMode: true
+        });
+        drama = normalizeDramaPackageWithRecoveredScenes(
+          engineResult.reply,
+          recoveryResult.reply,
+          context.productionProfile
+        );
+      }
+
+      return { drama, provider: engineResult.provider || context.provider };
+    };
+
+    const brain = createOneBrain({
+      understand: async () => ({
+        primary_intent: "drama_creation",
+        original_input: "",
+        needs_user_clarification: false,
+        clarification: { required: false },
+        risk: { human_review_required: false, reversible: true },
+        authority: { authorization_required: false }
+      }),
+      capabilities: createCapabilityRegistry([
+        { id: "drama_generation", execute: executeDramaGeneration }
+      ])
+    });
+
+    // One Brain selects the specialized Drama capability first. Quota is
+    // checked before the capability is allowed to contact the provider.
+    failureStage = "one_brain_preparation";
+    const prepared = await brain.prepare({
+      message: prompt,
+      context: { provider, env, language, visualStyle, productionProfile }
+    });
+    if (prepared.kind !== "prepared") {
+      const error = new Error(prepared.result?.reason || "Drama capability is unavailable.");
+      error.code = "DRAMA_ONE_BRAIN_ROUTE_FAILED";
+      throw error;
+    }
+
+    failureStage = "quota_check";
     const limitResponse = await enforceUsageLimit({
       supabaseUrl,
       token,
@@ -179,45 +253,15 @@ export async function onRequestPost({ request, env }) {
     });
     if (limitResponse) return limitResponse;
 
-    failureStage = "provider_execution";
-    const engineResult = await runEngine({
-      provider,
-      message: buildDramaGenerationMessage({
-        prompt,
-        language,
-        visualStyle,
-        sceneCount: productionProfile.sceneCount,
-        productionProfile
-      }),
-      env,
-      jsonMode: true
-    });
-    failureStage = "response_normalization";
-    let drama;
-    try {
-      drama = normalizeDramaPackage(engineResult.reply, productionProfile);
-    } catch (normalizationError) {
-      if (normalizationError?.code !== "DRAMA_MISSING_SCENES") throw normalizationError;
-
-      // Recover only the missing scene list instead of regenerating the entire
-      // project. This keeps the original story and character identities stable
-      // and substantially reduces the output size for longer runtime presets.
-      const recoveryMessage = buildDramaSceneRecoveryMessage(engineResult.reply, productionProfile);
-      if (!recoveryMessage) throw normalizationError;
-
-      failureStage = "provider_recovery";
-      const recoveryResult = await runEngine({
-        provider: engineResult.provider || provider,
-        message: recoveryMessage,
-        env,
-        jsonMode: true
-      });
-      drama = normalizeDramaPackageWithRecoveredScenes(
-        engineResult.reply,
-        recoveryResult.reply,
-        productionProfile
-      );
+    failureStage = "one_brain_execution";
+    const brainResult = await prepared.execute();
+    if (brainResult.status !== "completed" || !brainResult.output?.drama) {
+      const error = new Error("One Brain could not complete the Drama capability.");
+      error.code = "DRAMA_ONE_BRAIN_EXECUTION_FAILED";
+      throw error;
     }
+    const drama = brainResult.output.drama;
+    const generatedProvider = brainResult.output.provider;
 
     failureStage = "save_project";
     const [project] = await insertRows({
@@ -266,13 +310,16 @@ export async function onRequestPost({ request, env }) {
       episode: { id: episode.id, ...drama.episode },
       characters: savedCharacters,
       scenes: savedScenes,
-      provider: engineResult.provider
+      provider: generatedProvider
     }, { status: 201 });
   } catch (error) {
     const diagnosticCodeByStage = {
       configuration: "DRAMA_CONFIG_FAILED",
       session_verification: "DRAMA_SESSION_FAILED",
       provider_execution: "DRAMA_PROVIDER_FAILED",
+      one_brain_preparation: "DRAMA_ONE_BRAIN_PREPARATION_FAILED",
+      one_brain_execution: "DRAMA_ONE_BRAIN_EXECUTION_FAILED",
+      quota_check: "DRAMA_QUOTA_CHECK_FAILED",
       provider_recovery: "DRAMA_PROVIDER_RECOVERY_FAILED",
       response_normalization: "DRAMA_RESPONSE_INVALID",
       save_project: "DRAMA_SAVE_PROJECT_FAILED",
