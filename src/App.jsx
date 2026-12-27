@@ -1,5 +1,5 @@
 
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   ArrowRight, ShieldCheck, Cloud, Cpu, Layers3, Menu, X, LogIn,
   UserPlus, LogOut, LayoutDashboard, Sparkles, FolderOpen, Settings,
@@ -8,13 +8,17 @@ import {
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { saveGeneratedImage } from "./lib/generated-image-storage";
 import { hydrateChatMessages } from "./lib/chat-message-attachments";
-import MyFiles from "./components/MyFiles";
-import DramaCreator from "./components/DramaCreator";
-import MetaVideoGenerator from "./components/MetaVideoGenerator";
+const MyFiles = lazy(() => import("./components/MyFiles"));
+const DramaCreator = lazy(() => import("./components/DramaCreator"));
+const MetaVideoGenerator = lazy(() => import("./components/MetaVideoGenerator"));
 import ConversationSidebar from "./components/ConversationSidebar";
 import ChatComposer from "./components/ChatComposer";
 import ConversationMessages from "./components/ConversationMessages";
-import AdminDashboard from "./components/AdminDashboard";
+const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
+import {
+  buildWorkspaceSectionUrl,
+  getWorkspaceSectionFromSearch
+} from "./lib/workspace-navigation.js";
 
 const CHAT_MESSAGE_SELECT = "id,role,content,provider,created_at,attachment_path,attachment_mime_type,model";
 const LEGACY_CHAT_MESSAGE_SELECT = "id,role,content,provider,created_at";
@@ -54,7 +58,9 @@ export default function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [activeSection, setActiveSection] = useState("overview");
+  const [activeSection, setActiveSection] = useState(() =>
+    typeof window === "undefined" ? "overview" : getWorkspaceSectionFromSearch(window.location.search)
+  );
   const [transparentChat, setTransparentChat] = useState(() => {
     try { return window.localStorage.getItem("gersa.chat.transparent") !== "false"; }
     catch { return true; }
@@ -98,6 +104,17 @@ export default function App() {
   const chatMessageScrollRef = useRef(null);
   const aiStudioConversationRef = useRef(null);
   const conversationLoadRequestRef = useRef(0);
+
+  useEffect(() => {
+    const syncWorkspaceSection = () => {
+      setActiveSection(getWorkspaceSectionFromSearch(window.location.search));
+      setMobileMenu(false);
+      setProfileMenuOpen(false);
+    };
+
+    window.addEventListener("popstate", syncWorkspaceSection);
+    return () => window.removeEventListener("popstate", syncWorkspaceSection);
+  }, []);
 
   useEffect(() => {
     if (!supabase) {
@@ -174,7 +191,11 @@ export default function App() {
           if (messageError) {
             setHistoryError("Nahanap ang conversation pero hindi ma-load ang messages.");
           } else {
-            setChatMessages(await hydrateChatMessages(messages || [], supabase));
+            const hydratedMessages = await hydrateChatMessages(messages || [], supabase);
+            // The account may change while attachment URLs are being hydrated.
+            // Re-check cancellation before exposing the previous user's messages.
+            if (cancelled) return;
+            setChatMessages(hydratedMessages);
           }
         }
       } catch {
@@ -292,8 +313,22 @@ export default function App() {
     setHistoryLoading(false);
   }
 
+  function navigateWorkspaceSection(section) {
+    const nextUrl = buildWorkspaceSectionUrl(window.location.href, section);
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+      window.history.pushState(
+        { ...(window.history.state || {}), gersaWorkspaceSection: section },
+        "",
+        nextUrl
+      );
+    }
+    setActiveSection(section);
+    setMobileMenu(false);
+  }
+
   function launchCapability(prompt) {
-    setActiveSection("ai");
+    navigateWorkspaceSection("ai");
     setChatMinimized(false);
     setChatInput(prompt);
     setMobileMenu(false);
@@ -338,6 +373,13 @@ export default function App() {
     if (supabase) await supabase.auth.signOut();
     setSession(null);
     setActiveSection("overview");
+    const signedOutUrl = new URL(window.location.href);
+    signedOutUrl.searchParams.delete("workspace");
+    window.history.replaceState(
+      { ...(window.history.state || {}), gersaWorkspaceSection: null },
+      "",
+      `${signedOutUrl.pathname}${signedOutUrl.search}${signedOutUrl.hash}`
+    );
     setChatMessages([]);
   }
 
@@ -506,7 +548,11 @@ export default function App() {
   }
 
   if (isAdminRoute && session && isGersaAdmin) {
-    return <AdminDashboard userEmail={session.user.email || ""} onBack={() => window.location.assign("/")} onSignOut={signOut} />;
+    return (
+      <Suspense fallback={<main className="admin-route-state" role="status">Loading administrator dashboard…</main>}>
+        <AdminDashboard userEmail={session.user.email || ""} onBack={() => window.location.assign("/")} onSignOut={signOut} />
+      </Suspense>
+    );
   }
 
   if (isAdminRoute && session && !isGersaAdmin) {
@@ -555,10 +601,7 @@ export default function App() {
               <button
                 key={id}
                 className={activeSection === id ? "sidebar-link active" : "sidebar-link"}
-                onClick={() => {
-                  setActiveSection(id);
-                  setMobileMenu(false);
-                }}
+                onClick={() => navigateWorkspaceSection(id)}
               >
                 <Icon size={18}/><span>{label}</span>
               </button>
@@ -611,7 +654,7 @@ export default function App() {
                 {profileMenuOpen && <div className="profile-menu" role="menu">
                   <div className="profile-menu-email">{session.user.email}</div>
                   {isGersaAdmin && <button role="menuitem" onClick={() => { setProfileMenuOpen(false); window.location.assign("/admin"); }}>Admin Dashboard</button>}
-                  <button role="menuitem" onClick={() => { setActiveSection("settings"); setProfileMenuOpen(false); }}>Settings</button>
+                  <button role="menuitem" onClick={() => { navigateWorkspaceSection("settings"); setProfileMenuOpen(false); }}>Settings</button>
                   <button role="menuitem" onClick={() => { setProfileMenuOpen(false); signOut(); }}>Sign out</button>
                 </div>}
               </div>
@@ -645,6 +688,12 @@ export default function App() {
                   <button type="button" className="gersa-capability-card" onClick={() => launchCapability("Help me design an automation workflow. Explain the steps and required permissions; do not execute external actions without my approval.")}><span><Settings size={20}/></span><b>Automate Tasks</b><small>Workflow planning</small></button>
                   <button type="button" className="gersa-capability-card" onClick={() => launchCapability("Show me which GERSA One Brain capabilities are currently connected and which are not yet available.")}><span><ShieldCheck size={20}/></span><b>More Tools &amp; Features</b><small>Explore connected capabilities</small></button>
                 </div>
+                <nav className="gersa-workspace-shortcuts" aria-label="Workspace shortcuts">
+                  <button type="button" onClick={() => navigateWorkspaceSection("ai")}><Sparkles size={17}/><span><b>AI Studio</b><small>Start a conversation</small></span><ArrowRight size={14}/></button>
+                  <button type="button" onClick={() => navigateWorkspaceSection("files")}><FolderOpen size={17}/><span><b>My Files</b><small>Open your files</small></span><ArrowRight size={14}/></button>
+                  <button type="button" onClick={() => navigateWorkspaceSection("projects")}><Layers3 size={17}/><span><b>Story &amp; Scene</b><small>Continue a project</small></span><ArrowRight size={14}/></button>
+                  <button type="button" onClick={() => navigateWorkspaceSection("security")}><ShieldCheck size={17}/><span><b>Security Center</b><small>Review account safety</small></span><ArrowRight size={14}/></button>
+                </nav>
                 <div className="gersa-onebrain-footer"><Sparkles size={18}/><b>Powered by GERSA One Brain</b><span>•</span> Smarter. Faster. More Helpful.</div>
               </section>
             </>}
@@ -661,11 +710,23 @@ export default function App() {
               </section>
             )}
 
-            {activeSection === "files" && <MyFiles userId={session.user.id} />}
+            {activeSection === "files" && (
+              <Suspense fallback={<div className="workspace-module-loading" role="status">Loading My Files…</div>}>
+                <MyFiles userId={session.user.id} />
+              </Suspense>
+            )}
 
-            {activeSection === "projects" && <DramaCreator />}
+            {activeSection === "projects" && (
+              <Suspense fallback={<div className="workspace-module-loading" role="status">Loading Story & Scene Creator…</div>}>
+                <DramaCreator />
+              </Suspense>
+            )}
 
-            {activeSection === "meta-video" && <MetaVideoGenerator />}
+            {activeSection === "meta-video" && (
+              <Suspense fallback={<div className="workspace-module-loading" role="status">Loading Meta Video Generator…</div>}>
+                <MetaVideoGenerator />
+              </Suspense>
+            )}
 
             {activeSection === "security" && (
               <section className="workspace-settings-page">
@@ -861,6 +922,7 @@ export default function App() {
 
         <nav className={mobileMenu ? "nav nav-open" : "nav"}>
           <a href="#features" onClick={() => setMobileMenu(false)}>Features</a>
+          <a href="#platform" onClick={() => setMobileMenu(false)}>Platform</a>
           <a href="#vision" onClick={() => setMobileMenu(false)}>Our vision</a>
           <button className="nav-link" onClick={() => openAuth("login")}>
             <LogIn size={15}/> Log in
@@ -941,6 +1003,75 @@ export default function App() {
               <p>Use GERSA AI for chat, image generation and structured drama planning.</p>
             </article>
           </div>
+        </section>
+
+        <section className="platform-showcase section" id="platform">
+          <div className="platform-showcase-heading">
+            <div>
+              <div className="section-kicker">INSIDE THE WORKSPACE</div>
+              <h2>One connected space.<br/><span>Clear tools for real work.</span></h2>
+              <p className="section-intro">GERSA brings its member tools together under one workspace. Here is what is available in the current website and what is still being built.</p>
+            </div>
+            <div className="platform-core-mark" aria-hidden="true"><Atom size={42}/><span>ONE<br/>BRAIN</span></div>
+          </div>
+
+          <div className="platform-architecture" aria-label="GERSA architecture">
+            <article className="platform-layer platform-layer-core">
+              <span className="platform-layer-icon"><Sparkles size={21}/></span>
+              <div><small>THE ORCHESTRATOR</small><h3>GERSA One Brain</h3><p>One shared assistant experience for conversations and connected capabilities.</p></div>
+              <b>CORE</b>
+            </article>
+            <div className="platform-layer-connector" aria-hidden="true"><i/></div>
+            <div className="platform-layer-grid">
+              <article className="platform-layer">
+                <span className="platform-layer-icon"><Cpu size={20}/></span>
+                <div><small>CAPABILITY ENGINES</small><h3>AI & creative tools</h3><p>Chat, image requests, story projects, and video prompt workflows.</p></div>
+              </article>
+              <article className="platform-layer">
+                <span className="platform-layer-icon"><FolderOpen size={20}/></span>
+                <div><small>MEMBER WORKSPACE</small><h3>Files & projects</h3><p>Personal file area and saved creative work, scoped to the signed-in account.</p></div>
+              </article>
+              <article className="platform-layer">
+                <span className="platform-layer-icon"><ShieldCheck size={20}/></span>
+                <div><small>PROTECTION BOUNDARY</small><h3>GERSA Defense</h3><p>Security and authorization are designed as a separate authority—not another AI provider.</p></div>
+              </article>
+            </div>
+          </div>
+
+          <div className="platform-module-heading"><div><div className="section-kicker">CURRENT WEBSITE MODULES</div><h3>What you can open today</h3></div><span>STATUS IS SHOWN HONESTLY</span></div>
+          <div className="platform-module-grid">
+            <article className="platform-module-card">
+              <div className="platform-module-top"><span><Sparkles size={19}/></span><b className="platform-state platform-state-live">Workspace module</b></div>
+              <h4>AI Studio</h4><p>Shared GERSA assistant, provider selection, and saved conversation history.</p>
+              <button onClick={() => openAuth("register")}>Open with a member account <ArrowRight size={14}/></button>
+            </article>
+            <article className="platform-module-card">
+              <div className="platform-module-top"><span><FolderOpen size={19}/></span><b className="platform-state platform-state-live">Workspace module</b></div>
+              <h4>My Files</h4><p>Member file workspace for organizing and accessing personal uploads.</p>
+              <button onClick={() => openAuth("register")}>Explore member access <ArrowRight size={14}/></button>
+            </article>
+            <article className="platform-module-card">
+              <div className="platform-module-top"><span><Layers3 size={19}/></span><b className="platform-state platform-state-live">Workspace module</b></div>
+              <h4>Story & Scene Creator</h4><p>Build and manage structured story and scene projects.</p>
+              <button onClick={() => openAuth("register")}>Explore projects <ArrowRight size={14}/></button>
+            </article>
+            <article className="platform-module-card">
+              <div className="platform-module-top"><span><Video size={19}/></span><b className="platform-state platform-state-limited">Prompt workflow</b></div>
+              <h4>Meta Video Generator</h4><p>Prepare video concepts and prompts. Native video rendering is not claimed as available.</p>
+              <button onClick={() => openAuth("register")}>View workspace <ArrowRight size={14}/></button>
+            </article>
+            <article className="platform-module-card">
+              <div className="platform-module-top"><span><ShieldCheck size={19}/></span><b className="platform-state platform-state-limited">Basic controls</b></div>
+              <h4>Security Center</h4><p>Current account and session controls. Device history and advanced security tools remain in development.</p>
+              <button onClick={() => openAuth("register")}>View account tools <ArrowRight size={14}/></button>
+            </article>
+            <article className="platform-module-card platform-module-future">
+              <div className="platform-module-top"><span><Cpu size={19}/></span><b className="platform-state platform-state-build">In development</b></div>
+              <h4>Local Studio & Compute</h4><p>Hardware detection, Ollama, optional ComfyUI, and temporary cloud compute are planned—not active website features yet.</p>
+              <button onClick={() => openAuth("register")}>Follow GERSA development <ArrowRight size={14}/></button>
+            </article>
+          </div>
+          <div className="platform-truth-note"><ShieldCheck size={17}/><p><b>Built with clear status labels.</b> A visible workspace page does not mean every engine is connected. We will mark each capability as available, limited, in development, or not yet connected as it is verified.</p></div>
         </section>
 
         <section className="vision panel" id="vision">

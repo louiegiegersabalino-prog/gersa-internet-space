@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import DramaProjectEditor from "./DramaProjectEditor";
 
@@ -30,11 +30,15 @@ export default function DramaCreator() {
   const [projectDetails, setProjectDetails] = useState(null);
   const [detailsBusy, setDetailsBusy] = useState(false);
   const [detailsError, setDetailsError] = useState("");
+  const projectListRequestIdRef = useRef(0);
 
   const loadProjects = useCallback(async () => {
+    const requestId = ++projectListRequestIdRef.current;
     if (!supabase) {
-      setProjectsError("Hindi available ang Supabase connection.");
-      setProjectsBusy(false);
+      if (requestId === projectListRequestIdRef.current) {
+        setProjectsError("Hindi available ang Supabase connection.");
+        setProjectsBusy(false);
+      }
       return;
     }
     setProjectsBusy(true);
@@ -45,15 +49,20 @@ export default function DramaCreator() {
         .select("id, title, premise, genre, language, visual_style, status, metadata, created_at")
         .order("created_at", { ascending: false });
       if (queryError) throw queryError;
+      if (requestId !== projectListRequestIdRef.current) return;
       setProjects(Array.isArray(data) ? data : []);
     } catch (queryError) {
+      if (requestId !== projectListRequestIdRef.current) return;
       setProjectsError(queryError.message || "Hindi ma-load ang saved projects.");
     } finally {
-      setProjectsBusy(false);
+      if (requestId === projectListRequestIdRef.current) setProjectsBusy(false);
     }
   }, []);
 
-  useEffect(() => { loadProjects(); }, [loadProjects]);
+  useEffect(() => {
+    loadProjects();
+    return () => { projectListRequestIdRef.current += 1; };
+  }, [loadProjects]);
 
   async function deleteProject(project) {
     if (!supabase || deleteBusy || !project?.id) return;
