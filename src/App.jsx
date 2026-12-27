@@ -191,7 +191,11 @@ export default function App() {
           if (messageError) {
             setHistoryError("Nahanap ang conversation pero hindi ma-load ang messages.");
           } else {
-            setChatMessages(await hydrateChatMessages(messages || [], supabase));
+            const hydratedMessages = await hydrateChatMessages(messages || [], supabase);
+            // The account may change while attachment URLs are being hydrated.
+            // Re-check cancellation before exposing the previous user's messages.
+            if (cancelled) return;
+            setChatMessages(hydratedMessages);
           }
         }
       } catch {
