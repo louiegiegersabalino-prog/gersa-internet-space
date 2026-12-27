@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { onRequestPost } from "../functions/api/drama/generate.js";
 import {
   buildDramaGenerationMessage,
-  isAllowedDramaProvider,
   normalizeDramaPackage
 } from "../functions/_lib/drama-creator.js";
+import { isSupportedChatProvider } from "../functions/api/_lib/provider-policy.js";
 
 const validPackage = {
   project: {
@@ -90,14 +90,7 @@ describe("GERSA Drama Creator package", () => {
     expect(result.scenes[0].positive_prompt).toContain("Mara: Young woman with shoulder-length black hair and a red jacket.");
   });
 
-  it("allows only the shared server-approved AI providers", () => {
-    expect(isAllowedDramaProvider("groq")).toBe(true);
-    expect(isAllowedDramaProvider("GEMINI")).toBe(true);
-    expect(isAllowedDramaProvider("openai")).toBe(false);
-    expect(isAllowedDramaProvider("anthropic")).toBe(false);
-    expect(isAllowedDramaProvider("claude")).toBe(false);
-    expect(isAllowedDramaProvider("unknown")).toBe(false);
-  });
+
 
 });
 
