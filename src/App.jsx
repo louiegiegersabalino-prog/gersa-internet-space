@@ -416,8 +416,12 @@ export default function App() {
       }
 
       if (!response.ok) {
+        const errorMessage = result.error || `Hindi nakasagot ang GERSA AI. (HTTP ${response.status})`;
+        const referenceId = typeof result.referenceId === "string"
+          ? result.referenceId
+          : response.headers.get("X-Request-Id");
         throw new Error(
-          result.error || `Hindi nakasagot ang GERSA AI. (HTTP ${response.status})`
+          referenceId ? `${errorMessage} (Reference ID: ${referenceId})` : errorMessage
         );
       }
 
