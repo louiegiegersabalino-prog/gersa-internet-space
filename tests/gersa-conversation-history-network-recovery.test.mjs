@@ -37,7 +37,7 @@ describe("GERSA conversation history network recovery", () => {
   });
   it("re-checks account cancellation after asynchronous attachment hydration", () => {
     const start = appSource.indexOf("async function restoreConversationHistory()");
-    const end = appSource.indexOf("\\n    }\\n\\n    restoreConversationHistory();", start);
+    const end = appSource.indexOf(String.fromCharCode(10) + "    }" + String.fromCharCode(10) + String.fromCharCode(10) + "    restoreConversationHistory();", start);
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
 
