@@ -106,3 +106,18 @@ describe("GERSA Media Lab account isolation", () => {
     expect(mediaSource).not.toContain('localStorage.setItem(STORAGE_KEY, JSON.stringify(next))');
   });
 });
+
+
+describe("GERSA My Files preview request isolation", () => {
+  it("invalidates previews when another preview starts or the preview closes", () => {
+    expect(myFilesSource).toContain("const previewRequestIdRef = useRef(0)");
+    expect(myFilesSource).toContain("const previewRequestId = ++previewRequestIdRef.current");
+    expect(myFilesSource).toContain("previewRequestIdRef.current += 1");
+    expect(myFilesSource).toContain("previewRequestIdRef.current !== previewRequestId");
+  });
+
+  it("invalidates pending previews when the account or folder context changes", () => {
+    expect(myFilesSource).toContain("previewRequestIdRef.current += 1;\n    closePreview();");
+    expect(myFilesSource).toContain("loadRequestIdRef.current += 1;\n      previewRequestIdRef.current += 1;");
+  });
+});
