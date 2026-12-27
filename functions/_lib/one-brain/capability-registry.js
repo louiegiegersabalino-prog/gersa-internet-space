@@ -1,3 +1,5 @@
+const ALWAYS_REQUIRES_APPROVAL = new Set(["system", "automation"]);
+
 const CATALOG = Object.freeze([
   ["conversation", "Conversation", "core"],
   ["research", "Research", "knowledge"],
@@ -36,7 +38,9 @@ export function createCapabilityRegistry(initial = []) {
 
     handlers.set(id, Object.freeze({
       execute: descriptor.execute,
-      requiresApproval: descriptor.requiresApproval === true
+      // Sensitive system and automation capabilities always require a
+      // trusted server-side approval verifier, even if a caller omits the flag.
+      requiresApproval: descriptor.requiresApproval === true || ALWAYS_REQUIRES_APPROVAL.has(id)
     }));
     return registry;
   }
