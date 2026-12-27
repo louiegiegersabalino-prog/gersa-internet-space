@@ -1,6 +1,5 @@
 import { normalizeDramaScenePlan, summarizeDramaSceneRuntime } from "./drama-scene-builder.js";
-
-const ALLOWED_PROVIDERS = ["gemini", "openai", "anthropic", "claude", "groq"];
+import { isSupportedChatProvider } from "../api/_lib/provider-policy.js";
 
 export function buildDramaGenerationMessage({ prompt, language, visualStyle, sceneCount, productionProfile }) {
   const resolvedSceneCount = Number.isInteger(sceneCount)
@@ -360,6 +359,5 @@ export function normalizeDramaPackage(raw, productionProfile = null) {
   };
 }
 
-export function isAllowedDramaProvider(provider) {
-  return typeof provider === "string" && ALLOWED_PROVIDERS.includes(provider);
-}
+// Backward-compatible name; the shared server policy is the single source of truth.
+export const isAllowedDramaProvider = isSupportedChatProvider;
