@@ -27,6 +27,21 @@ function request(body = { message: "Hello GERSA" }, token = "member-session") {
   });
 }
 
+function completedResult(capability = "conversation") {
+  return {
+    status: "completed",
+    capability,
+    version: "1",
+    output: { reply: { reply: "Answer", provider: "gemini" } }
+  };
+}
+
+function readyBrain(capability = "conversation", execute = vi.fn().mockResolvedValue(completedResult(capability))) {
+  const prepared = { kind: "prepared", capability, execute };
+  const prepare = vi.fn().mockResolvedValue(prepared);
+  return { brain: { prepare }, prepare, execute, prepared };
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.mocked(createProductionOneBrain).mockReset();
@@ -60,8 +75,11 @@ describe("GERSA chat endpoint security and request handling", () => {
     expect(createProductionOneBrain).not.toHaveBeenCalled();
   });
 
-  it("fails closed when quota enforcement rejects the request", async () => {
+  it("prepares the request first but never executes when chat quota enforcement rejects it", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
+    const execute = vi.fn();
+    const { brain, prepare } = readyBrain("conversation", execute);
+    vi.mocked(createProductionOneBrain).mockResolvedValue(brain);
     vi.mocked(enforceUsageLimit).mockResolvedValue(
       Response.json({ error: "Pansamantalang hindi available ang serbisyo." }, { status: 503 })
     );
@@ -70,7 +88,94 @@ describe("GERSA chat endpoint security and request handling", () => {
 
     expect(response.status).toBe(503);
     expect(response.headers.get("X-Request-Id")).toBeTruthy();
-    expect(createProductionOneBrain).not.toHaveBeenCalled();
+    expect(prepare).toHaveBeenCalledTimes(1);
+    expect(enforceUsageLimit).toHaveBeenCalledWith({
+      supabaseUrl: env.SUPABASE_URL,
+      token: "member-session",
+      anonKey: env.SUPABASE_ANON_KEY,
+      action: "chat"
+    });
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it("does not consume quota when One Brain only needs clarification", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
+    const brain = {
+      prepare: vi.fn().mockResolvedValue({
+        kind: "result",
+        result: {
+          status: "needs_clarification",
+          capability: null,
+          version: "1"
+        }
+      })
+    };
+    vi.mocked(createProductionOneBrain).mockResolvedValue(brain);
+
+    const response = await onRequestPost({ request: request(), env });
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.oneBrainStatus).toBe("needs_clarification");
+    expect(enforceUsageLimit).not.toHaveBeenCalled();
+  });
+
+  it("does not consume quota when the requested capability is unavailable", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
+    const brain = {
+      prepare: vi.fn().mockResolvedValue({
+        kind: "result",
+        result: {
+          status: "capability_unavailable",
+          capability: "audio",
+          version: "1"
+        }
+      })
+    };
+    vi.mocked(createProductionOneBrain).mockResolvedValue(brain);
+
+    const response = await onRequestPost({ request: request(), env });
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.oneBrainStatus).toBe("capability_unavailable");
+    expect(enforceUsageLimit).not.toHaveBeenCalled();
+  });
+
+  it("uses only the image quota for image-generation capabilities", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
+    const { brain, execute } = readyBrain("image_generation", vi.fn().mockResolvedValue({
+      ...completedResult("image_generation"),
+      output: { image: "aGVsbG8=", mimeType: "image/png", model: "test-model" }
+    }));
+    vi.mocked(createProductionOneBrain).mockResolvedValue(brain);
+
+    const response = await onRequestPost({ request: request({ message: "Generate an image of a tree." }), env });
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.image).toBe("aGVsbG8=");
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(enforceUsageLimit).not.toHaveBeenCalled();
+  });
+
+  it("checks chat quota before executing text capabilities", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
+    const order = [];
+    const { brain } = readyBrain("conversation", vi.fn(async () => {
+      order.push("execute");
+      return completedResult("conversation");
+    }));
+    vi.mocked(createProductionOneBrain).mockResolvedValue(brain);
+    vi.mocked(enforceUsageLimit).mockImplementation(async () => {
+      order.push("quota");
+      return null;
+    });
+
+    const response = await onRequestPost({ request: request(), env });
+
+    expect(response.status).toBe(200);
+    expect(order).toEqual(["quota", "execute"]);
   });
 
   it("rejects oversized messages before quota or AI processing", async () => {
@@ -85,15 +190,14 @@ describe("GERSA chat endpoint security and request handling", () => {
     expect(enforceUsageLimit).not.toHaveBeenCalled();
     expect(createProductionOneBrain).not.toHaveBeenCalled();
   });
+
   it("preserves provider rate limits and Retry-After without exposing provider errors", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
     vi.mocked(enforceUsageLimit).mockResolvedValue(null);
-    const brain = {
-      process: vi.fn().mockRejectedValue(Object.assign(
-        new Error("private provider diagnostic"),
-        { code: "GROQ_HTTP_429", statusCode: 429, retryAfterSeconds: 75 }
-      ))
-    };
+    const { brain } = readyBrain("conversation", vi.fn().mockRejectedValue(Object.assign(
+      new Error("private provider diagnostic"),
+      { code: "GROQ_HTTP_429", statusCode: 429, retryAfterSeconds: 75 }
+    )));
     vi.mocked(createProductionOneBrain).mockResolvedValue(brain);
 
     const response = await onRequestPost({ request: request(), env });
@@ -105,8 +209,6 @@ describe("GERSA chat endpoint security and request handling", () => {
     expect(body.error).not.toContain("private provider diagnostic");
     expect(body.referenceId).toBeTruthy();
   });
-
-
 
   it("loads only owner-scoped prior turns and preserves older repeated prompts", async () => {
     const conversationId = "123e4567-e89b-42d3-a456-426614174000";
@@ -120,14 +222,7 @@ describe("GERSA chat endpoint security and request handling", () => {
       ]));
     vi.stubGlobal("fetch", fetchMock);
     vi.mocked(enforceUsageLimit).mockResolvedValue(null);
-    const brain = {
-      process: vi.fn().mockResolvedValue({
-        status: "completed",
-        capability: "conversation",
-        version: "1",
-        output: { reply: { reply: "Answer", provider: "gemini" } }
-      })
-    };
+    const { brain, prepare } = readyBrain("conversation");
     vi.mocked(createProductionOneBrain).mockResolvedValue(brain);
 
     const response = await onRequestPost({
@@ -136,7 +231,7 @@ describe("GERSA chat endpoint security and request handling", () => {
     });
 
     expect(response.status).toBe(200);
-    const history = brain.process.mock.calls[0][0].context.conversationHistory;
+    const history = prepare.mock.calls[0][0].context.conversationHistory;
     expect(history).toEqual([
       { role: "user", content: "Repeat this" },
       { role: "assistant", content: "Earlier answer" }
