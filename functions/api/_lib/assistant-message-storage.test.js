@@ -38,7 +38,7 @@ describe("trusted assistant message persistence", () => {
       conversationId: "123e4567-e89b-42d3-a456-426614174000",
       userId: "member-1",
       content: "Reply"
-    })).rejects.toThrow("not configured");
+    })).rejects.toMatchObject({ code: "CHAT_PERSISTENCE_NOT_CONFIGURED" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
