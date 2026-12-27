@@ -78,6 +78,10 @@ describe("GERSA One Brain integration safeguards", () => {
     expect(app).toContain('fetch("/api/chat/attachment"');
   });
 
+  it("keeps the Supabase service-role secret out of browser source", () => {
+    expect(app).not.toContain("SUPABASE_SERVICE_ROLE_KEY");
+  });
+
   it("shows a safe request reference when the chat API returns an error", () => {
     expect(app).toContain('response.headers.get("X-Request-Id")');
     expect(app).toContain("Reference ID:");
