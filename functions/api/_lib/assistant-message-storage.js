@@ -7,7 +7,7 @@ export async function persistAssistantMessage({
   provider
 }) {
   if (!serviceRoleKey || typeof serviceRoleKey !== "string") {
-    throw new Error("Trusted chat persistence is not configured.");
+    throw Object.assign(new Error("Trusted chat persistence is not configured."), { code: "CHAT_PERSISTENCE_NOT_CONFIGURED" });
   }
   if (
     typeof conversationId !== "string" ||
@@ -36,14 +36,14 @@ export async function persistAssistantMessage({
   });
 
   if (!response.ok) {
-    throw new Error("Trusted assistant history could not be saved.");
+    throw Object.assign(new Error("Trusted assistant history could not be saved."), { code: "ASSISTANT_HISTORY_SAVE_FAILED" });
   }
 
   const rows = await response.json();
   const id = Array.isArray(rows) && typeof rows[0]?.id === "string"
     ? rows[0].id
     : null;
-  if (!id) throw new Error("Trusted assistant history returned no message ID.");
+  if (!id) throw Object.assign(new Error("Trusted assistant history returned no message ID."), { code: "ASSISTANT_HISTORY_ID_MISSING" });
 
   // Conversation ordering is helpful but secondary to the authoritative
   // message insert. Keep a timestamp failure from discarding a saved reply.
