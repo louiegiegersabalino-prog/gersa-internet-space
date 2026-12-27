@@ -16,6 +16,17 @@ const GERSA_SYSTEM_INSTRUCTION = [
   "PROMPT QUALITY: Avoid generic advice and unnecessary preambles. Make each prompt specific, visually concrete, and directly usable. Respect requested aspect ratio, duration, number of characters, genre, and platform. If not specified, use practical defaults and label them."
 ].join(" ");
 
+function readRetryAfterSeconds(response) {
+  const value = response.headers.get("retry-after");
+  if (!value) return null;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds > 0) return Math.min(3600, Math.ceil(seconds));
+  const date = Date.parse(value);
+  if (!Number.isFinite(date)) return null;
+  const remaining = Math.ceil((date - Date.now()) / 1000);
+  return remaining > 0 ? Math.min(3600, remaining) : null;
+}
+
 function extractInteractionText(data) {
   if (typeof data?.output_text === "string" && data.output_text.trim()) {
     return data.output_text.trim();
@@ -98,7 +109,12 @@ export async function generateWithGemini({ message, env, conversationHistory = [
       model
     });
 
-    throw new Error(`Gemini HTTP ${res.status}: ${errorMessage}`);
+    const error = new Error(`Gemini HTTP ${res.status}: ${errorMessage}`);
+    error.code = `GEMINI_HTTP_${res.status}`;
+    error.statusCode = res.status;
+    const retryAfterSeconds = readRetryAfterSeconds(res);
+    if (retryAfterSeconds) error.retryAfterSeconds = retryAfterSeconds;
+    throw error;
   }
 
   if (data?.status && data.status !== "completed") {
