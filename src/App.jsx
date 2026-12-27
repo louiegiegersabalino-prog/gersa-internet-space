@@ -104,6 +104,8 @@ export default function App() {
   const chatMessageScrollRef = useRef(null);
   const aiStudioConversationRef = useRef(null);
   const conversationLoadRequestRef = useRef(0);
+  const authGenerationRef = useRef(0);
+  const authUserIdRef = useRef(null);
 
   useEffect(() => {
     const syncWorkspaceSection = () => {
@@ -122,18 +124,37 @@ export default function App() {
       return;
     }
 
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setAuthReady(true);
-    }).catch(() => setAuthReady(true));
+    let authEventReceived = false;
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
+    const applySession = next => {
+      const nextUserId = next?.user?.id || null;
+      if (authUserIdRef.current !== nextUserId) {
+        authGenerationRef.current += 1;
+        authUserIdRef.current = nextUserId;
+        conversationLoadRequestRef.current += 1;
+        setChatBusy(false);
+        setChatBusyMode(null);
+        setChatInput("");
+      }
       setSession(next);
       setAuthReady(true);
+    };
+
+    // Subscribe before reading the initial session. If an auth event arrives
+    // first, it wins over a slower getSession() response.
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
+      authEventReceived = true;
+      applySession(next);
       if (next) {
         setAuthOpen(false);
         setNotice("");
       }
+    });
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!authEventReceived) applySession(data.session);
+    }).catch(() => {
+      if (!authEventReceived) setAuthReady(true);
     });
 
     return () => listener.subscription.unsubscribe();
@@ -407,6 +428,16 @@ export default function App() {
       return;
     }
 
+    if (!session?.user?.id) {
+      setChatMessages(current => [...current, { role: "assistant", text: "Mag-login muli para magamit ang GERSA AI." }]);
+      return;
+    }
+
+    const requestGeneration = authGenerationRef.current;
+    const requestUserId = session.user.id;
+    const isCurrentRequest = () => authGenerationRef.current === requestGeneration &&
+      authUserIdRef.current === requestUserId;
+
     setChatInput("");
     setChatBusy(true);
     setChatBusyMode("chat");
@@ -419,8 +450,13 @@ export default function App() {
     try {
       let conversationId = activeConversationId;
       if (!conversationId) conversationId = await createConversation(message);
+      if (!isCurrentRequest()) return;
+
       const currentMessageId = await saveChatMessage(conversationId, "user", message);
+      if (!isCurrentRequest()) return;
+
       const { data, error } = await supabase.auth.getSession();
+      if (!isCurrentRequest()) return;
 
       if (error) throw error;
 
@@ -446,6 +482,7 @@ export default function App() {
 
       const contentType = response.headers.get("content-type") || "";
       const responseText = await response.text();
+      if (!isCurrentRequest()) return;
 
       let result;
       try {
@@ -471,20 +508,23 @@ export default function App() {
       let storageStatus = null;
       let savedImage = null;
       if (typeof result.image === "string" && result.image.trim()) {
+        if (!isCurrentRequest()) return;
         imageDataUrl = `data:${result.mimeType || "image/png"};base64,${result.image}`;
         storageStatus = "Saved to My Files / Images.";
         try {
           savedImage = await saveGeneratedImage({
             supabase,
-            userId: session.user.id,
+            userId: requestUserId,
             imageBase64: result.image
           });
+          if (!isCurrentRequest()) return;
         } catch (storageError) {
           console.error("[GERSA IMAGE STORAGE]", { code: "IMAGE_STORAGE_SAVE_FAILED" });
           storageStatus = "Image generated, but could not be saved to My Files. You can still download it below.";
         }
       }
 
+      if (!isCurrentRequest()) return;
       try {
         await saveChatMessage(
           conversationId,
@@ -509,6 +549,7 @@ export default function App() {
         await saveChatMessage(conversationId, "assistant", reply, result.provider || null);
       }
 
+      if (!isCurrentRequest()) return;
       setChatMessages(current => [
         ...current,
         {
@@ -526,6 +567,7 @@ export default function App() {
       ]);
 
     } catch (error) {
+      if (!isCurrentRequest()) return;
       setChatMessages(current => [
         ...current,
         {
@@ -535,8 +577,10 @@ export default function App() {
       ]);
       setHistoryError("May problema sa pag-save o pagproseso ng usapan. Pakisubukan muli.");
     } finally {
-      setChatBusy(false);
-      setChatBusyMode(null);
+      if (isCurrentRequest()) {
+        setChatBusy(false);
+        setChatBusyMode(null);
+      }
     }
   }
 
