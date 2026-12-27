@@ -1,113 +1,116 @@
 # GERSA Internet Space
 
-GERSA Internet Space is a React + Vite web workspace with Supabase authentication and modular features including GERSA AI, Story & Scene Creator, AI Studio, and My Files. Some server-backed features require their Cloudflare and Supabase resources to be configured before they can operate.
+**GERSA Internet Space** is the web platform (the body) of the GERSA ecosystem. The intended architecture has one task orchestrator—**GERSA One Brain**—with **GERSA Defense** independently enforcing authorization, policy, risk, and operation controls. AI providers and specialist engines are bounded components, not separate authorities.
 
-## Requirements
+> **Source of truth:** [GERSA Complete Master Blueprint](docs/GERSA_COMPLETE_MASTER_BLUEPRINT.md). This README is the project entry point and practical guide; it does not replace the blueprint.
 
-- Node.js 20 or newer
-- Git and a GitHub account
-- Cloudflare Pages account
-- Supabase project
+## Project status
 
-## 1. Local development
+This repository is an active development project. Do not interpret a feature card, route, branch name, PR title, design document, or successful build as proof that a complete user workflow works.
+
+Implementation states are maintained in [Blueprint Implementation Status](docs/GERSA_BLUEPRINT_IMPLEMENTATION_STATUS.md):
+- `VERIFIED_IMPLEMENTED` — required code and relevant automated/runtime checks passed.
+- `IMPLEMENTED_UNVERIFIED` — implementation exists, but required verification is incomplete.
+- `PARTIAL` — only part of the intended workflow is implemented.
+- `DESIGNED_ONLY` — requirements/specification exist without a complete executable implementation.
+- `RESEARCH_ONLY` — feasibility research only; no operational integration implied.
+- `BLOCKED` — waiting for access, approval, compatible hardware, provider, or another dependency.
+- `NOT_STARTED` — no meaningful implementation evidence found.
+
+**Current integration caution (2026-12-27):** documentation reconciliation and multiple feature PRs are still in progress. Draft PRs are not part of `main` until merged. Confirm the current PR and CI state before relying on candidate code. The exact production deployment and live Supabase migration state must be checked separately.
+
+## Architecture at a glance
+
+| Layer | Responsibility |
+| --- | --- |
+| GERSA Internet Space | Web interface, accounts, workspaces, projects, files, and member experience. |
+| GERSA One Brain | Sole task orchestrator: understands intent, plans, selects bounded capabilities, and coordinates execution. |
+| GERSA Defense | Independent policy, authorization, risk, approval, audit, operation, failure, and recovery authority. |
+| Specialist Registry / Engines | Reusable role instructions and bounded chat, image, video, file, research, coding, and creation capabilities. |
+| Providers | Optional model/runtime adapters selected under capability, privacy, availability, quota, and cost rules. |
+| Knowledge & Memory | Permission-aware, source-tracked knowledge and consent-governed user memory. |
+| Local Studio | Optional secured local bridge for Ollama, hardware discovery, local files, and local execution. |
+| Optional Compute | Approval- and quota-controlled temporary compute; never assume free GPU access or guaranteed capacity. |
+
+### Core architecture rules
+
+1. One Brain is the only task orchestrator. Do not create competing routers in pages or endpoint handlers.
+2. GERSA Defense independently enforces authorization. Model confidence is never permission.
+3. Every capability has explicit input/output contracts, validation, limits, errors, cost/resource policy, tests, and status.
+4. Unknown outcomes remain `UNKNOWN` until reconciled. A timeout does not prove an operation failed; cancellation is not complete until confirmed.
+5. Hardware inspection is read-only first. Downloads, installation, drivers, services, system/security changes, paid resources, and external side effects require specific approval.
+6. No production secrets/configuration changes, live migrations, merges, or production deployments without separate explicit approval.
+7. Preserve working code and user data. Prefer small additive changes, isolated branches, tests, and draft PRs.
+
+## Product scope
+
+The complete scope is defined in the master blueprint. Major capability families include:
+
+- Public website, authentication, responsive member workspace, navigation, and account-scoped data.
+- One Brain orchestration, provider/capability registry, cost-aware routing, and honest capability reporting.
+- GERSA Defense: evidence, risk, authorization, approval binding, operation lifecycle, audit, idempotency, failure reconciliation, and recovery.
+- Chat, conversation history, My Files, projects, image generation, Story & Scene / Drama creation, video workflows, research, coding, documents, and data tools.
+- Filipino-first and multilingual language understanding, Filipino-English dictionary, reviewed persistent knowledge, and consent-governed memory.
+- GERSA Local Studio with Ollama, resource monitoring, SQLite operation records, safe local API, and recovery.
+- Read-only automatic hardware detection and compatibility-gated Smart Installer; optional ComfyUI only on compatible hardware.
+- Optional Google Colab / temporary cloud compute under explicit approval, quotas, job contracts, artifact validation, and cost ceilings.
+- Kimi K3 disk-streaming is research-only until independently validated on actual hardware and repeatable benchmarks.
+- Specialist Registry roles are bounded instruction profiles, not autonomous agents with independent authority.
+- Global Language & Creation Engine: natural-language creation for non-programmers across writing, software, image, video, audio, documents, data, design, engineering concepts, and authorized automation—with safety and professional-review limits.
+
+## Technology and repository
+
+- React 18 + Vite 6
+- Supabase JS for authentication/data access
+- Cloudflare Pages and Pages Functions
+- Vitest for automated tests
+- Wrangler for local Pages runtime and deployment tooling
+
+Primary code areas:
+- `src/` — frontend application and UI.
+- `functions/` — Cloudflare Pages API routes and server-side helpers.
+- `supabase/` — schema and ordered SQL migrations.
+- `tests/` — automated tests (some tests may also be colocated with modules).
+- `.github/workflows/` — CI and guarded preview/deployment workflows.
+- `scripts/` — build/deployment and repository utilities.
+- `docs/` — canonical blueprint, status, architecture, audits, and operational guides.
+
+Do not move existing files without first checking import paths, route discovery, tests, migration order, and deployment behavior. Follow [Repository File Governance](docs/GERSA_REPOSITORY_FILE_GOVERNANCE.md).
+
+## Local development
+
+Requirements: Node.js 20+, npm, Git. Cloudflare Pages Functions and authenticated API flows also require valid local Supabase/provider configuration.
 
 ```bash
 npm install
 cp .env.example .env
+cp .dev.vars.example .dev.vars
+```
+
+Set only local development values:
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY` (publishable/legacy anon key only)
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
+- Provider keys only for providers explicitly enabled in the local environment.
+
+Run the frontend alone:
+
+```bash
+npm run dev
+```
+
+Run the frontend with Cloudflare Pages Functions:
+
+```bash
 npm run dev:pages
 ```
 
-Set the browser-safe `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` values in `.env`. For local Pages Functions, copy `.dev.vars.example` to `.dev.vars` and set the matching server-side Supabase values and any AI provider keys you use. `npm run dev:pages` builds the frontend and starts the site together with `functions/` under Wrangler; it requires working Supabase credentials and provider keys for authenticated API calls. Wrangler serves the Functions locally; local image generation is not enabled by default.
+`npm run dev` does not serve Pages Functions. `npm run dev:pages` builds first and runs Wrangler Pages locally; it requires valid local configuration for authenticated server-backed flows. Local image generation requires a Workers AI binding and is not enabled by default.
 
-Use `npm run dev` only when you need the Vite frontend by itself; that command does not serve the `/api` Pages Functions. Local image generation needs a configured Workers AI binding and is not enabled by default in Wrangler.
+## Verification
 
-## 2. Supabase setup
-
-1. Create a project at https://supabase.com/dashboard.
-2. In Project Settings → API, copy the Project URL and anon/publishable key.
-3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in your local `.env`.
-4. Run `supabase/schema.sql` in the Supabase SQL Editor.
-5. Apply every SQL migration in `supabase/migrations/` in filename order. This creates the Drama Creator tables, private Storage bucket and policies, and server-side AI usage limits.
-6. In Authentication → URL Configuration, add `http://localhost:8788/**` and your deployed Pages URL to the allowed redirect URLs.
-7. Keep email confirmation enabled for a public website.
-
-The Storage migration creates a private `gersa-personal-storage` bucket with a 50 MB limit and per-user access policies. Do not make the bucket public as a workaround.
-
-## 3. Cloudflare Pages configuration
-
-Connect the GitHub repository to Cloudflare Pages and configure:
-
-- Build command: `npm run build`
-- Build output directory: `dist`
-
-This project has a `wrangler.jsonc` with `pages_build_output_dir`, so Cloudflare treats that file as the source of truth for Pages Functions configuration. The Pages dashboard notice is expected: ordinary Function variables are managed through Wrangler, while encrypted Secrets can still be managed in the dashboard. Cloudflare documents Wrangler `vars` as Function bindings; they do not populate the separate `npm run build` process that Vite uses. Pages encrypted Secrets are available to Functions through `env`, not to Vite at build time.
-
-### Vite build-time Supabase settings
-
-The frontend needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the environment of the process that runs `npm run build`. With this Wrangler-managed project, Wrangler runtime `vars` and encrypted Pages Secrets do not provide values to Vite. The deployment workflows build the frontend in GitHub Actions and upload the `dist` output to the existing Pages project with Wrangler.
-
-### GitHub Actions setup
-
-Create these GitHub Actions environments under **Repository Settings → Environments**. Store values as environment secrets and use separate Supabase project credentials for Production and Preview where applicable:
-
-| Environment | Required secrets |
-| --- | --- |
-| `production` | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` |
-| `preview-build` | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` only |
-| `preview` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` only |
-
-The extra `preview-build` environment is intentional: pull-request code builds with the browser-public Supabase settings but never receives the Cloudflare deployment token. The preview deployment runs in a separate `workflow_run` workflow defined on the default branch and downloads the successful build artifact. Only same-repository, non-draft pull requests targeting `main` are eligible; fork PRs do not receive environment secrets or Pages deployments.
-
-Create two repository Actions variables under **Repository Settings → Secrets and variables → Actions → Variables**:
-
-- `CLOUDFLARE_PREVIEW_DEPLOY_ENABLED`
-- `CLOUDFLARE_PRODUCTION_DEPLOY_ENABLED`
-
-Leave both unset or set to anything other than `true` during initial setup. Preview and production deployment jobs remain disabled until their corresponding variable is explicitly set to the exact string `true`. This prevents a production deployment when the workflow is first merged.
-
-Create a Cloudflare API token with **Account → Cloudflare Pages → Edit** permission and copy the Cloudflare account ID from the account dashboard. Add both values to each environment that lists them above. The account ID is stored as a secret as requested. Do not put either value in source code or print them in logs. The Vite Supabase values are intentionally embedded in the built client bundle; use only the publishable/legacy anon key, never the `service_role` key.
-
-### Stop duplicate Cloudflare Git deployments
-
-Before enabling either Actions variable, pause Cloudflare's existing Git-triggered deployments. In the Cloudflare dashboard, open the Pages project and go to **Settings → Build → Branch control**:
-
-1. Turn off **Enable automatic production branch deployments**.
-2. Set **Preview branch** to **None (Disable automatic branch deployments)**.
-
-Cloudflare documents that an existing Git-integrated Pages project can continue receiving deployments through `wrangler pages deploy` after automatic Git deployments are disabled. The Actions workflows use this supported method, the existing project name, the production branch `main`, and the repository's `wrangler.jsonc`; the preview deployment includes the PR's `functions/` source and built `dist/` assets. Do not set the enable variables to `true` until Cloudflare Git deployments are paused and the relevant GitHub environment secrets are present.
-
-### Deployment behavior
-
-- `.github/workflows/pages-preview-build.yml` runs the audit, tests, and build for eligible PR changes and uploads a short-lived artifact. It has no Cloudflare API token.
-- `.github/workflows/pages-deploy.yml` deploys a successful eligible preview artifact and deploys a successful `main` push only after the existing CI workflow passes. Separate concurrency groups serialize Production and Preview deployments; superseded preview builds are cancelled before upload.
-- `scripts/deploy-pages.mjs` masks configured values from Wrangler output, fails on missing configuration/build output or unsuccessful deploys, extracts the deployment URL, retries an HTTP health check, and writes the verified URL/status to the Actions step summary.
-- The default `CLOUDFLARE_*_DEPLOY_ENABLED` variables are unset, so the first merge of these workflow files does not deploy Production. The owner must explicitly enable deployments only after completing the Cloudflare and GitHub setup above.
-
-### Pages Functions runtime configuration
-
-In the Cloudflare Pages project, open **Settings → Variables and Secrets**. For **both Production and Preview**, add the following names as **encrypted Secrets**, with values for the corresponding environment. These are separate from GitHub Actions build/deployment secrets:
-
-- `SUPABASE_URL`
-- `SUPABASE_ANON_KEY`
-- For each enabled provider, its API key: `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`, and/or `ANTHROPIC_API_KEY`
-
-These are read by Pages Functions from `env`. Set them separately for Production and Preview; changes apply to the relevant Pages Functions runtime and do not need to be provided to the Vite build. Do not expose AI provider keys to Vite or commit them.
-
-Non-secret runtime values can be declared under the Wrangler `vars` key. A top-level `vars` applies across environments and does not replace the existing top-level Workers AI binding. Pages Wrangler environment overrides are not Workers environment inheritance: if adding an `env.production` or `env.preview` override for non-inheritable configuration such as `vars`, repeat all required non-inheritable bindings there, including the `AI` binding, or deployment validation can fail. The project keeps its current AI binding unchanged and uses separately scoped encrypted Secrets for the Supabase runtime values instead.
-
-Cloudflare references: [Pages build environment variables](https://developers.cloudflare.com/pages/configuration/build-configuration/#environment-variables), [Pages Wrangler configuration and source of truth](https://developers.cloudflare.com/pages/functions/wrangler-configuration/#source-of-truth), [Pages Function secrets](https://developers.cloudflare.com/pages/functions/bindings/#secrets), [disabling automatic Git deployments](https://developers.cloudflare.com/pages/configuration/git-integration/#disable-automatic-deployments), and [Direct Upload with Wrangler](https://developers.cloudflare.com/pages/get-started/direct-upload/#wrangler-cli).
-
-After deployment, add the exact `*.pages.dev` URL to Supabase Authentication → URL Configuration as the Site URL and an allowed Redirect URL.
-
-## 4. Environment file safety
-
-- Copy `.env.example` to `.env` and `.dev.vars.example` to `.dev.vars`; replace placeholders locally.
-- Never commit `.env`, `.dev.vars`, or any file containing real credentials.
-- The Supabase anon/publishable key is designed for browser use; database and Storage security depend on correct RLS policies.
-- Never expose a Supabase `service_role` key, database password, or private AI provider key in frontend source or any `VITE_` variable.
-- If a real secret is ever committed or exposed, rotate it at its provider and review the repository history.
-
-## 5. Verification
+Run the scripts defined by the current `package.json`:
 
 ```bash
 npm test
@@ -115,13 +118,45 @@ npm run build
 npm audit --audit-level=high
 ```
 
-The verification workflow runs dependency auditing, tests, and the production build on pushes and pull requests targeting `main`. Deployment verification is performed by the deployment workflow after an actual upload; local tests use a mocked Wrangler command and mocked HTTP response and do not constitute a real Cloudflare deployment.
+Do not assume a script exists unless it is present in `package.json`. The required release checks depend on the changed area and may also include API contract tests, Supabase RLS/migration checks, security checks, browser acceptance, failure/recovery tests, and preview deployment verification.
 
-## Free-tier and production readiness
+A passing test suite or build is not proof that login, Storage, RLS, AI provider credentials, all member journeys, mobile layouts, or production deployment work. Record what was actually tested, on which branch/commit/environment, and what remains blocked or untested.
 
-Cloudflare, Supabase, and AI provider free tiers have limits and can change. AI requests can incur usage charges depending on provider and plan. A database-backed server-side quota limits each signed-in account to 30 chat, 5 image, and 3 drama-generation requests per hour; adjust the values in the AI usage migration only after estimating provider costs. Add abuse monitoring, privacy/terms documentation, and operational monitoring before inviting a large public audience. A successful frontend build alone does not verify deployed API configuration or end-to-end production behavior.
+## Supabase and migrations — safety first
 
+For a new isolated development/test project:
+1. Create or select a dedicated non-production Supabase project.
+2. Configure local environment values using the publishable/anon key only.
+3. Review `supabase/schema.sql` and every migration in filename order.
+4. Apply migrations only to the intended development/test database and verify resulting tables, policies, and Storage configuration.
+5. Keep email confirmation and private per-user Storage policies enabled.
 
-## GERSA Documentation
+**Never apply migrations to the live production project as part of routine setup.** Production migration requires a separate approval for the exact migration, a reviewed backup/rollback plan, and a verified target project. Never make the personal Storage bucket public to work around access errors. Never expose a `service_role` key, database password, or private provider key in browser code or a `VITE_` variable.
 
-See the [documentation index](docs/README.md) for the consolidated master blueprint, repository-grounded audit, architecture, roadmap, security guidance, and development rules.
+## Cloudflare and provider configuration
+
+The project uses `wrangler.jsonc` as the Pages Functions configuration source. Vite browser settings must be present in the environment that runs `npm run build`; Wrangler runtime vars and Pages encrypted secrets do not automatically populate Vite's build process.
+
+Follow the existing GitHub Actions environment separation and deployment gates. Preview build credentials must not include a Cloudflare deployment token. Deployment enable flags must remain disabled until the environment and duplicate-deployment safeguards are verified. Do not change Cloudflare production settings or deploy production without explicit approval.
+
+Provider key presence is not permission to use that provider. Member-facing provider selection must follow the current provider allowlist and One Brain cost/privacy policy. Do not activate OpenAI, Anthropic, Groq, Gemini, Workers AI, or any paid API merely because a key or adapter exists. No paid plan, credit purchase, auto-reload, or billable compute without explicit approval.
+
+## Recommended development workflow
+
+1. Read this README and the master blueprint.
+2. Read the current implementation-status ledger and relevant feature spec.
+3. Inspect `main`, open PRs, changed-file overlap, migrations, and CI before editing.
+4. Make one coherent change on an isolated feature branch.
+5. Add tests with the change; run tests and build.
+6. Review the full diff for duplicate logic, broken imports, security regressions, secrets, and migration risk.
+7. Open a draft PR with evidence, blockers, migration impact, and rollback notes.
+8. Re-test the preview and relevant user journeys before requesting merge.
+9. Merge, production migration, settings changes, and deployment each require their own explicit approval.
+
+## Documentation map
+
+- [Complete Master Blueprint](docs/GERSA_COMPLETE_MASTER_BLUEPRINT.md) — canonical product, architecture, security, and delivery requirements.
+- [Implementation Status](docs/GERSA_BLUEPRINT_IMPLEMENTATION_STATUS.md) — current evidence-based implementation ledger.
+- [Repository File Governance](docs/GERSA_REPOSITORY_FILE_GOVERNANCE.md) — folder responsibilities, ownership, naming, and safe refactoring rules.
+- [Documentation Index](docs/README.md) — all maintained architecture, audit, and operational documents.
+
