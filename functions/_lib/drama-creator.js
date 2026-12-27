@@ -1,5 +1,4 @@
 import { normalizeDramaScenePlan, summarizeDramaSceneRuntime } from "./drama-scene-builder.js";
-import { isSupportedChatProvider } from "../api/_lib/provider-policy.js";
 
 export function buildDramaGenerationMessage({ prompt, language, visualStyle, sceneCount, productionProfile }) {
   const resolvedSceneCount = Number.isInteger(sceneCount)
@@ -359,5 +358,3 @@ export function normalizeDramaPackage(raw, productionProfile = null) {
   };
 }
 
-// Backward-compatible name; the shared server policy is the single source of truth.
-export const isAllowedDramaProvider = isSupportedChatProvider;
