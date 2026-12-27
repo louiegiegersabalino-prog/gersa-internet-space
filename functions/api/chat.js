@@ -1,6 +1,7 @@
 import { createProductionOneBrain } from "../_lib/one-brain/production.js";
 import { enforceUsageLimit } from "./_lib/usage-limit.js";
 import { getSupabaseConfig, SUPABASE_CONFIGURATION_ERROR } from "./_lib/supabase-config.js";
+import { persistAssistantMessage } from "./_lib/assistant-message-storage.js";
 
 const ALLOWED_PROVIDERS = [
   "gemini",
@@ -133,6 +134,9 @@ export async function onRequestPost({ request, env }) {
       return jsonResponse({ error: SUPABASE_CONFIGURATION_ERROR }, { status: 503 });
     }
     const { supabaseUrl, anonKey } = supabaseConfig;
+    const serviceRoleKey = typeof env?.SUPABASE_SERVICE_ROLE_KEY === "string"
+      ? env.SUPABASE_SERVICE_ROLE_KEY.trim()
+      : "";
 
     markStage("authentication");
     const authHeader = request.headers.get("Authorization") || "";
@@ -250,6 +254,13 @@ export async function onRequestPost({ request, env }) {
       }
     }
 
+    if (body.conversationId && !serviceRoleKey) {
+      return jsonResponse(
+        { error: "Hindi available ang secure chat-history service. Pakisubukan muli mamaya." },
+        { status: 503 }
+      );
+    }
+
     markStage("quota_check");
     const limitResponse = await enforceUsageLimit({
       supabaseUrl,
@@ -272,8 +283,22 @@ export async function onRequestPost({ request, env }) {
       }
     });
 
+    const responseBody = responseForOneBrain(result);
+    if (body.conversationId) {
+      markStage("assistant_history_persistence");
+      const savedAssistantMessage = await persistAssistantMessage({
+        supabaseUrl,
+        serviceRoleKey,
+        conversationId: body.conversationId,
+        userId: authUser.id,
+        content: responseBody.reply,
+        provider: responseBody.provider
+      });
+      responseBody.assistantMessageId = savedAssistantMessage.id;
+    }
+
     markStage("completed");
-    return jsonResponse(responseForOneBrain(result));
+    return jsonResponse(responseBody);
   } catch (err) {
     console.error("[GERSA CHAT ERROR]", {
       requestId,
