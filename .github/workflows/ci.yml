@@ -26,7 +26,17 @@ jobs:
         run: npm ci
       - name: Inspect dependency vulnerabilities
         run: npm audit --audit-level=high
-      - name: Run tests
-        run: npm test
+      - name: Install Vitest coverage provider without changing the lockfile
+        run: npm install --no-save --package-lock=false @vitest/coverage-v8@5.1.2
+      - name: Run tests and collect coverage
+        run: npm run coverage
+      - name: Print machine-readable coverage summary
+        run: cat coverage/coverage-summary.json
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: gersa-test-coverage
+          path: coverage/
+          if-no-files-found: error
       - name: Build website
         run: npm run build
