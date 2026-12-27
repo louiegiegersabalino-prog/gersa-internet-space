@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createProductionOneBrain } from "./production.js";
+import { createDefenseRequestDigest } from "./gersa-defense-verifier.js";
 const understood = (intent, original_input) => ({
   primary_intent: intent, original_input, needs_user_clarification: false,
   clarification: { required: false }, risk: { human_review_required: false },
@@ -38,6 +39,49 @@ describe("GERSA production One Brain composition", () => {
     const result = await brain.process({ message: "Perform a consequential action." });
     expect(result.status).toBe("pending_approval");
     expect(runEngineFn).not.toHaveBeenCalled();
+  });
+
+  it("executes approval-required work only after the configured GERSA Defense authority consumes a matching decision", async () => {
+    const message = "Perform a consequential action.";
+    const plan = { requiresHumanReview: true, reversible: false };
+    const requestDigest = await createDefenseRequestDigest({
+      subjectId: "member-1",
+      capability: "conversation",
+      message,
+      plan
+    });
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({
+      decision: "approved",
+      consumed: true,
+      decisionId: "decision-2026-0002",
+      subjectId: "member-1",
+      capability: "conversation",
+      requestDigest,
+      expiresAt: new Date(Date.now() + 60_000).toISOString()
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const runEngineFn = vi.fn(async () => ({ reply: "Authorized result", provider: "gemini" }));
+    const brain = await createProductionOneBrain({
+      provider: "gemini",
+      env: {
+        GERSA_DEFENSE_URL: "https://defense.example/api/v1/decisions/verify",
+        GERSA_DEFENSE_SERVICE_TOKEN: "server-to-server-secret"
+      },
+      userId: "member-1",
+      runEngineFn,
+      understand: async () => ({
+        ...understood("question", message),
+        risk: { human_review_required: true, reversible: false },
+        authority: { authorization_required: true }
+      })
+    });
+
+    const result = await brain.process({ message, authorization: "opaque-decision-token" });
+
+    expect(result.status).toBe("completed");
+    expect(runEngineFn).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).decisionToken).toBe("opaque-decision-token");
   });
 
   it("forwards trusted conversation history to the selected text engine", async () => {
