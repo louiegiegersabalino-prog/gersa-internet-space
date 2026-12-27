@@ -44,6 +44,20 @@
 - PR #96, #98, and #99 currently show Pages success but no test/build check on their observed heads.
 - CI success does not prove live Supabase migrations, authenticated admin access, paid-provider cost behavior, or real provider generation.
 
+
+
+## 2A. GitHub mergeability snapshot
+
+GitHub's mergeability metadata was refreshed during this audit. It is a snapshot and can change as branches move.
+
+- **Reported dirty / not rebaseable:** #69, #83, #90, #92. These are not safe merge candidates in their current state.
+- **Reported clean / mergeable:** #82, #96, #97, #98, #99, #101, #102, #104, #64.
+- **Unknown at query time:** #70, #63, #62, #88, #86, #91. Re-query after GitHub computes mergeability.
+- **#94:** reported clean/mergeable but not rebaseable; inspect its base/commit topology before integration.
+- **#105:** reported mergeable but blocked because it is a draft PR.
+
+A clean mergeability flag is not approval to merge and does not replace CI, diff review, migration review, or owner approval. A dirty state must be resolved on a feature/integration branch before any merge consideration.
+
 ## 3. Dependency and overlap clusters
 
 ### A. One Brain and image generation
@@ -55,7 +69,7 @@ Dependency chain declared by the PRs:
 Observed risks:
 - #69 current head test/build failed in two tests: member-safe provider error handling returned HTTP 200 where the test expected 502; video intent routing returned `creative` instead of `video_generation`.
 - #82 is stacked on #69 and its own current head test/build checks pass.
-- #83 has passing checks but explicitly depends on #69 and #82.
+- #83 has passing checks but explicitly depends on #69 and #82; GitHub reports its current PR state as dirty/non-rebaseable.
 - The foundation PR states it is not yet connected to the live chat endpoint/UI by itself.
 
 Recommended order:
@@ -70,7 +84,7 @@ Recommended order:
 - #91 implements the shared composer.
 - #92 says it combines #90 and #91 and uses a shared conversation renderer.
 - #90 and #92 modify many of the same files; #92 also changes broader app shell, API middleware, PWA, and tests.
-- #92's latest head checks passed, including desktop/mobile browser smoke tests, but GitHub reports mergeable=false and the PR itself lists authenticated administrator browser verification as outstanding.
+- #92's latest head checks passed, including desktop/mobile browser smoke tests, but GitHub reports its current PR state as dirty/non-rebaseable and the PR itself lists authenticated administrator browser verification as outstanding.
 
 Recommended order:
 1. Treat #92 as the consolidated integration candidate, not as an automatic merge.
