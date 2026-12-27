@@ -120,6 +120,28 @@ describe("GERSA chat endpoint security and request handling", () => {
     expect(enforceUsageLimit).not.toHaveBeenCalled();
   });
 
+  it("does not consume quota while human approval is pending", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
+    const brain = {
+      prepare: vi.fn().mockResolvedValue({
+        kind: "result",
+        result: {
+          status: "pending_approval",
+          capability: "automation",
+          version: "1"
+        }
+      })
+    };
+    vi.mocked(createProductionOneBrain).mockResolvedValue(brain);
+
+    const response = await onRequestPost({ request: request(), env });
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.oneBrainStatus).toBe("pending_approval");
+    expect(enforceUsageLimit).not.toHaveBeenCalled();
+  });
+
   it("does not consume quota when the requested capability is unavailable", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
     const brain = {
@@ -142,22 +164,28 @@ describe("GERSA chat endpoint security and request handling", () => {
     expect(enforceUsageLimit).not.toHaveBeenCalled();
   });
 
-  it("uses only the image quota for image-generation capabilities", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
-    const { brain, execute } = readyBrain("image_generation", vi.fn().mockResolvedValue({
-      ...completedResult("image_generation"),
-      output: { image: "aGVsbG8=", mimeType: "image/png", model: "test-model" }
-    }));
-    vi.mocked(createProductionOneBrain).mockResolvedValue(brain);
+  it.each(["image_generation", "sketching", "drawing", "lettering"])(
+    "uses only the image quota for %s capabilities",
+    async capability => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
+      const { brain, execute } = readyBrain(capability, vi.fn().mockResolvedValue({
+        ...completedResult(capability),
+        output: { image: "aGVsbG8=", mimeType: "image/png", model: "test-model" }
+      }));
+      vi.mocked(createProductionOneBrain).mockResolvedValue(brain);
 
-    const response = await onRequestPost({ request: request({ message: "Generate an image of a tree." }), env });
-    const body = await response.json();
+      const response = await onRequestPost({
+        request: request({ message: "Generate an image of a tree." }),
+        env
+      });
+      const body = await response.json();
 
-    expect(response.status).toBe(200);
-    expect(body.image).toBe("aGVsbG8=");
-    expect(execute).toHaveBeenCalledTimes(1);
-    expect(enforceUsageLimit).not.toHaveBeenCalled();
-  });
+      expect(response.status).toBe(200);
+      expect(body.image).toBe("aGVsbG8=");
+      expect(execute).toHaveBeenCalledTimes(1);
+      expect(enforceUsageLimit).not.toHaveBeenCalled();
+    }
+  );
 
   it("checks chat quota before executing text capabilities", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
