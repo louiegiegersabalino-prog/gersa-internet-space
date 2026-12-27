@@ -40,6 +40,10 @@ export async function onRequestPost({ request, env }) {
     if (!authResponse.ok) {
       return Response.json({ error: "Your session is invalid. Please sign in again." }, { status: 401 });
     }
+    const authUser = await authResponse.json();
+    if (typeof authUser?.id !== "string" || !authUser.id) {
+      return Response.json({ error: "Your session is invalid. Please sign in again." }, { status: 401 });
+    }
 
     const parsedBody = await readJsonBody(request, 16 * 1024);
     if (!parsedBody.ok) {
@@ -59,7 +63,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     const spendGuard = createPlatformSpendGuard({
-      env, supabaseUrl, serviceRoleKey, userId: (await authResponse.clone().json()).id
+      env, supabaseUrl, serviceRoleKey, userId: authUser.id
     });
     const result = await generateImageForAuthenticatedUser({
       prompt: body.prompt, env, token, supabaseUrl, anonKey, spendGuard
