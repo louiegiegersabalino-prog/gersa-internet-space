@@ -99,6 +99,19 @@ describe("GERSA Gemini fallback approval policy", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("does not retry an ambiguous network failure through Groq even when fallback is approved", async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new Error("Gemini network request failed"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(runEngine({
+      provider: "gemini",
+      message: "Hello GERSA",
+      env: approvedEnv
+    })).rejects.toThrow("Gemini network request failed");
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("does not fall back for unrelated Gemini request errors even when approved", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(
       geminiError(400, "Invalid request payload")
