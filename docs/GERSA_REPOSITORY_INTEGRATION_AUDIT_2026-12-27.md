@@ -6,14 +6,15 @@
 
 - Repository: `louiegiegersabalino-prog/gersa-internet-space`
 - Main HEAD observed: `af4c8381a49a2fecaac7f182300ead233b02c46e`
-- Open pull requests returned by GitHub: 21.
-- Branch listing was paginated: 110 branches returned across two pages (100 + 10). Of these, 21 are heads of currently open PRs; 89 have no matching open PR head. A branch without an open PR is not automatically stale or safe to delete.
+- Open pull requests returned by GitHub: 22 (including the new quota-ordering PR #106).
+- Branch listing was paginated: 111 branches returned across two pages. Of these, 22 are heads of currently open PRs; 89 have no matching open PR head. A branch without an open PR is not automatically stale or safe to delete.
 - No merge or deployment was performed during this audit.
 
 ## 2. Open PR inventory
 
 | PR | Title / scope | Base | Current head check summary | Integration note |
 |---|---|---|---|---|
+| #106 | Apply usage quotas after One Brain capability routing | main | Tests/build queued at last check; Pages in progress | New P1 remediation candidate; draft only, verify tests before review. |
 | #105 | Owner-confirmed master plan baseline | main | Tests/build success; Pages check success; preview build skipped | Documentation-only; current audit is being recorded alongside it. |
 | #104 | Workspace URL navigation | main | Tests/build success; Pages check success; preview build skipped | Candidate after section-ID, auth-refresh, Back/Forward, and /admin browser checks. |
 | #102 | Remove obsolete duplicate engine entrypoints | main | Tests/build success; Pages check success; preview build skipped | Inspect imports/runtime consumers before accepting deletions. |
@@ -62,7 +63,7 @@ A clean mergeability flag is not approval to merge and does not replace CI, diff
 
 ## 2B. Closed PR history and what is already integrated
 
-The closed-PR endpoint returned 84 PRs. Across the 110 current branch names, 83 have at least one closed-PR head match; some branches also have open PRs. Closed does not always mean merged, so inspect the `merged_at` value and PR body.
+The closed-PR endpoint returned 84 PRs. Across the 111 current branch names, 83 have at least one closed-PR head match; some branches also have open PRs. Closed does not always mean merged, so inspect the `merged_at` value and PR body.
 
 ### Confirmed merged work relevant to current scope
 
@@ -101,7 +102,7 @@ The correct next step is a file-level comparison against current `main` and #93'
 
 ### Other current branches
 
-There are 27 branch names in the current 110-branch inventory with no matching closed-PR head in the returned closed-PR page, including the Kimi K3 and temporary cloud-compute research branches, language dictionary work, knowledge-intelligence work, and multiple UI/Drama/My Files experiments. Some of these also have open PRs or may have a PR outside the returned page. Do not delete or archive them without a full PR-history and commit-ancestry check.
+There are 28 branch names in the current 111-branch inventory with no matching closed-PR head in the returned closed-PR page, including the Kimi K3 and temporary cloud-compute research branches, language dictionary work, knowledge-intelligence work, and multiple UI/Drama/My Files experiments. Some of these also have open PRs or may have a PR outside the returned page. Do not delete or archive them without a full PR-history and commit-ancestry check.
 
 ## 2C. Current-main One Brain status correction
 
@@ -262,6 +263,22 @@ This audit did not:
 - Change Cloudflare/Supabase settings, secrets, billing, or provider keys.
 - Enable a paid provider or fallback.
 - Install software on the user's PC.
+
+
+
+### P1 quota-ordering remediation candidate — PR #106
+
+A new draft feature PR was created on `fix/one-brain-quota-after-routing`:
+- Splits One Brain `prepare()` from one-shot capability `execute()`.
+- Runs deterministic understanding/routing before quota enforcement.
+- Returns clarification, unavailable-capability, and pending-approval outcomes without consuming chat quota.
+- Uses the existing image quota only for image-generation/drawing/sketching/lettering; avoids also consuming chat quota.
+- Keeps chat quota enforcement before text-backed provider execution.
+- Adds core and API tests for prepare/execute and quota ordering.
+
+PR: https://github.com/louiegiegersabalino-prog/gersa-internet-space/pull/106
+
+This is a proposed correction, not yet verified. CI was queued at the time of this addendum. Review must confirm that no provider runs before quota approval, image handlers still enforce their own quota, and the request is executed at most once. No merge or deployment has occurred.
 
 ## 8. Next verification gates
 
