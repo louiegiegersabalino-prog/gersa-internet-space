@@ -164,6 +164,7 @@ export default function MyFiles({ userId }) {
   }, [categoryId, currentFolder, isFolderRoot, userId]);
 
   useEffect(() => {
+    closePreview();
     setUploading(false);
     setDownloading("");
     setNotice("");
