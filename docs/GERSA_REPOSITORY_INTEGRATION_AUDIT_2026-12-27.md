@@ -14,7 +14,7 @@
 
 | PR | Title / scope | Base | Current head check summary | Integration note |
 |---|---|---|---|---|
-| #106 | Apply usage quotas after One Brain capability routing | main | Tests/build queued at last check; Pages in progress | New P1 remediation candidate; draft only, verify tests before review. |
+| #106 | Apply usage quotas after One Brain capability routing | main | Tests/build passed: 64 files, 526 tests; production build success; Pages success; preview build skipped | P1 remediation candidate; draft only, no merge/deployment. |
 | #105 | Owner-confirmed master plan baseline | main | Tests/build success; Pages check success; preview build skipped | Documentation-only; current audit is being recorded alongside it. |
 | #104 | Workspace URL navigation | main | Tests/build success; Pages check success; preview build skipped | Candidate after section-ID, auth-refresh, Back/Forward, and /admin browser checks. |
 | #102 | Remove obsolete duplicate engine entrypoints | main | Tests/build success; Pages check success; preview build skipped | Inspect imports/runtime consumers before accepting deletions. |
@@ -278,7 +278,7 @@ A new draft feature PR was created on `fix/one-brain-quota-after-routing`:
 
 PR: https://github.com/louiegiegersabalino-prog/gersa-internet-space/pull/106
 
-This is a proposed correction, not yet verified. CI was queued at the time of this addendum. Review must confirm that no provider runs before quota approval, image handlers still enforce their own quota, and the request is executed at most once. No merge or deployment has occurred.
+The current head `7ad60a35716f30d45066ecb827553acaed8ace5e` passed GitHub Actions: 64 test files and 526 tests passed, dependency inspection passed, and the production build succeeded. Cloudflare Pages check succeeded; the separate eligible preview-build step was skipped by its gate. Review must still confirm the policy and browser/runtime behavior. This remains a draft PR; no merge or production deployment has occurred.
 
 ## 8. Next verification gates
 
