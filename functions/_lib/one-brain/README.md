@@ -21,5 +21,6 @@ This folder contains the provider-neutral orchestration layer shared by AI Assis
 - Do not trust user-supplied user IDs, approval flags, or ownership identifiers.
 - Approval must be derived from a trusted server-side authorization verifier, not a request-body boolean.
 - Do not run sensitive or irreversible tools without explicit authorization.
+- The production composition accepts an optional server-injected authorization verifier. The current `/api/chat` route does not install one, so approval-required work remains blocked; there is no member-facing approval workflow yet.
 - Do not expose internal errors or provider secrets to users.
 - Preserve existing authentication, ownership, and usage-limit checks.
