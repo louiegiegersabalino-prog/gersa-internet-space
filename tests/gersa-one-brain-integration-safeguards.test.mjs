@@ -106,7 +106,7 @@ describe("GERSA One Brain integration safeguards", () => {
   it("keeps the platform-wide monthly spend guard opt-in, server-only, and fail-closed", () => {
     expect(platformSpendGuard).toContain('env?.GERSA_SPEND_GUARD_ENABLED !== "true"');
     expect(platformSpendGuard).toContain("GERSA_MONTHLY_SPEND_CAP_USD");
-    expect(platformSpendGuard).toContain("SUPABASE_SERVICE_ROLE_KEY");
+    expect(platformSpendGuard).toContain("serviceRoleKey");
     expect(platformSpendGuard).toContain("GERSA_PLATFORM_SPEND_GUARD_UNCONFIGURED");
     expect(platformSpendGuard).toContain("GERSA_PLATFORM_SPEND_LIMIT_REACHED");
     expect(platformSpendMigration).toContain("auth.role() <> 'service_role'");
