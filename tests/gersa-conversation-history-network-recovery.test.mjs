@@ -35,4 +35,20 @@ describe("GERSA conversation history network recovery", () => {
     expect(openBlock).toContain("setHistoryLoading(false);");
     expect(openBlock).toContain("May problema sa connection habang binubuksan ang conversation.");
   });
+  it("re-checks account cancellation after asynchronous attachment hydration", () => {
+    const start = appSource.indexOf("async function restoreConversationHistory()");
+    const end = appSource.indexOf("\\n    }\\n\\n    restoreConversationHistory();", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+
+    const restoreBlock = appSource.slice(start, end);
+    const hydrateIndex = restoreBlock.indexOf("await hydrateChatMessages(messages || [], supabase)");
+    const cancellationIndex = restoreBlock.indexOf("if (cancelled) return;", hydrateIndex);
+    const publishIndex = restoreBlock.indexOf("setChatMessages(hydratedMessages)", hydrateIndex);
+
+    expect(hydrateIndex).toBeGreaterThanOrEqual(0);
+    expect(cancellationIndex).toBeGreaterThan(hydrateIndex);
+    expect(publishIndex).toBeGreaterThan(cancellationIndex);
+  });
+
 });
