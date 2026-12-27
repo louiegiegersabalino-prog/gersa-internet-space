@@ -5,6 +5,10 @@ const appSource = readFileSync(
   new URL("../src/App.jsx", import.meta.url),
   "utf8"
 );
+const dramaCreatorSource = readFileSync(
+  new URL("../src/components/DramaCreator.jsx", import.meta.url),
+  "utf8"
+);
 
 describe("GERSA AI Studio provider selector", () => {
   it("offers automatic, Gemini, and Groq response modes", () => {
@@ -29,5 +33,10 @@ describe("GERSA AI Studio provider selector", () => {
   it("keeps automatic mode provider-neutral so server defaults and fallback routing remain active", () => {
     expect(appSource).toContain('selectedAiProvider !== "auto"');
     expect(appSource).toContain('<option value="auto">Auto</option>');
+  });
+
+  it("does not hardcode Groq in Drama Creator; the server policy selects the default", () => {
+    expect(dramaCreatorSource).not.toContain('provider: "groq"');
+    expect(dramaCreatorSource).toContain('prompt: prompt.trim(), language: "Filipino"');
   });
 });

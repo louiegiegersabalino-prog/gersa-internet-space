@@ -1,15 +1,15 @@
 import { createProductionOneBrain } from "../_lib/one-brain/production.js";
 import { enforceUsageLimit } from "./_lib/usage-limit.js";
 import { getSupabaseConfig, SUPABASE_CONFIGURATION_ERROR } from "./_lib/supabase-config.js";
+import { resolveChatProvider } from "./_lib/provider-policy.js";
 
-const ALLOWED_PROVIDERS = [
-  "gemini",
-  "openai",
-  "anthropic",
-  "claude",
-  "groq"
-];
 const CHAT_PROCESSING_ERROR = "Hindi muna maiproseso ang mensahe mo. Pakisubukan ulit mamaya.";
+const IMAGE_QUOTA_CAPABILITIES = new Set([
+  "image_generation",
+  "sketching",
+  "drawing",
+  "lettering"
+]);
 
 function responseForOneBrain(result) {
   if (result.status === "completed") {
@@ -199,31 +199,25 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    let provider;
-    if (
-      body.provider === undefined ||
-      body.provider === null ||
-      body.provider === ""
-    ) {
-      provider = (env.DEFAULT_AI_PROVIDER || "gemini")
-        .toLowerCase()
-        .trim();
-    } else {
-      if (typeof body.provider !== "string") {
-        return jsonResponse(
-          { error: "Invalid AI provider." },
-          { status: 400 }
-        );
-      }
-      provider = body.provider.toLowerCase().trim();
-    }
-
-    if (!ALLOWED_PROVIDERS.includes(provider)) {
+    const providerSelection = resolveChatProvider({
+      requestedProvider: body.provider,
+      defaultProvider: env.DEFAULT_AI_PROVIDER || "gemini"
+    });
+    if (!providerSelection.ok) {
+      const invalidRequest = providerSelection.reason === "invalid_request";
+      const unsafeDefault = providerSelection.reason === "unsafe_server_default";
       return jsonResponse(
-        { error: "This AI provider is not supported." },
-        { status: 400 }
+        {
+          error: invalidRequest
+            ? "Invalid AI provider."
+            : unsafeDefault
+              ? "GERSA AI provider configuration is unavailable. Please contact support."
+              : "This AI provider is not enabled for GERSA members."
+        },
+        { status: invalidRequest ? 400 : unsafeDefault ? 503 : 403 }
       );
     }
+    const provider = providerSelection.provider;
 
     let conversationHistory = [];
     if (body.conversationId !== undefined && body.conversationId !== null) {
@@ -250,20 +244,11 @@ export async function onRequestPost({ request, env }) {
       }
     }
 
-    markStage("quota_check");
-    const limitResponse = await enforceUsageLimit({
-      supabaseUrl,
-      token,
-      anonKey,
-      action: "chat"
-    });
-    if (limitResponse) return withRequestId(limitResponse, requestId);
-
-    markStage("one_brain_processing");
+    markStage("one_brain_preparation");
     const brain = await createProductionOneBrain({
       provider, env, token, supabaseUrl, anonKey
     });
-    const result = await brain.process({
+    const prepared = await brain.prepare({
       message: message.trim(),
       context: {
         ...(typeof body.sessionId === "string" ? { sessionId: body.sessionId.slice(0, 128) } : {}),
@@ -271,6 +256,29 @@ export async function onRequestPost({ request, env }) {
         conversationHistory
       }
     });
+
+    // Clarification, unavailable-capability, and pending-approval responses
+    // do not execute a provider and therefore do not consume a usage allowance.
+    if (prepared.kind === "result") {
+      markStage("completed");
+      return jsonResponse(responseForOneBrain(prepared.result));
+    }
+
+    // Image capabilities enforce their own image quota inside the authenticated
+    // image handler. Do not also consume the chat quota for the same request.
+    if (!IMAGE_QUOTA_CAPABILITIES.has(prepared.capability)) {
+      markStage("quota_check");
+      const limitResponse = await enforceUsageLimit({
+        supabaseUrl,
+        token,
+        anonKey,
+        action: "chat"
+      });
+      if (limitResponse) return withRequestId(limitResponse, requestId);
+    }
+
+    markStage("one_brain_execution");
+    const result = await prepared.execute();
 
     markStage("completed");
     return jsonResponse(responseForOneBrain(result));

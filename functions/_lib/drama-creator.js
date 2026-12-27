@@ -1,7 +1,5 @@
 import { normalizeDramaScenePlan, summarizeDramaSceneRuntime } from "./drama-scene-builder.js";
 
-const ALLOWED_PROVIDERS = ["gemini", "openai", "anthropic", "claude", "groq"];
-
 export function buildDramaGenerationMessage({ prompt, language, visualStyle, sceneCount, productionProfile }) {
   const resolvedSceneCount = Number.isInteger(sceneCount)
     ? sceneCount
@@ -360,6 +358,3 @@ export function normalizeDramaPackage(raw, productionProfile = null) {
   };
 }
 
-export function isAllowedDramaProvider(provider) {
-  return typeof provider === "string" && ALLOWED_PROVIDERS.includes(provider);
-}
