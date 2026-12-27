@@ -13,6 +13,8 @@ const platformSpendGuard = readFileSync(new URL("../functions/api/_lib/platform-
 const platformSpendMigration = readFileSync(new URL("../supabase/migrations/20261227000200_platform_spend_guard.sql", import.meta.url), "utf8");
 const imageApi = readFileSync(new URL("../functions/api/image.js", import.meta.url), "utf8");
 const dramaApi = readFileSync(new URL("../functions/api/drama/generate.js", import.meta.url), "utf8");
+const defenseVerifier = readFileSync(new URL("../functions/_lib/one-brain/gersa-defense-verifier.js", import.meta.url), "utf8");
+const productionBrain = readFileSync(new URL("../functions/_lib/one-brain/production.js", import.meta.url), "utf8");
 
 describe("GERSA One Brain integration safeguards", () => {
   it("uses the My Files assistant dock as the single chat UI across every member workspace", () => {
@@ -115,6 +117,18 @@ describe("GERSA One Brain integration safeguards", () => {
     expect(chatApi).toContain("createPlatformSpendGuard");
     expect(imageApi).toContain("createPlatformSpendGuard");
     expect(dramaApi).toContain("createPlatformSpendGuard");
+  });
+
+  it("wires the separate GERSA Defense authority while keeping missing or invalid decisions fail-closed", () => {
+    expect(productionBrain).toContain("createGersaDefenseVerifier");
+    expect(productionBrain).toContain("authorize: createGersaDefenseVerifier({ env, userId })");
+    expect(defenseVerifier).toContain("GERSA_DEFENSE_URL");
+    expect(defenseVerifier).toContain("GERSA_DEFENSE_SERVICE_TOKEN");
+    expect(defenseVerifier).toContain("decision?.consumed === true");
+    expect(defenseVerifier).toContain("decision?.requestDigest === requestDigest");
+    expect(defenseVerifier).toContain("MAX_DECISION_LIFETIME_MS");
+    expect(chatApi).toContain("authorization: authorizationToken");
+    expect(chatApi).toContain("MAX_DECISION_TOKEN_LENGTH");
   });
 
   it("keeps Self-Audit isolated behind the server-managed admin role", () => {
