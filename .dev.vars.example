@@ -25,3 +25,9 @@ ANTHROPIC_MODEL=
 GERSA_SPEND_GUARD_ENABLED=false
 # Example format only; choose the actual ceiling before enabling.
 # GERSA_MONTHLY_SPEND_CAP_USD=5.00
+
+# Optional separately operated GERSA Defense decision-verification service.
+# Until both values are configured and the service implements the verifier
+# contract, approval-required One Brain actions remain pending_approval.
+# GERSA_DEFENSE_URL=https://YOUR_DEFENSE_HOST/api/v1/decisions/verify
+# GERSA_DEFENSE_SERVICE_TOKEN=YOUR_SERVER_TO_SERVER_SECRET
