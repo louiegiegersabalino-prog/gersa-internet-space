@@ -312,7 +312,49 @@ describe("GERSA chat endpoint security and request handling", () => {
       env
     });
 
+    expect(response.status).toBe(403);
+    expect(enforceUsageLimit).not.toHaveBeenCalled();
+    expect(createProductionOneBrain).not.toHaveBeenCalled();
+  });
+
+  it.each(["openai", "anthropic", "claude", "workers-ai"])(
+    "blocks unapproved member provider %s before quota or execution",
+    async provider => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
+
+      const response = await onRequestPost({
+        request: request({ message: "Hello", provider }),
+        env
+      });
+
+      expect(response.status).toBe(403);
+      expect(enforceUsageLimit).not.toHaveBeenCalled();
+      expect(createProductionOneBrain).not.toHaveBeenCalled();
+    }
+  );
+
+  it("rejects an invalid provider value type", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
+
+    const response = await onRequestPost({
+      request: request({ message: "Hello", provider: 42 }),
+      env
+    });
+
     expect(response.status).toBe(400);
+    expect(enforceUsageLimit).not.toHaveBeenCalled();
+    expect(createProductionOneBrain).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the server default provider is not approved", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
+
+    const response = await onRequestPost({
+      request: request(),
+      env: { ...env, DEFAULT_AI_PROVIDER: "openai" }
+    });
+
+    expect(response.status).toBe(503);
     expect(enforceUsageLimit).not.toHaveBeenCalled();
     expect(createProductionOneBrain).not.toHaveBeenCalled();
   });
