@@ -10,6 +10,8 @@ ANTHROPIC_API_KEY=
 # Optional provider configuration.
 DEFAULT_AI_PROVIDER=gemini
 FALLBACK_AI_PROVIDER=groq
+# Leave unset/false unless the owner explicitly approves automatic Groq fallback.
+# GERSA_ALLOW_PROVIDER_FALLBACK=false
 GEMINI_MODEL=
 GROQ_MODEL=
 OPENAI_MODEL=
