@@ -10,6 +10,12 @@ const ALLOWED_PROVIDERS = [
   "groq"
 ];
 const CHAT_PROCESSING_ERROR = "Hindi muna maiproseso ang mensahe mo. Pakisubukan ulit mamaya.";
+const IMAGE_QUOTA_CAPABILITIES = new Set([
+  "image_generation",
+  "sketching",
+  "drawing",
+  "lettering"
+]);
 
 function responseForOneBrain(result) {
   if (result.status === "completed") {
@@ -250,20 +256,11 @@ export async function onRequestPost({ request, env }) {
       }
     }
 
-    markStage("quota_check");
-    const limitResponse = await enforceUsageLimit({
-      supabaseUrl,
-      token,
-      anonKey,
-      action: "chat"
-    });
-    if (limitResponse) return withRequestId(limitResponse, requestId);
-
-    markStage("one_brain_processing");
+    markStage("one_brain_preparation");
     const brain = await createProductionOneBrain({
       provider, env, token, supabaseUrl, anonKey
     });
-    const result = await brain.process({
+    const prepared = await brain.prepare({
       message: message.trim(),
       context: {
         ...(typeof body.sessionId === "string" ? { sessionId: body.sessionId.slice(0, 128) } : {}),
@@ -271,6 +268,29 @@ export async function onRequestPost({ request, env }) {
         conversationHistory
       }
     });
+
+    // Clarification, unavailable-capability, and pending-approval responses
+    // do not execute a provider and therefore do not consume a usage allowance.
+    if (prepared.kind === "result") {
+      markStage("completed");
+      return jsonResponse(responseForOneBrain(prepared.result));
+    }
+
+    // Image capabilities enforce their own image quota inside the authenticated
+    // image handler. Do not also consume the chat quota for the same request.
+    if (!IMAGE_QUOTA_CAPABILITIES.has(prepared.capability)) {
+      markStage("quota_check");
+      const limitResponse = await enforceUsageLimit({
+        supabaseUrl,
+        token,
+        anonKey,
+        action: "chat"
+      });
+      if (limitResponse) return withRequestId(limitResponse, requestId);
+    }
+
+    markStage("one_brain_execution");
+    const result = await prepared.execute();
 
     markStage("completed");
     return jsonResponse(responseForOneBrain(result));
