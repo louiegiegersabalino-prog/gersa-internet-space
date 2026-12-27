@@ -76,6 +76,41 @@ describe("GERSA production One Brain composition", () => {
     expect(runEngineFn).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps approval-required production work blocked when no trusted verifier is installed", async () => {
+    const runEngineFn = vi.fn(async () => ({ reply: "must not execute", provider: "groq" }));
+    const brain = await createProductionOneBrain({
+      provider: "groq", env: {}, runEngineFn,
+      understand: async () => ({
+        ...understood("question", "Proceed with a restricted operation."),
+        authority: { authorization_required: true }
+      })
+    });
+    const result = await brain.process({ message: "Proceed with a restricted operation." });
+    expect(result.status).toBe("pending_approval");
+    expect(runEngineFn).not.toHaveBeenCalled();
+  });
+
+  it("uses only an injected server-side verifier for approval-required production work", async () => {
+    const runEngineFn = vi.fn(async () => ({ reply: "approved execution", provider: "groq" }));
+    const authorize = vi.fn(async ({ authorization, capability }) =>
+      authorization?.approvalId === "verified-server-record" && capability === "conversation"
+    );
+    const brain = await createProductionOneBrain({
+      provider: "groq", env: {}, runEngineFn, authorize,
+      understand: async () => ({
+        ...understood("question", "Proceed with a restricted operation."),
+        authority: { authorization_required: true }
+      })
+    });
+    const result = await brain.process({
+      message: "Proceed with a restricted operation.",
+      authorization: { approvalId: "verified-server-record" }
+    });
+    expect(result.status).toBe("completed");
+    expect(authorize).toHaveBeenCalledTimes(1);
+    expect(runEngineFn).toHaveBeenCalledTimes(1);
+  });
+
   it("routes code generation to the existing text engine", async () => {
     const runEngineFn = vi.fn(async () => ({ reply: "const answer = 42;", provider: "groq" }));
     const brain = await createProductionOneBrain({
