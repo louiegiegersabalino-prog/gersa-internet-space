@@ -12,7 +12,7 @@ create table if not exists public.ai_platform_spend_state (
 
 create table if not exists public.ai_platform_spend_events (
   id bigint generated always as identity primary key,
-  user_id uuid not null references auth.users(id) on delete set null,
+  user_id uuid references auth.users(id) on delete set null,
   capability text not null check (char_length(capability) between 1 and 80),
   provider text not null check (char_length(provider) between 1 and 80),
   model text not null check (char_length(model) between 1 and 160),
