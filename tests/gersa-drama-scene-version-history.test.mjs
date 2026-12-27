@@ -48,10 +48,20 @@ describe("GERSA Drama scene version history contract", () => {
     expect(migration).toContain("script_snapshot");
   });
 
-  it("keeps revision snapshots read-only to clients and blocks direct inserts", () => {
+  it("keeps revision snapshots read-only to clients and blocks direct writes", () => {
     expect(migration).toContain("for select to authenticated");
-    expect(migration).toContain("revoke insert on table public.drama_scene_versions from public, anon, authenticated");
+    expect(migration).toContain("revoke all on table public.drama_scene_versions from public, anon, authenticated");
+    expect(migration).toContain("grant select on table public.drama_scene_versions to authenticated");
     expect(migration).not.toMatch(/on public\.drama_scene_versions for (insert|update|delete|all)/i);
+  });
+
+  it("blocks direct scene updates so every edit must create a revision through the RPC", () => {
+    expect(migration).toContain('drop policy if exists "Members manage their own drama scenes"');
+    expect(migration).toContain('on public.drama_scenes for select to authenticated');
+    expect(migration).toContain('on public.drama_scenes for insert to authenticated');
+    expect(migration).toContain('on public.drama_scenes for delete to authenticated');
+    expect(migration).toContain("revoke update on table public.drama_scenes from public, anon, authenticated");
+    expect(migration).not.toMatch(/on public\.drama_scenes for (update|all)/i);
   });
 
   it("scopes revision reads to the authenticated owner", () => {
