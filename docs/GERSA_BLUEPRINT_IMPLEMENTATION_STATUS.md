@@ -75,3 +75,11 @@ For each status change, record:
 - migration, data, cost, and rollback impact.
 
 Do not upgrade status because of a PR title, UI presence, source file, passing build alone, or owner-approved scope. Preserve historical audits and link newer evidence rather than rewriting old snapshots.
+
+
+## Additional documentation reconciliation record
+
+- The accepted Part 8 Global Language & Creation requirements were ported from the PR #62 candidate specification into the canonical blueprint; PR #62 itself is not to be merged as a stale branch.
+- The owner-confirmed scope addendum originates in PR #105. Its earlier PR inventory was historical; see the follow-up snapshot in Part 9.6 of the master blueprint.
+- Temporary cloud compute and Kimi K3 disk-streaming remain detached specification/research branches. They are not implemented or enabled by this documentation consolidation.
+- This documentation branch is based on `docs/master-plan-review-baseline-2026-12-27`; it is dependent on that baseline being reconciled with current `main` before release.
