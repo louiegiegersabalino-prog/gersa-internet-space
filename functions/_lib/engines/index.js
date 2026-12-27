@@ -2,33 +2,27 @@ import { generateWithGemini } from "./gemini.js";
 import { generateWithOpenAI } from "./openai.js";
 import { generateWithAnthropic } from "./anthropic.js";
 import { generateWithGroq } from "./groq.js";
+import {
+  getProviderDefinition,
+  getProviderRegistry,
+  isProviderEligibleForAutomaticFallback
+} from "./registry.js";
+import { classifyProviderFailure, isSafeAutomaticFallbackFailure } from "./router-policy.js";
 
 const ENGINES = {
   gemini: generateWithGemini,
   openai: generateWithOpenAI,
   anthropic: generateWithAnthropic,
-  claude: generateWithAnthropic,
   groq: generateWithGroq,
 };
 
-function shouldAutomaticallyUseGroq(provider, error, env) {
-  if (provider !== "gemini" || !env.GROQ_API_KEY) return false;
+export { getProviderRegistry };
 
-  const message = error?.message || "";
-  const isLocationRejection =
-    /user location is not supported for the api use/i.test(message);
-  const isTemporaryCapacityOrServerFailure =
-    /Gemini HTTP (?:429|5\d\d)\b/i.test(message);
-  const isModelUnavailable = /Gemini HTTP 404\b/i.test(message);
-  const isNetworkFailure =
-    /Gemini network request failed/i.test(message);
-
-  return (
-    isLocationRejection ||
-    isTemporaryCapacityOrServerFailure ||
-    isModelUnavailable ||
-    isNetworkFailure
-  );
+function providerFallbackIsOwnerApproved(env) {
+  // API-key presence is not proof of a free tier or billing approval.
+  // Keep every cross-provider fallback disabled unless the owner explicitly
+  // enables it in the server-side environment.
+  return env.GERSA_ALLOW_PROVIDER_FALLBACK === "true";
 }
 
 export async function runEngine({ provider, message, env, jsonMode = false, conversationHistory = [] }) {
@@ -36,9 +30,11 @@ export async function runEngine({ provider, message, env, jsonMode = false, conv
     provider || env.DEFAULT_AI_PROVIDER || "gemini"
   ).toLowerCase().trim();
 
-  const engine = ENGINES[selected];
+  const definition = getProviderDefinition(selected);
+  // Resolve aliases once through the registry; keep one canonical engine map.
+  const engine = definition ? ENGINES[definition.id] : undefined;
 
-  if (!engine) {
+  if (!definition || !engine) {
     throw new Error(`GERSA Error: Unknown provider '${selected}'`);
   }
 
@@ -48,25 +44,40 @@ export async function runEngine({ provider, message, env, jsonMode = false, conv
       provider: selected
     };
   } catch (err) {
+    const failureKind = classifyProviderFailure(err);
+    const fallbackApproved = providerFallbackIsOwnerApproved(env);
+    const recoverableFailure = isSafeAutomaticFallbackFailure(err);
+
     console.error("[GERSA ENGINE ERROR]", {
       provider: selected,
+      failureKind,
       errorName: typeof err?.name === "string" ? err.name.slice(0, 80) : "Error"
     });
 
-    // Keep an explicitly configured fallback authoritative for existing
-    // deployments. Otherwise, automatically use Groq for Gemini location
-    // rejection and transient capacity/server/network failures.
+    // Only a recoverable Gemini failure may route to the explicitly approved,
+    // configured Groq fallback. A configured key alone never grants approval.
     const configuredFallback = (
-      env.FALLBACK_AI_PROVIDER || ""
-    ).toLowerCase().trim();
-    const fallback = configuredFallback ||
-      (shouldAutomaticallyUseGroq(selected, err, env) ? "groq" : "");
+      fallbackApproved &&
+      selected === "gemini" &&
+      recoverableFailure &&
+      isProviderEligibleForAutomaticFallback(
+        (env.FALLBACK_AI_PROVIDER || "groq").toLowerCase().trim(),
+        env
+      )
+    )
+      ? (env.FALLBACK_AI_PROVIDER || "groq").toLowerCase().trim()
+      : "";
 
-    if (fallback && fallback !== selected && ENGINES[fallback]) {
-      console.log(`[GERSA] Falling back from ${selected} to ${fallback}`);
+    if (configuredFallback && configuredFallback !== selected) {
+      console.log("[GERSA] Provider fallback selected", {
+        from: selected,
+        to: configuredFallback,
+        reason: failureKind,
+        approval: "explicit-server-environment-flag"
+      });
       return {
-        reply: await ENGINES[fallback]({ message, env, jsonMode, conversationHistory }),
-        provider: fallback
+        reply: await ENGINES[configuredFallback]({ message, env, jsonMode, conversationHistory }),
+        provider: configuredFallback
       };
     }
 
