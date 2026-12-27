@@ -359,3 +359,18 @@
  .platform-module-card{min-height:0;padding:16px}
 }
 @media(prefers-reduced-motion:reduce){.platform-module-card{transition:none}.platform-module-card:hover{transform:none}}
+
+
+/* Member home quick links: direct access to the real workspace sections. */
+.gersa-workspace-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0 2px}
+.gersa-workspace-shortcuts button{display:flex;align-items:center;gap:10px;min-width:0;padding:11px 12px;border:1px solid rgba(55,184,244,.28);border-radius:12px;background:rgba(4,37,75,.62);color:#dff8ff;text-align:left;cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
+.gersa-workspace-shortcuts button:hover{transform:translateY(-2px);border-color:rgba(58,222,255,.7);background:rgba(7,67,112,.78)}
+.gersa-workspace-shortcuts button>svg:first-child{flex:0 0 auto;color:#5ce5ff}
+.gersa-workspace-shortcuts button>svg:last-child{flex:0 0 auto;margin-left:auto;color:#76cce8}
+.gersa-workspace-shortcuts button span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.gersa-workspace-shortcuts button b{font-size:11px;white-space:nowrap}
+.gersa-workspace-shortcuts button small{font-size:9px;color:#9fc3dc;white-space:nowrap}
+.gersa-workspace-shortcuts button:focus-visible{outline:2px solid #6cecff;outline-offset:3px}
+@media(max-width:900px){.gersa-workspace-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.gersa-workspace-shortcuts button{padding:10px 8px;gap:7px}.gersa-workspace-shortcuts button b{font-size:10px}.gersa-workspace-shortcuts button small{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.gersa-workspace-shortcuts button{transition:none}.gersa-workspace-shortcuts button:hover{transform:none}}
