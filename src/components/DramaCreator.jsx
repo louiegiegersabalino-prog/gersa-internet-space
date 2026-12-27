@@ -146,7 +146,7 @@ export default function DramaCreator() {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
         body: JSON.stringify({
-          prompt: prompt.trim(), provider: "groq", language: "Filipino",
+          prompt: prompt.trim(), language: "Filipino",
           visualStyle: productionMode === "all" ? "Adaptable across cinematic realistic, animated/3D/anime, and image-based styles" : productionMode,
           productionMode,
           durationPreset,
