@@ -334,10 +334,11 @@ export async function onRequestPost({ request, env }) {
       retryAfterSeconds >= 1 && retryAfterSeconds <= 3600
         ? { "Retry-After": String(retryAfterSeconds) }
         : {};
+    const spendGuardError = String(err?.code || "").startsWith("GERSA_PLATFORM_SPEND_");
     const httpStatus = err?.name === "ImageGenerationError" &&
       Number.isInteger(err.status) && [400, 429, 502, 503].includes(err.status)
         ? err.status
-        : (err?.statusCode === 429 ? 429 : err?.statusCode === 503 ? 503 : 502);
+        : (err?.statusCode === 429 ? 429 : spendGuardError && err?.statusCode === 503 ? 503 : 502);
 
     return jsonResponse(
       {
