@@ -110,6 +110,7 @@ describe("GERSA Drama Creator package", () => {
       env: {
         SUPABASE_URL: "https://supabase.example",
         SUPABASE_ANON_KEY: "public-test-key",
+        GEMINI_API_KEY: "test-gemini-key",
         GROQ_API_KEY: "test-groq-key"
       }
     });
@@ -157,6 +158,7 @@ describe("GERSA Drama Creator API", () => {
       env: {
         SUPABASE_URL: "https://supabase.example",
         SUPABASE_ANON_KEY: "public-test-key",
+        GEMINI_API_KEY: "test-gemini-key",
         GROQ_API_KEY: "test-groq-key"
       }
     });
@@ -194,6 +196,7 @@ describe("GERSA Drama Creator API", () => {
       env: {
         SUPABASE_URL: "https://supabase.example",
         SUPABASE_ANON_KEY: "public-test-key",
+        GEMINI_API_KEY: "test-gemini-key",
         GROQ_API_KEY: "test-groq-key"
       }
     });
@@ -255,6 +258,7 @@ describe("GERSA Drama Creator API", () => {
       env: {
         SUPABASE_URL: "https://supabase.example",
         SUPABASE_ANON_KEY: "public-test-key",
+        GEMINI_API_KEY: "test-gemini-key",
         GROQ_API_KEY: "test-groq-key",
         DEFAULT_AI_PROVIDER: "gemini"
       }
@@ -304,6 +308,7 @@ describe("GERSA Drama Creator API", () => {
       env: {
         SUPABASE_URL: "https://supabase.example",
         SUPABASE_ANON_KEY: "public-test-key",
+        GEMINI_API_KEY: "test-gemini-key",
         GROQ_API_KEY: "test-groq-key",
         DEFAULT_AI_PROVIDER: "gemini"
       }
@@ -424,7 +429,8 @@ describe("GERSA Drama Creator API", () => {
         env: {
           SUPABASE_URL: "https://supabase.example",
           SUPABASE_ANON_KEY: "public-test-key",
-          GROQ_API_KEY: "test-groq-key",
+          GEMINI_API_KEY: "test-gemini-key",
+        GROQ_API_KEY: "test-groq-key",
           DEFAULT_AI_PROVIDER: "gemini"
         }
       });
@@ -472,6 +478,7 @@ describe("GERSA Drama Creator API", () => {
       env: {
         SUPABASE_URL: "https://supabase.example",
         SUPABASE_ANON_KEY: "public-test-key",
+        GEMINI_API_KEY: "test-gemini-key",
         GROQ_API_KEY: "test-groq-key",
         DEFAULT_AI_PROVIDER: "gemini"
       }
