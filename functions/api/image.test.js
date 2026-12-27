@@ -27,7 +27,40 @@ function makeRequest() {
   });
 }
 
-describe("GERSA image API error safety", () => {
+describe("GERSA image API One Brain routing and error safety", () => {
+  it("executes image generation through the registered One Brain capability", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ id: "member-1" })));
+    vi.mocked(generateImageForAuthenticatedUser).mockResolvedValue({
+      image: "aGVsbG8=",
+      mimeType: "image/png",
+      model: "test-image-model"
+    });
+
+    const response = await onRequestPost({
+      request: makeRequest(),
+      env: {
+        SUPABASE_URL: "https://example.supabase.co",
+        SUPABASE_ANON_KEY: "public-anon-key",
+        AI: { run: vi.fn() }
+      }
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      image: "aGVsbG8=",
+      mimeType: "image/png",
+      model: "test-image-model"
+    });
+    expect(generateImageForAuthenticatedUser).toHaveBeenCalledTimes(1);
+    expect(generateImageForAuthenticatedUser).toHaveBeenCalledWith({
+      prompt: "A calm mountain lake",
+      env: expect.objectContaining({ AI: expect.any(Object) }),
+      token: "member-session",
+      supabaseUrl: "https://example.supabase.co",
+      anonKey: "public-anon-key"
+    });
+  });
+
   it("does not expose unexpected internal error details or arbitrary headers", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ id: "member-1" })));
     vi.mocked(generateImageForAuthenticatedUser).mockRejectedValue(
