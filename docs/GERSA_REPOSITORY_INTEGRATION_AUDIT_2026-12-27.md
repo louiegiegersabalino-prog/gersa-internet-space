@@ -35,7 +35,7 @@
 | #70 | Brand artwork background | main | Tests/build success; Pages check success | Low-dependency visual change; check asset availability and design direction. |
 | #69 | One Brain core foundation | main | Current head test/build check failed; Pages check success | Foundational dependency for #82/#83; PR description's older success claim does not override current head failure. |
 | #64 | Global security hardening baseline | main | Tests/build success; Pages check success | Overlaps #98 and #92 header/middleware work; reconcile into one reviewed security baseline. |
-| #63 | Drama scene version history | main | Tests/build success; Pages check success | Includes a Supabase migration; review schema, RLS, and live migration plan before any production application. |
+| #63 | Drama scene version history | main | Earlier head passed tests/build; latest RLS-hardening head has no fresh CI run; GitHub reports dirty/non-rebaseable | Latest draft revokes direct scene UPDATE and narrows RLS; reconcile stale base and rerun CI before merge consideration. No live migration. |
 | #62 | One Brain global language/creation requirements | main | Tests/build success; Pages check success | Documentation; reconcile with current master blueprint and owner-confirmed scope. |
 
 ### CI interpretation
