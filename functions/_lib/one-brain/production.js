@@ -41,7 +41,7 @@ function buildResearchFollowUpQuery(message, turns) {
  * prompt workflow. Video rendering remains a manual handoff to a provider.
  */
 export async function createProductionOneBrain({
-  provider, env, token, supabaseUrl, anonKey, understand, runEngineFn = runEngine,
+  provider, env, token, supabaseUrl, anonKey, userId, spendGuard, understand, runEngineFn = runEngine,
   runResearchPipelineFn = runResearchPipeline
 } = {}) {
   if (!env || typeof env !== "object") throw new TypeError("A runtime environment is required.");
@@ -55,7 +55,9 @@ export async function createProductionOneBrain({
       env,
       conversationHistory: Array.isArray(context?.conversationHistory)
         ? context.conversationHistory
-        : []
+        : [],
+      spendGuard,
+      capability: "chat"
     });
     return { reply: response, provider: response?.provider ?? provider };
   };
@@ -76,7 +78,9 @@ export async function createProductionOneBrain({
       message,
       conversationContext
     ].filter(Boolean).join("\n");
-    const response = await runEngineFn({ provider, message: promptRequest, env });
+    const response = await runEngineFn({
+      provider, message: promptRequest, env, spendGuard, capability: "video_prompt"
+    });
     return { reply: response, provider: response?.provider ?? provider };
   };
 
@@ -88,7 +92,7 @@ export async function createProductionOneBrain({
       ? ["Create a new image using the current request and prior conversation context only to resolve references to the subject or style.", "This is new text-to-image generation, not pixel-level editing of an uploaded or previously generated image.", conversationContext, "CURRENT IMAGE REQUEST:", message].join("\n")
       : message;
     const result = await generateImageForAuthenticatedUser({
-      prompt, env, token, supabaseUrl, anonKey
+      prompt, env, token, supabaseUrl, anonKey, spendGuard
     });
     return {
       image: result.image,
@@ -101,6 +105,13 @@ export async function createProductionOneBrain({
   const researchHandler = async ({ message, context }) => {
     const followUpTurns = getFollowUpTurns(message, context?.conversationHistory);
     const query = buildResearchFollowUpQuery(message, followUpTurns);
+    if (typeof spendGuard === "function") {
+      await spendGuard({
+        provider: "brave-search",
+        model: "brave-search",
+        capability: "research"
+      });
+    }
     const packet = await runResearchPipelineFn({ query, env, count: 5 });
     const sourceLines = packet.sources.map((source, index) => [
       `${index + 1}. ${source.title || "Untitled source"}`,
