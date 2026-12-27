@@ -176,6 +176,41 @@ describe("GERSA One Brain foundation", () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
+  it("executes Drama Creator through the shared One Brain capability registry", async () => {
+    const execute = vi.fn(async ({ message, context }) => ({
+      projectTitle: context.projectTitle,
+      prompt: message
+    }));
+    const registry = createCapabilityRegistry([
+      { id: "drama_generation", execute }
+    ]);
+    const brain = createOneBrain({
+      understand: async () => ({
+        primary_intent: "drama_creation",
+        original_input: "",
+        needs_user_clarification: false,
+        clarification: { required: false },
+        risk: { human_review_required: false, reversible: true },
+        authority: { authorization_required: false }
+      }),
+      capabilities: registry
+    });
+    const prepared = await brain.prepare({
+      message: "Create a Filipino drama",
+      context: { projectTitle: "Test drama" }
+    });
+    expect(prepared.kind).toBe("prepared");
+    expect(prepared.capability).toBe("drama_generation");
+    expect(execute).not.toHaveBeenCalled();
+    const result = await prepared.execute();
+    expect(result.status).toBe("completed");
+    expect(result.output).toEqual({
+      projectTitle: "Test drama",
+      prompt: "Create a Filipino drama"
+    });
+    expect(execute).toHaveBeenCalledTimes(1);
+  });
+
   it("requires an understanding dependency", () => {
     expect(() => createOneBrain()).toThrow(/Input Understanding/);
   });
