@@ -99,6 +99,48 @@ describe("GERSA Drama Creator package", () => {
 
 
 describe("GERSA Drama Creator API", () => {
+  it("consumes a second quota unit before a billable scene-recovery call", async () => {
+    const incomplete = structuredClone(validPackage);
+    delete incomplete.scenes;
+    let quotaCalls = 0;
+    let providerCalls = 0;
+    const fetchMock = vi.fn(async url => {
+      if (url.endsWith("/auth/v1/user")) return Response.json({ id: "member-123" });
+      if (url.endsWith("/rest/v1/rpc/consume_ai_usage_limit")) {
+        quotaCalls += 1;
+        return Response.json([quotaCalls === 1
+          ? { allowed: true, retry_after_seconds: 900 }
+          : { allowed: false, retry_after_seconds: 120 }]);
+      }
+      if (url === "https://api.groq.com/openai/v1/chat/completions") {
+        providerCalls += 1;
+        return Response.json({ choices: [{ message: { content: JSON.stringify(incomplete) } }] });
+      }
+      return new Response("Unexpected request", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await onRequestPost({
+      request: new Request("https://gersa.example/api/drama/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer valid-session" },
+        body: JSON.stringify({ prompt: "Create a Filipino mystery drama", provider: "groq" })
+      }),
+      env: {
+        SUPABASE_URL: "https://supabase.example",
+        SUPABASE_ANON_KEY: "public-test-key",
+        GROQ_API_KEY: "test-groq-key"
+      }
+    });
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("120");
+    expect(quotaCalls).toBe(2);
+    expect(providerCalls).toBe(1);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/rest/v1/drama_projects"))).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
   it("blocks generation before contacting the provider when the member quota is exhausted", async () => {
     const fetchMock = vi.fn(async url => {
       if (url.endsWith("/auth/v1/user")) return Response.json({ id: "member-123" });
