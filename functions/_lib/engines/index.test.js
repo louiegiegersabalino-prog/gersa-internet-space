@@ -25,7 +25,7 @@ describe("GERSA provider selection and fallback", () => {
     generateWithGroq.mockResolvedValue("Groq recovery");
     await expect(runEngine({
       provider: "gemini", message: "Hi",
-      env: { FALLBACK_AI_PROVIDER: "groq", GROQ_API_KEY: "test-key" }
+      env: { GERSA_ALLOW_PROVIDER_FALLBACK: "true", FALLBACK_AI_PROVIDER: "groq", GROQ_API_KEY: "test-key" }
     })).resolves.toEqual({ reply: "Groq recovery", provider: "groq" });
     expect(generateWithGroq).toHaveBeenCalledTimes(1);
   });
@@ -34,8 +34,18 @@ describe("GERSA provider selection and fallback", () => {
     generateWithGemini.mockRejectedValue(new Error("Gemini HTTP 429"));
     generateWithGroq.mockResolvedValue("Recovered");
     await expect(runEngine({
-      provider: "gemini", message: "Hi", env: { GROQ_API_KEY: "test-key" }
+      provider: "gemini", message: "Hi", env: { GERSA_ALLOW_PROVIDER_FALLBACK: "true", GROQ_API_KEY: "test-key" }
     })).resolves.toEqual({ reply: "Recovered", provider: "groq" });
+  });
+
+  it("does not fall back when the owner has not explicitly enabled Groq", async () => {
+    const failure = new Error("Gemini HTTP 503");
+    generateWithGemini.mockRejectedValue(failure);
+    await expect(runEngine({
+      provider: "gemini", message: "Hi",
+      env: { FALLBACK_AI_PROVIDER: "groq", GROQ_API_KEY: "test-key" }
+    })).rejects.toBe(failure);
+    expect(generateWithGroq).not.toHaveBeenCalled();
   });
 
   it("does not automatically fall back when Groq is not configured", async () => {
