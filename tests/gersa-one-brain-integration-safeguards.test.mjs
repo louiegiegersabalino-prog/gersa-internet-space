@@ -8,6 +8,7 @@ const chatApi = readFileSync(new URL("../functions/api/chat.js", import.meta.url
 const adminMiddleware = readFileSync(new URL("../functions/api/_middleware.js", import.meta.url), "utf8");
 const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 const chatStyles = readFileSync(new URL("../src/components/ConversationSidebar.css", import.meta.url), "utf8");
+const assistantHistoryMigration = readFileSync(new URL("../supabase/migrations/20261227000100_server_owned_assistant_messages.sql", import.meta.url), "utf8");
 
 describe("GERSA One Brain integration safeguards", () => {
   it("uses the My Files assistant dock as the single chat UI across every member workspace", () => {
@@ -75,6 +76,12 @@ describe("GERSA One Brain integration safeguards", () => {
     expect(chatApi).toContain("assistantMessageId");
     expect(app).not.toContain('saveChatMessage(\n          conversationId,\n          "assistant"');
     expect(app).toContain('fetch("/api/chat/attachment"');
+  });
+
+  it("restricts browser-created message rows to user-authored content", () => {
+    expect(assistantHistoryMigration).toContain("role = 'user'");
+    expect(assistantHistoryMigration).toContain("revoke update on table public.ai_messages");
+    expect(assistantHistoryMigration).toContain("from PUBLIC, anon, authenticated");
   });
 
   it("keeps Self-Audit isolated behind the server-managed admin role", () => {
