@@ -128,6 +128,50 @@ describe("GERSA chat endpoint security and request handling", () => {
 
 
 
+  it("passes only an opaque approval token to the trusted One Brain verifier", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
+    vi.mocked(enforceUsageLimit).mockResolvedValue(null);
+    const brain = {
+      process: vi.fn().mockResolvedValue({
+        status: "pending_approval",
+        capability: "system",
+        version: "1",
+        reason: "Approval required."
+      })
+    };
+    vi.mocked(createProductionOneBrain).mockResolvedValue(brain);
+
+    const response = await onRequestPost({
+      request: request({
+        message: "Restart the production worker.",
+        authorizationToken: "opaque-signed-decision-token"
+      }),
+      env
+    });
+
+    expect(response.status).toBe(200);
+    expect(brain.process).toHaveBeenCalledWith(expect.objectContaining({
+      message: "Restart the production worker.",
+      authorization: "opaque-signed-decision-token"
+    }));
+  });
+
+  it("rejects oversized approval tokens before quota or One Brain processing", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
+
+    const response = await onRequestPost({
+      request: request({
+        message: "Restart the production worker.",
+        authorizationToken: "x".repeat(4097)
+      }),
+      env
+    });
+
+    expect(response.status).toBe(400);
+    expect(enforceUsageLimit).not.toHaveBeenCalled();
+    expect(createProductionOneBrain).not.toHaveBeenCalled();
+  });
+
   it("loads only owner-scoped prior turns and preserves older repeated prompts", async () => {
     const conversationId = "123e4567-e89b-42d3-a456-426614174000";
     const fetchMock = vi.fn()
