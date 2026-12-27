@@ -5,6 +5,7 @@ const CATALOG = Object.freeze([
   ["research", "Research", "knowledge"],
   ["planning", "Planning", "productivity"],
   ["creative", "Creative work", "creative"],
+  ["drama_generation", "Drama generation", "creative"],
   ["technical", "Technical assistance", "engineering"],
   ["analysis", "Analysis", "knowledge"],
   ["decision_support", "Decision support", "productivity"],
