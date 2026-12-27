@@ -1,5 +1,5 @@
 
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   ArrowRight, ShieldCheck, Cloud, Cpu, Layers3, Menu, X, LogIn,
   UserPlus, LogOut, LayoutDashboard, Sparkles, FolderOpen, Settings,
@@ -8,13 +8,13 @@ import {
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { saveGeneratedImage } from "./lib/generated-image-storage";
 import { hydrateChatMessages } from "./lib/chat-message-attachments";
-import MyFiles from "./components/MyFiles";
-import DramaCreator from "./components/DramaCreator";
-import MetaVideoGenerator from "./components/MetaVideoGenerator";
+const MyFiles = lazy(() => import("./components/MyFiles"));
+const DramaCreator = lazy(() => import("./components/DramaCreator"));
+const MetaVideoGenerator = lazy(() => import("./components/MetaVideoGenerator"));
 import ConversationSidebar from "./components/ConversationSidebar";
 import ChatComposer from "./components/ChatComposer";
 import ConversationMessages from "./components/ConversationMessages";
-import AdminDashboard from "./components/AdminDashboard";
+const AdminDashboard = lazy(() => import("./components/AdminDashboard"));
 import {
   buildWorkspaceSectionUrl,
   getWorkspaceSectionFromSearch
@@ -544,7 +544,11 @@ export default function App() {
   }
 
   if (isAdminRoute && session && isGersaAdmin) {
-    return <AdminDashboard userEmail={session.user.email || ""} onBack={() => window.location.assign("/")} onSignOut={signOut} />;
+    return (
+      <Suspense fallback={<main className="admin-route-state" role="status">Loading administrator dashboard…</main>}>
+        <AdminDashboard userEmail={session.user.email || ""} onBack={() => window.location.assign("/")} onSignOut={signOut} />
+      </Suspense>
+    );
   }
 
   if (isAdminRoute && session && !isGersaAdmin) {
@@ -696,11 +700,23 @@ export default function App() {
               </section>
             )}
 
-            {activeSection === "files" && <MyFiles userId={session.user.id} />}
+            {activeSection === "files" && (
+              <Suspense fallback={<div className="workspace-module-loading" role="status">Loading My Files…</div>}>
+                <MyFiles userId={session.user.id} />
+              </Suspense>
+            )}
 
-            {activeSection === "projects" && <DramaCreator />}
+            {activeSection === "projects" && (
+              <Suspense fallback={<div className="workspace-module-loading" role="status">Loading Story & Scene Creator…</div>}>
+                <DramaCreator />
+              </Suspense>
+            )}
 
-            {activeSection === "meta-video" && <MetaVideoGenerator />}
+            {activeSection === "meta-video" && (
+              <Suspense fallback={<div className="workspace-module-loading" role="status">Loading Meta Video Generator…</div>}>
+                <MetaVideoGenerator />
+              </Suspense>
+            )}
 
             {activeSection === "security" && (
               <section className="workspace-settings-page">
