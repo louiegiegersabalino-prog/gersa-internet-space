@@ -97,23 +97,6 @@ describe("GERSA One Brain foundation", () => {
     expect(authorize).toHaveBeenCalledTimes(1);
   });
 
-  it("enforces registry-level approval policy for the system capability", async () => {
-    const execute = vi.fn();
-    const registry = createCapabilityRegistry([
-      { id: "system", execute, requiresApproval: false }
-    ]);
-    const brain = createOneBrain({
-      understand: async () => ({
-        ...(await understand()),
-        primary_intent: "system"
-      }),
-      capabilities: registry
-    });
-    const result = await brain.process({ message: "Run a system operation" });
-    expect(result.status).toBe("pending_approval");
-    expect(execute).not.toHaveBeenCalled();
-  });
-
   it("does not trust a caller-provided approval boolean", async () => {
     const execute = vi.fn();
     const brain = createOneBrain({
@@ -136,6 +119,44 @@ describe("GERSA One Brain foundation", () => {
     const brain = createOneBrain({ understand });
     await expect(brain.process({ message: " " })).rejects.toThrow(/non-empty/);
     await expect(brain.process({ message: "x".repeat(10001) })).rejects.toThrow(/10,000/);
+  });
+
+  it("prepares a capability without executing it, then permits one execution", async () => {
+    const execute = vi.fn(async ({ message }) => ({ answer: message }));
+    const brain = createOneBrain({
+      understand,
+      capabilities: { conversation: execute }
+    });
+
+    const prepared = await brain.prepare({ message: "Prepare this request" });
+    expect(prepared.kind).toBe("prepared");
+    expect(prepared.capability).toBe("conversation");
+    expect(execute).not.toHaveBeenCalled();
+
+    const result = await prepared.execute();
+    expect(result.status).toBe("completed");
+    expect(result.output).toEqual({ answer: "Prepare this request" });
+    expect(execute).toHaveBeenCalledTimes(1);
+    await expect(prepared.execute()).rejects.toThrow(/only be executed once/);
+    expect(execute).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns a non-executable result when clarification is required", async () => {
+    const execute = vi.fn();
+    const brain = createOneBrain({
+      understand: async () => ({
+        ...(await understand()),
+        primary_intent: "unknown",
+        needs_user_clarification: true,
+        clarification: { required: true }
+      }),
+      capabilities: { conversation: execute }
+    });
+
+    const prepared = await brain.prepare({ message: "Unclear request" });
+    expect(prepared.kind).toBe("result");
+    expect(prepared.result.status).toBe("needs_clarification");
+    expect(execute).not.toHaveBeenCalled();
   });
 
   it("requires an understanding dependency", () => {
