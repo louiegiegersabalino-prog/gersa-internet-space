@@ -302,7 +302,7 @@ PR: https://github.com/louiegiegersabalino-prog/gersa-internet-space/pull/107
 - The local environment example defaults the approval flag to false; no production setting or secret was changed.
 - The member UI now labels fallback as owner-approved only.
 
-The latest PR #107 head `80b0340ab43e6d36be6b73663fa67486bdeddda2` passed 66 test files / 568 tests, dependency inspection, production build, and Cloudflare Pages checks; the eligible preview-build step was skipped by its gate. It also removes the Drama Creator hardcoded Groq provider and extends Self-Audit to check provider and quota policy. This is a draft PR. It includes the #106 quota-ordering commits as a superset; #106 remains a narrower standalone PR. Neither PR was merged or deployed. PR #105 (this documentation branch) also passed 64 test files / 520 tests, production build, and Cloudflare Pages checks; its preview-build step was skipped by the workflow gate.
+The latest PR #107 head `8eea1f3007628f1432c33ea266435cc2dfcccc60` passed 66 test files / 568 tests, dependency inspection, production build, and Cloudflare Pages checks; the eligible preview-build step was skipped by its gate. It also removes the Drama Creator hardcoded Groq provider and extends Self-Audit to check provider and quota policy. This is a draft PR. It includes the #106 quota-ordering commits as a superset; #106 remains a narrower standalone PR. Neither PR was merged or deployed. PR #105 (this documentation branch) also passed 64 test files / 520 tests, production build, and Cloudflare Pages checks; its preview-build step was skipped by the workflow gate.
 
 ## 8. Next verification gates
 
