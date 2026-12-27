@@ -159,6 +159,23 @@ describe("GERSA One Brain foundation", () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
+  it("enforces registry-level approval policy for the system capability", async () => {
+    const execute = vi.fn();
+    const registry = createCapabilityRegistry([
+      { id: "system", execute, requiresApproval: false }
+    ]);
+    const brain = createOneBrain({
+      understand: async () => ({
+        ...(await understand()),
+        primary_intent: "system"
+      }),
+      capabilities: registry
+    });
+    const result = await brain.process({ message: "Run a system operation" });
+    expect(result.status).toBe("pending_approval");
+    expect(execute).not.toHaveBeenCalled();
+  });
+
   it("requires an understanding dependency", () => {
     expect(() => createOneBrain()).toThrow(/Input Understanding/);
   });
