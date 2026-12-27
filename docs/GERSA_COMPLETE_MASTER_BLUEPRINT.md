@@ -443,9 +443,24 @@ The Professional AI Video Generator is a structured, continuity-driven film and 
 GERSA's compute strategy scales in disciplined phases rather than assuming immediate data-center ownership:
 
 - **Phase 1 (Free-First Serverless & Managed Edge)**: Cloudflare Pages + Edge Functions + Supabase + optional external inference APIs. Zero idle GPU cost.
-- **Phase 2 (On-Demand Serverless GPU Workers)**: Ephemeral GPU containers (e.g., serverless inference endpoints) triggered only for open-weight One Brain models, embeddings, or media jobs, orchestrated by a unified `ComputeJobRouter`.
+- **Phase 2 (On-Demand Serverless GPU Workers and Temporary Cloud Compute)**: Ephemeral GPU containers (e.g., serverless inference endpoints) and explicitly user-authorized temporary compute sessions for eligible open-weight One Brain models, embeddings, and media jobs. A provider-neutral `ComputeJobRouter` evaluates capability evidence, compatibility, availability, privacy, quota/cost ceilings, and user policy before dispatch. Google Colab is an experimental temporary provider profile, not a guaranteed GPU allocation or production hosting target.
 - **Phase 3 (Hybrid Dedicated & Distributed Compute)**: Dedicated GPU/CPU clusters + S3-compatible object storage + model registry + queue-based scheduler (`ComputeResourceManager`) with tenant isolation, health checks, auto-scaling, and cost-caps.
 - **Phase 4 (GERSA Internet Space Cloud Fabric)**: Distributed compute nodes, local-to-cloud burst offloading (connecting future AIPRO OS / GERSA hardware nodes only on explicit user opt-in), and multi-region model serving.
+
+### 10.1 Temporary Cloud Compute
+
+Temporary cloud compute is an optional execution resource for interactive, short-lived workloads that exceed local capacity. It does not replace local inference, managed GPU workers, or production hosting.
+
+- **Single orchestrator**: GERSA One Brain remains the sole task orchestrator. Provider adapters execute only immutable, approved job contracts and have no independent task or authorization authority.
+- **Provider-neutral design**: Local, temporary cloud, and managed cloud resources use shared capability, compatibility, job, result, and error contracts.
+- **Experimental provider**: Google Colab may be integrated through a separately validated adapter. The actual GPU model, VRAM, runtime, session status, quota and availability must be discovered from current evidence; selecting a runtime label is not proof of a specific GPU allocation.
+- **MCP boundary**: An external Colab MCP project does not establish a native GERSA integration. The connection topology must be explicitly designed and threat-modeled; Cloudflare Workers must not be assumed to host a local MCP process or control a user's local browser.
+- **Approval and cost control**: No paid compute, subscription upgrade, top-up, or fallback charge without explicit approval bound to the exact job, provider, workload, data, permissions, quota/cost ceiling, and expiry. Material plan changes invalidate approval.
+- **Temporary-session boundary**: Colab is for user-initiated experiments and short-lived jobs, not a 24/7 server, persistent inference endpoint, or production website backend.
+- **Security and privacy**: No production secrets or unrestricted database credentials in notebooks. Use approved workflows, least privilege, job-scoped files, restricted network/data access, output validation, and explicit approval before transferring private user data.
+- **Reliability**: Persist job state and provider evidence. A lost connection is not proof of cancellation or failure; reconcile uncertain submissions and avoid blind duplicate execution. Verify returned artifacts before accepting completion.
+
+The detailed contracts, state lifecycle, security requirements, recovery rules, acceptance tests, and implementation gates are specified in [GERSA Temporary Cloud Compute Specification](./GERSA_TEMPORARY_CLOUD_COMPUTE_SPEC.md). This is a design target only until implemented and tested.
 
 ---
 
