@@ -6,15 +6,16 @@
 
 - Repository: `louiegiegersabalino-prog/gersa-internet-space`
 - Main HEAD observed: `af4c8381a49a2fecaac7f182300ead233b02c46e`
-- Open pull requests returned by GitHub: 22 (including the new quota-ordering PR #106).
-- Branch listing was paginated: 111 branches returned across two pages. Of these, 22 are heads of currently open PRs; 89 have no matching open PR head. A branch without an open PR is not automatically stale or safe to delete.
+- Open pull requests returned by GitHub: 23 (including quota-ordering PR #106 and provider-policy PR #107).
+- Branch listing was paginated: 112 branches returned across two pages. Of these, 23 are heads of currently open PRs; 89 have no matching open PR head. A branch without an open PR is not automatically stale or safe to delete.
 - No merge or deployment was performed during this audit.
 
 ## 2. Open PR inventory
 
 | PR | Title / scope | Base | Current head check summary | Integration note |
 |---|---|---|---|---|
-| #106 | Apply usage quotas after One Brain capability routing | main | Tests/build passed: 64 files, 526 tests; production build success; Pages success; preview build skipped | P1 remediation candidate; draft only, no merge/deployment. |
+| #107 | Owner-approved provider fallback and member provider allowlist | main | Tests/build passed: 66 files, 566 tests; production build success; Pages in progress at last check; preview build skipped | Includes the quota-ordering changes from #106 as a superset; draft only. |
+| #106 | Apply usage quotas after One Brain capability routing | main | Tests/build passed: 64 files, 530 tests; production build success; Pages success; preview build skipped | Narrower P1 remediation PR; draft only, no merge/deployment. |
 | #105 | Owner-confirmed master plan baseline | main | Tests/build success; Pages check success; preview build skipped | Documentation-only; current audit is being recorded alongside it. |
 | #104 | Workspace URL navigation | main | Tests/build success; Pages check success; preview build skipped | Candidate after section-ID, auth-refresh, Back/Forward, and /admin browser checks. |
 | #102 | Remove obsolete duplicate engine entrypoints | main | Tests/build success; Pages check success; preview build skipped | Inspect imports/runtime consumers before accepting deletions. |
@@ -278,7 +279,22 @@ A new draft feature PR was created on `fix/one-brain-quota-after-routing`:
 
 PR: https://github.com/louiegiegersabalino-prog/gersa-internet-space/pull/106
 
-The current head `7ad60a35716f30d45066ecb827553acaed8ace5e` passed GitHub Actions: 64 test files and 526 tests passed, dependency inspection passed, and the production build succeeded. Cloudflare Pages check succeeded; the separate eligible preview-build step was skipped by its gate. Review must still confirm the policy and browser/runtime behavior. This remains a draft PR; no merge or production deployment has occurred.
+The current head `829197b9accf2b30143924d94698b7b4d0f5614d` passed GitHub Actions: 64 test files and 530 tests passed, dependency inspection passed, and the production build succeeded. Cloudflare Pages check succeeded; the separate eligible preview-build step was skipped by its gate. PR #107 includes this implementation plus provider policy as a superset. Review must still confirm the policy and browser/runtime behavior. This remains a draft PR; no merge or production deployment has occurred.
+
+
+
+### Provider approval remediation — PR #107
+
+PR: https://github.com/louiegiegersabalino-prog/gersa-internet-space/pull/107
+
+- Shared server-side member-provider policy now allows only Gemini and Groq for chat and Drama Creator.
+- OpenAI/Anthropic adapters remain in the internal registry but are rejected by member APIs until separately approved.
+- Cross-provider fallback now requires `GERSA_ALLOW_PROVIDER_FALLBACK=true` and is limited to a configured Groq fallback after explicitly recoverable Gemini failures.
+- Generic network errors/timeouts are not fallback-eligible because the upstream may have accepted the original request; retrying could duplicate work or charges.
+- The local environment example defaults the approval flag to false; no production setting or secret was changed.
+- The member UI now labels fallback as owner-approved only.
+
+The latest PR #107 head `828a1c99af5dcb9751e16e1d2625477ea2886a5e` passed 66 test files / 566 tests, dependency inspection, and the production build. Cloudflare Pages check was still in progress at the last status check. This is a draft PR. It includes the #106 quota-ordering commits as a superset; #106 remains a narrower standalone PR. Neither PR was merged or deployed.
 
 ## 8. Next verification gates
 
