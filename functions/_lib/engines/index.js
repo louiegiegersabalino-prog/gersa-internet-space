@@ -11,8 +11,14 @@ const ENGINES = {
   groq: generateWithGroq,
 };
 
+function isGroqFallbackEnabled(env) {
+  return env.GERSA_ALLOW_PROVIDER_FALLBACK === "true" &&
+    typeof env.GROQ_API_KEY === "string" &&
+    env.GROQ_API_KEY.trim().length > 0;
+}
+
 function shouldAutomaticallyUseGroq(provider, error, env) {
-  if (provider !== "gemini" || !env.GROQ_API_KEY) return false;
+  if (provider !== "gemini" || !isGroqFallbackEnabled(env)) return false;
 
   const message = error?.message || "";
   const isLocationRejection =
@@ -53,14 +59,17 @@ export async function runEngine({ provider, message, env, jsonMode = false, conv
       errorName: typeof err?.name === "string" ? err.name.slice(0, 80) : "Error"
     });
 
-    // Keep an explicitly configured fallback authoritative for existing
-    // deployments. Otherwise, automatically use Groq for Gemini location
-    // rejection and transient capacity/server/network failures.
+    // Groq is a paid/external provider path. Never use it unless the owner
+    // explicitly enables the server-side opt-in flag. The only supported
+    // fallback is Groq; legacy FALLBACK_AI_PROVIDER values cannot bypass it.
+    if (!isGroqFallbackEnabled(env)) throw err;
     const configuredFallback = (
-      env.FALLBACK_AI_PROVIDER || ""
+      env.FALLBACK_AI_PROVIDER || "groq"
     ).toLowerCase().trim();
-    const fallback = configuredFallback ||
-      (shouldAutomaticallyUseGroq(selected, err, env) ? "groq" : "");
+    const fallback = configuredFallback === "groq" &&
+      (shouldAutomaticallyUseGroq(selected, err, env) || env.FALLBACK_AI_PROVIDER)
+        ? "groq"
+        : "";
 
     if (fallback && fallback !== selected && ENGINES[fallback]) {
       console.log(`[GERSA] Falling back from ${selected} to ${fallback}`);
