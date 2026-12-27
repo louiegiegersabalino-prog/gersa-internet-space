@@ -1,5 +1,13 @@
 const MICRO_USD_PER_USD = 1_000_000;
 
+// Reviewed against current published Standard/API pricing on 2026-12-27.
+// Gemini 3.5 Flash-Lite: $0.30/M input + $2.50/M output; reserve $0.05
+// for a 100k-token input ceiling and 4,096 output tokens.
+// Groq GPT-OSS 120B: $0.33/M input + $0.71/M output; reserve $0.08
+// for a 100k-token input ceiling and the documented 65,536 output maximum.
+// Cloudflare FLUX.2 Klein 4B: $0.001146 per first 1MP output; reserve $0.002.
+// These are conservative reservations, not provider invoice reconciliation.
+// Review this table whenever a provider changes model or published pricing.
 const WORST_CASE_RESERVATIONS = Object.freeze({
   gemini: Object.freeze({
     model: "gemini-3.5-flash-lite",
@@ -7,7 +15,7 @@ const WORST_CASE_RESERVATIONS = Object.freeze({
   }),
   groq: Object.freeze({
     model: "openai/gpt-oss-120b",
-    microUsd: 60_000
+    microUsd: 80_000
   }),
   "cloudflare-workers-ai": Object.freeze({
     model: "@cf/black-forest-labs/flux-2-klein-4b",
