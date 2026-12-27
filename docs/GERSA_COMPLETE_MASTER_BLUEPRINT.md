@@ -465,6 +465,18 @@ GERSA's compute strategy scales in disciplined phases rather than assuming immed
 
 ---
 
+### 11.1 Disk-Streamed MoE Inference Research
+
+GERSA tracks the external `kimi-k3-in-c` project as a **research reference only** for bounded disk streaming, expert caching, prefetching, and memory-aware CPU inference. This does not mean GERSA supports or ships Kimi K3, and it is not a recommendation to download its 1.56 TB checkpoint.
+
+Transferable ideas must be independently designed, benchmarked, and security-reviewed before implementation. Hardware detection must distinguish installed RAM from available RAM, dedicated VRAM from shared memory, and model fit from practical inference speed. A Cloudflare Worker cannot directly inspect a visitor's local PC; any future hardware reporting requires a separately approved, authenticated local bridge.
+
+The current development PC is not a suitable Kimi K3 target. No model weights, runtime, downloader, or production dependency are added by this research entry.
+
+Detailed research and validation gates: [GERSA Local Inference Disk-Streaming Research](./GERSA_LOCAL_INFERENCE_DISK_STREAMING_RESEARCH.md).
+
+---
+
 ## 12. AIPRO OS Vision
 
 **AIPRO OS** is GERSA's long-term operating system vision bridging personal computing hardware, local AI, and GERSA Internet Space:
