@@ -9,6 +9,7 @@ import { normalizeDramaProductionProfile } from "../../_lib/drama-production-pro
 import { enforceUsageLimit } from "../_lib/usage-limit.js";
 import { getSupabaseConfig, SUPABASE_CONFIGURATION_ERROR } from "../_lib/supabase-config.js";
 import { resolveChatProvider } from "../_lib/provider-policy.js";
+import { readJsonBody } from "../_lib/request-body.js";
 
 const MAX_DRAMA_PROMPT_LENGTH = 10000;
 const MAX_DRAMA_LANGUAGE_LENGTH = 100;
@@ -108,12 +109,14 @@ export async function onRequestPost({ request, env }) {
       return jsonError("Unable to verify your GERSA member account.", 401);
     }
 
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return jsonError("Invalid request body.", 400);
+    const parsedBody = await readJsonBody(request, 32 * 1024);
+    if (!parsedBody.ok) {
+      return jsonError(
+        parsedBody.reason === "too_large" ? "Request body is too large." : "Invalid request body.",
+        parsedBody.status
+      );
     }
+    const body = parsedBody.value;
 
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return jsonError("Invalid request data.", 400);
