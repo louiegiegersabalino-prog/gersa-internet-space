@@ -227,6 +227,13 @@ export async function onRequestPost({ request, env }) {
           (typeof body.messageId !== "string" || !CONVERSATION_ID_PATTERN.test(body.messageId))) {
         return jsonResponse({ error: "Invalid conversation message." }, { status: 400 });
       }
+    if (body.conversationId && !serviceRoleKey) {
+      return jsonResponse(
+        { error: "Hindi available ang secure chat-history service. Pakisubukan muli mamaya." },
+        { status: 503 }
+      );
+    }
+
       markStage("conversation_history");
       conversationHistory = await loadConversationHistory({
         supabaseUrl,
@@ -240,13 +247,6 @@ export async function onRequestPost({ request, env }) {
       if (!conversationHistory) {
         return jsonResponse({ error: "Conversation not found." }, { status: 404 });
       }
-    }
-
-    if (body.conversationId && !serviceRoleKey) {
-      return jsonResponse(
-        { error: "Hindi available ang secure chat-history service. Pakisubukan muli mamaya." },
-        { status: 503 }
-      );
     }
 
     markStage("quota_check");
