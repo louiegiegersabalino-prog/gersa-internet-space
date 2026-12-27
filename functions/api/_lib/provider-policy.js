@@ -1,4 +1,4 @@
-export const SUPPORTED_CHAT_PROVIDERS = Object.freeze(["gemini", "groq"]);
+export const SUPPORTED_CHAT_PROVIDERS = Object.freeze(["gemini"]);
 
 export function resolveChatProvider({ requestedProvider, defaultProvider = "gemini" } = {}) {
   const hasExplicitProvider = requestedProvider !== undefined &&
