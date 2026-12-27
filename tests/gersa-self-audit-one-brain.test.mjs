@@ -41,6 +41,7 @@ describe("GERSA Self-Audit current One Brain coverage", () => {
   it("checks the shared provider allowlist, fallback approval, and quota-before-execution gates", () => {
     expect(audit).toContain("Member provider allowlist and fallback approval");
     expect(audit).toContain("Quota-before-execution boundary");
+    expect(audit).toContain("Drama Creator One Brain capability routing");
     expect(audit).toContain('"functions/api/_lib/provider-policy.js"');
     expect(audit).toContain('"functions/_lib/engines/router-policy.js"');
   });
