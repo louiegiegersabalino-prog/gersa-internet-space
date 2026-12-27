@@ -28,6 +28,26 @@ function makeRequest() {
 }
 
 describe("GERSA image API One Brain routing and error safety", () => {
+  it("rejects unauthenticated requests before preparing or executing image work", async () => {
+    const request = new Request("https://gersa.example/api/image", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: "A calm mountain lake" })
+    });
+
+    const response = await onRequestPost({
+      request,
+      env: {
+        SUPABASE_URL: "https://example.supabase.co",
+        SUPABASE_ANON_KEY: "public-anon-key",
+        AI: { run: vi.fn() }
+      }
+    });
+
+    expect(response.status).toBe(401);
+    expect(generateImageForAuthenticatedUser).not.toHaveBeenCalled();
+  });
+
   it("executes image generation through the registered One Brain capability", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ id: "member-1" })));
     vi.mocked(generateImageForAuthenticatedUser).mockResolvedValue({
