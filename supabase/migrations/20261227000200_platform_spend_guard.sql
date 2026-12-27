@@ -25,6 +25,9 @@ alter table public.ai_platform_spend_state enable row level security;
 alter table public.ai_platform_spend_events enable row level security;
 revoke all on table public.ai_platform_spend_state from public, anon, authenticated;
 revoke all on table public.ai_platform_spend_events from public, anon, authenticated;
+grant all on table public.ai_platform_spend_state to service_role;
+grant all on table public.ai_platform_spend_events to service_role;
+grant usage, select on sequence public.ai_platform_spend_events_id_seq to service_role;
 
 create or replace function public.reserve_ai_platform_spend(
   p_user_id uuid,
