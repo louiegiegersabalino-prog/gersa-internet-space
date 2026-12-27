@@ -129,7 +129,7 @@ describe("GERSA member-safe errors", () => {
     const routeError = log.mock.calls.find(call => call[0] === "[GERSA CHAT ERROR]");
     expect(routeError).toBeTruthy();
     expect(routeError[1]).toEqual(expect.objectContaining({
-      stage: "one_brain_processing",
+      stage: "one_brain_execution",
       httpStatus: 502
     }));
     expect(info.mock.calls.some(call =>
