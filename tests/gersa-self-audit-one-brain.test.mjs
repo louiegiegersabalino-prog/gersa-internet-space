@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 const audit = readFileSync(new URL("../functions/api/self-audit.js", import.meta.url), "utf8");
 const router = readFileSync(new URL("../functions/_lib/one-brain/router.js", import.meta.url), "utf8");
 const production = readFileSync(new URL("../functions/_lib/one-brain/production.js", import.meta.url), "utf8");
+const imageApi = readFileSync(new URL("../functions/api/image.js", import.meta.url), "utf8");
+const imageHandler = readFileSync(new URL("../functions/_lib/image-generation.js", import.meta.url), "utf8");
 const core = readFileSync(new URL("../functions/_lib/one-brain/core.js", import.meta.url), "utf8");
 
 describe("GERSA Self-Audit current One Brain coverage", () => {
@@ -30,6 +32,11 @@ describe("GERSA Self-Audit current One Brain coverage", () => {
     expect(audit).toContain("Natural Filipino and English image requests");
     expect(production).toContain("generateImageForAuthenticatedUser");
     expect(production).toContain('id: "image_generation"');
+    expect(audit).toContain('"functions/api/image.js"');
+    expect(audit).toContain("Image generation One Brain, authentication, quota, and runtime binding");
+    expect(imageApi).toContain("const prepared = await brain.prepare");
+    expect(imageApi).toContain("const result = await prepared.execute()");
+    expect(imageHandler).toContain('action: "image"');
   });
 
   it("checks shared chat structure using the actual persistent dock architecture", () => {
