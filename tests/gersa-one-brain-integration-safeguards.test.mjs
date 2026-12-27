@@ -9,6 +9,10 @@ const adminMiddleware = readFileSync(new URL("../functions/api/_middleware.js", 
 const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 const chatStyles = readFileSync(new URL("../src/components/ConversationSidebar.css", import.meta.url), "utf8");
 const assistantHistoryMigration = readFileSync(new URL("../supabase/migrations/20261227000100_server_owned_assistant_messages.sql", import.meta.url), "utf8");
+const platformSpendGuard = readFileSync(new URL("../functions/api/_lib/platform-spend-guard.js", import.meta.url), "utf8");
+const platformSpendMigration = readFileSync(new URL("../supabase/migrations/20261227000200_platform_spend_guard.sql", import.meta.url), "utf8");
+const imageApi = readFileSync(new URL("../functions/api/image.js", import.meta.url), "utf8");
+const dramaApi = readFileSync(new URL("../functions/api/drama/generate.js", import.meta.url), "utf8");
 
 describe("GERSA One Brain integration safeguards", () => {
   it("uses the My Files assistant dock as the single chat UI across every member workspace", () => {
@@ -97,6 +101,20 @@ describe("GERSA One Brain integration safeguards", () => {
     expect(assistantHistoryMigration).toContain("role = 'user'");
     expect(assistantHistoryMigration).toContain("revoke update on table public.ai_messages");
     expect(assistantHistoryMigration).toContain("from PUBLIC, anon, authenticated");
+  });
+
+  it("keeps the platform-wide monthly spend guard opt-in, server-only, and fail-closed", () => {
+    expect(platformSpendGuard).toContain('env?.GERSA_SPEND_GUARD_ENABLED !== "true"');
+    expect(platformSpendGuard).toContain("GERSA_MONTHLY_SPEND_CAP_USD");
+    expect(platformSpendGuard).toContain("SUPABASE_SERVICE_ROLE_KEY");
+    expect(platformSpendGuard).toContain("GERSA_PLATFORM_SPEND_GUARD_UNCONFIGURED");
+    expect(platformSpendGuard).toContain("GERSA_PLATFORM_SPEND_LIMIT_REACHED");
+    expect(platformSpendMigration).toContain("auth.role() <> 'service_role'");
+    expect(platformSpendMigration).toContain("revoke all on table public.ai_platform_spend_events");
+    expect(platformSpendMigration).toContain("grant execute on function public.reserve_ai_platform_spend");
+    expect(chatApi).toContain("createPlatformSpendGuard");
+    expect(imageApi).toContain("createPlatformSpendGuard");
+    expect(dramaApi).toContain("createPlatformSpendGuard");
   });
 
   it("keeps Self-Audit isolated behind the server-managed admin role", () => {
