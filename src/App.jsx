@@ -245,22 +245,29 @@ export default function App() {
 
   async function createConversation(firstMessage = "New conversation") {
     if (!supabase || !session?.user?.id) throw new Error("Mag-login muli para mag-save ng conversation.");
+    const requestGeneration = authGenerationRef.current;
+    const requestUserId = session.user.id;
     const title = firstMessage.trim().replace(/\s+/g, " ").slice(0, 70) || "New conversation";
     const { data, error } = await supabase
       .from("ai_conversations")
-      .insert({ user_id: session.user.id, title })
+      .insert({ user_id: requestUserId, title })
       .select("id,title,created_at,updated_at")
       .single();
     if (error) throw error;
+    if (authGenerationRef.current !== requestGeneration || authUserIdRef.current !== requestUserId) {
+      throw new Error("Nagbago ang account habang ginagawa ang conversation.");
+    }
     setConversations(current => [data, ...current]);
     setActiveConversationId(data.id);
     return data.id;
   }
 
   async function saveChatMessage(conversationId, role, content, provider = null, attachment = null) {
+    const requestGeneration = authGenerationRef.current;
+    const requestUserId = session.user.id;
     const { data: insertedMessage, error } = await supabase.from("ai_messages").insert({
       conversation_id: conversationId,
-      user_id: session.user.id,
+      user_id: requestUserId,
       role,
       content,
       provider,
@@ -271,14 +278,20 @@ export default function App() {
       } : {})
     }).select("id").single();
     if (error) throw error;
+    if (authGenerationRef.current !== requestGeneration || authUserIdRef.current !== requestUserId) {
+      return insertedMessage?.id || null;
+    }
     const updatedAt = new Date().toISOString();
     const { error: conversationError } = await supabase.from("ai_conversations")
       .update({ updated_at: updatedAt })
       .eq("id", conversationId)
-      .eq("user_id", session.user.id);
+      .eq("user_id", requestUserId);
 
     // The message insert is authoritative for chat delivery. A best-effort
     // conversation timestamp failure must not prevent the AI request/reply.
+    if (authGenerationRef.current !== requestGeneration || authUserIdRef.current !== requestUserId) {
+      return insertedMessage?.id || null;
+    }
     if (conversationError) {
       console.warn("[GERSA CHAT HISTORY]", {
         code: typeof conversationError.code === "string"
