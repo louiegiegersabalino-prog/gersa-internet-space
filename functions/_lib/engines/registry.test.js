@@ -64,6 +64,7 @@ describe("GERSA provider failure classification", () => {
   it("allows fallback only for recoverable provider failures", () => {
     expect(isSafeAutomaticFallbackFailure(new Error("Gemini HTTP 429"))).toBe(true);
     expect(isSafeAutomaticFallbackFailure(new Error("Gemini HTTP 503"))).toBe(true);
+    expect(isSafeAutomaticFallbackFailure(new Error("Gemini network request failed"))).toBe(false);
     expect(isSafeAutomaticFallbackFailure(Object.assign(new Error("Bad key"), {
       statusCode: 401
     }))).toBe(false);
