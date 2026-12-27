@@ -5,6 +5,7 @@ import { persistAssistantMessage } from "./_lib/assistant-message-storage.js";
 import { resolveChatProvider } from "./_lib/provider-policy.js";
 import { readJsonBody } from "./_lib/request-body.js";
 import { createPlatformSpendGuard } from "./_lib/platform-spend-guard.js";
+import { MAX_DECISION_TOKEN_LENGTH } from "../_lib/one-brain/gersa-defense-verifier.js";
 
 const CHAT_PROCESSING_ERROR = "Hindi muna maiproseso ang mensahe mo. Pakisubukan ulit mamaya.";
 
@@ -190,6 +191,16 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
+    if (body.authorizationToken !== undefined &&
+        body.authorizationToken !== null &&
+        (typeof body.authorizationToken !== "string" ||
+          body.authorizationToken.length > MAX_DECISION_TOKEN_LENGTH)) {
+      return jsonResponse({ error: "Invalid approval token." }, { status: 400 });
+    }
+    const authorizationToken = typeof body.authorizationToken === "string"
+      ? body.authorizationToken.trim()
+      : null;
+
     const message = body.message;
     if (
       typeof message !== "string" ||
@@ -273,7 +284,8 @@ export async function onRequestPost({ request, env }) {
         ...(typeof body.sessionId === "string" ? { sessionId: body.sessionId.slice(0, 128) } : {}),
         ...(typeof body.projectId === "string" ? { projectId: body.projectId.slice(0, 128) } : {}),
         conversationHistory
-      }
+      },
+      authorization: authorizationToken
     });
 
     const responseBody = responseForOneBrain(result);
