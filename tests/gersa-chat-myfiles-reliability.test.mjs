@@ -55,7 +55,7 @@ describe("GERSA My Files request ordering", () => {
 
     const loadBlock = myFilesSource.slice(start, end);
     expect(loadBlock).toContain("const requestId = ++loadRequestIdRef.current");
-    expect(loadBlock).toContain("if (requestId !== loadRequestIdRef.current) return;");
+    expect(loadBlock).toContain("if (requestId !== loadRequestIdRef.current || userIdRef.current !== userId) return;");
     expect(loadBlock).toContain("if (requestId === loadRequestIdRef.current) setLoading(false)");
     expect(loadBlock).toContain("loadRequestIdRef.current += 1");
   });
