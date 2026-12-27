@@ -55,10 +55,11 @@ export async function onRequestPost({ request, env }) {
 
     // Keep this endpoint on the same orchestration path as chat and Drama.
     // The image handler owns its image-specific quota check before provider work.
+    const prompt = body.prompt.trim();
     const brain = createOneBrain({
       understand: async () => ({
-        primary_intent: "image_generation",
-        original_input: "",
+        primary_intent: "creation",
+        original_input: `Create image: ${prompt}`,
         needs_user_clarification: false,
         clarification: { required: false },
         risk: { human_review_required: false, reversible: true },
@@ -74,7 +75,7 @@ export async function onRequestPost({ request, env }) {
       ])
     });
 
-    const prepared = await brain.prepare({ message: body.prompt.trim() });
+    const prepared = await brain.prepare({ message: prompt });
     if (prepared.kind !== "prepared") {
       return Response.json(
         { error: "GERSA image generation is not available for this request." },
