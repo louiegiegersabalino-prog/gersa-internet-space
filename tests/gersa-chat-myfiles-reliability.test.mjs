@@ -116,6 +116,12 @@ describe("GERSA My Files preview request isolation", () => {
     expect(myFilesSource).toContain("previewRequestIdRef.current !== previewRequestId");
   });
 
+  it("closes an already-open preview when navigating to another folder or category", () => {
+    const start = myFilesSource.indexOf("useEffect(() => {\n    closePreview();\n    setUploading(false);");
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(myFilesSource.indexOf("loadItems();", start)).toBeGreaterThan(start);
+  });
+
   it("invalidates pending previews when the account or folder context changes", () => {
     expect(myFilesSource).toContain("previewRequestIdRef.current += 1;\n    closePreview();");
     expect(myFilesSource).toContain("loadRequestIdRef.current += 1;\n      previewRequestIdRef.current += 1;");
