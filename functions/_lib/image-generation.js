@@ -16,7 +16,8 @@ export async function generateImageForAuthenticatedUser({
   env,
   token,
   supabaseUrl,
-  anonKey
+  anonKey,
+  spendGuard
 } = {}) {
   if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 4000) {
     throw new ImageGenerationError("Please enter a valid image prompt (maximum 4,000 characters).", 400);
@@ -40,6 +41,24 @@ export async function generateImageForAuthenticatedUser({
       limitResponse.status || 429,
       retryAfter ? { "Retry-After": retryAfter } : {}
     );
+  }
+
+  if (typeof spendGuard === "function") {
+    try {
+      await spendGuard({
+        provider: "cloudflare-workers-ai",
+        model: IMAGE_MODEL,
+        capability: "image_generation"
+      });
+    } catch (error) {
+      const status = error?.statusCode === 429 ? 429 : 503;
+      throw new ImageGenerationError(
+        status === 429
+          ? "GERSA's shared monthly AI spending limit has been reached."
+          : "GERSA's shared monthly AI spending guard is unavailable.",
+        status
+      );
+    }
   }
 
   const form = new FormData();
