@@ -27,7 +27,7 @@ Use `npm run dev` only when you need the Vite frontend by itself; that command d
 2. In Project Settings → API, copy the Project URL and anon/publishable key.
 3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in your local `.env`.
 4. Run `supabase/schema.sql` in the Supabase SQL Editor.
-5. Apply every SQL migration in `supabase/migrations/` in filename order. This creates the Drama Creator tables, private Storage bucket and policies, and server-side AI usage limits.
+5. Apply only migrations explicitly approved for deployment in `supabase/migrations/`, in filename order. Skip any file marked `PROPOSAL ONLY`; it is not an executable migration. Before applying `20261227000100_server_owned_assistant_messages.sql`, add the encrypted `SUPABASE_SERVICE_ROLE_KEY` Pages Function secret to both Production and Preview, then verify it is present without printing its value. This migration restricts browser inserts to user messages and removes member UPDATE privileges on chat messages.
 6. In Authentication → URL Configuration, add `http://localhost:8788/**` and your deployed Pages URL to the allowed redirect URLs.
 7. Keep email confirmation enabled for a public website.
 
