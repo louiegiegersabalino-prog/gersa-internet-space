@@ -110,7 +110,11 @@ export async function generateWithGemini({ message, env, conversationHistory = [
     });
 
     const error = new Error(`Gemini HTTP ${res.status}: ${errorMessage}`);
-    error.code = `GEMINI_HTTP_${res.status}`;
+    const providerCode = typeof data?.error?.code === "string" &&
+      /^[A-Z0-9_]{1,32}$/i.test(data.error.code)
+        ? data.error.code.toUpperCase()
+        : `GEMINI_HTTP_${res.status}`;
+    error.code = providerCode;
     error.statusCode = res.status;
     const retryAfterSeconds = readRetryAfterSeconds(res);
     if (retryAfterSeconds) error.retryAfterSeconds = retryAfterSeconds;
