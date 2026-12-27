@@ -163,20 +163,23 @@ describe("GERSA Self-Audit runtime endpoint", () => {
 describe("GERSA Self-Audit AI consistency scope", () => {
   it("checks shared routing, conversation context, and provider identity without calling AI providers", async () => {
     const files = {
-      "functions/api/chat.js": 'createProductionOneBrain({ body.conversationId, loadConversationHistory, user_id, messagesUrl.searchParams.set("limit", "12"), totalCharacters > 18000 })',
+      "functions/api/chat.js": 'createProductionOneBrain({ body.conversationId, loadConversationHistory, user_id, messagesUrl.searchParams.set("limit", "12"), totalCharacters > 18000, resolveChatProvider, const prepared = await brain.prepare({}), if (!IMAGE_QUOTA_CAPABILITIES.has(prepared.capability)) enforceUsageLimit({}), const result = await prepared.execute() })',
       "functions/_lib/one-brain/production.js": 'createOneBrain({ createCapabilityRegistry, resolveOneBrainCapability })',
       "functions/_lib/one-brain/core.js": 'routeOneBrainIntent capability_unavailable needsClarification',
       "functions/_lib/one-brain/router.js": 'resolveOneBrainCapability image_generation dragon gawan isIncompleteImageRequest',
       "functions/_lib/one-brain/capability-registry.js": 'export function createCapabilityRegistry() {}',
       "functions/_lib/one-brain/input-understanding.js": 'createBaselineInputUnderstanding',
-      "functions/_lib/engines/index.js": 'const ENGINES = { gemini, groq, openai, anthropic };',
+      "functions/_lib/engines/index.js": 'const ENGINES = { gemini, groq, openai, anthropic }; GERSA_ALLOW_PROVIDER_FALLBACK === "true"; isProviderEligibleForAutomaticFallback',
+      "functions/_lib/engines/registry.js": 'automaticRouting: "fallback"',
+      "functions/_lib/engines/router-policy.js": 'export function isSafeAutomaticFallbackFailure(error) { return ["rate_limited", "upstream_unavailable", "model_unavailable", "region_unavailable"].includes(error); }',
+      "functions/api/_lib/provider-policy.js": 'export const SUPPORTED_CHAT_PROVIDERS = Object.freeze(["gemini", "groq"]); export function resolveChatProvider() {}',
       "functions/_lib/engines/gemini.js": 'const GERSA_SYSTEM_INSTRUCTION = "GERSA";',
       "functions/_lib/engines/groq.js": 'const GERSA_SYSTEM_INSTRUCTION = "GERSA";',
       "functions/_lib/engines/openai.js": 'const GERSA_SYSTEM_INSTRUCTION = "GERSA";',
       "functions/_lib/engines/anthropic.js": 'const GERSA_SYSTEM_INSTRUCTION = "GERSA";',
       "functions/_lib/image-generation.js": 'generateImageForAuthenticatedUser IMAGE_MODEL',
       "functions/_lib/image-model.js": 'export const IMAGE_MODEL = "test-model";',
-      "functions/api/drama/generate.js": 'runEngine',
+      "functions/api/drama/generate.js": 'runEngine resolveChatProvider',
       "src/components/DramaCreator.jsx": 'fetch("/api/drama/generate")'
     };
     const aiPaths = Object.keys(files);
@@ -191,7 +194,9 @@ describe("GERSA Self-Audit AI consistency scope", () => {
     expect(result.checks.find(item => item.id === "one-brain-production-core").status).toBe("pass");
     expect(result.checks.find(item => item.id === "conversation-context").status).toBe("pass");
     expect(result.checks.find(item => item.id === "provider-identity-policy").status).toBe("pass");
-    expect(fetchMock).toHaveBeenCalledTimes(16);
+    expect(result.checks.find(item => item.id === "provider-cost-authorization").status).toBe("pass");
+    expect(result.checks.find(item => item.id === "quota-before-execution").status).toBe("pass");
+    expect(fetchMock).toHaveBeenCalledTimes(19);
   });
 });
 

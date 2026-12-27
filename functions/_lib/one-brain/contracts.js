@@ -12,6 +12,7 @@ export const ONE_BRAIN_CAPABILITIES = Object.freeze([
   "research",
   "planning",
   "creative",
+  "drama_generation",
   "technical",
   "analysis",
   "decision_support",

@@ -283,3 +283,94 @@
 .member-app.light-theme .gersa-capability-card small{color:#456d88}
 @media(max-width:1000px){.gersa-capability-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){.gersa-capability-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:17px 0}.gersa-capability-card{min-height:104px;padding:12px}.gersa-capability-card b{font-size:11px}.gersa-capability-card small{font-size:9px}}
+
+
+
+/* Public platform showcase — real modules, honest availability labels. */
+.platform-showcase{
+  position:relative;
+  width:min(1180px,calc(100% - 48px));
+  margin:clamp(58px,8vw,108px) auto;
+  padding:clamp(22px,4vw,44px);
+  border:1px solid rgba(71,190,245,.22);
+  border-radius:28px;
+  background:linear-gradient(145deg,rgba(5,26,55,.82),rgba(2,13,31,.9));
+  box-shadow:0 24px 70px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.04);
+  color:#eaf8ff;
+  overflow:hidden;
+}
+.platform-showcase:before{
+  content:"";position:absolute;width:460px;height:460px;right:-180px;top:-230px;
+  border-radius:50%;background:radial-gradient(circle,rgba(0,172,255,.18),transparent 68%);pointer-events:none
+}
+.platform-showcase-heading{position:relative;display:flex;align-items:center;justify-content:space-between;gap:28px;margin-bottom:32px}
+.platform-showcase-heading h2{margin:10px 0;font-size:clamp(28px,4.3vw,48px);line-height:1.08;letter-spacing:-1.7px}
+.platform-showcase-heading h2 span{color:#42dff4}
+.platform-showcase-heading .section-intro{max-width:670px;margin:0;color:#a9c6dc;font-size:14px;line-height:1.7}
+.platform-core-mark{width:118px;height:118px;flex:0 0 118px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid rgba(57,220,255,.5);border-radius:50%;background:radial-gradient(circle,rgba(0,153,225,.25),rgba(3,23,52,.65) 68%);box-shadow:0 0 40px rgba(0,170,255,.15),inset 0 0 24px rgba(0,183,255,.1);color:#66eaff}
+.platform-core-mark span{font-size:9px;font-weight:900;letter-spacing:2px;text-align:center;line-height:1.15}
+.platform-architecture{position:relative;padding:22px;border:1px solid rgba(73,177,225,.22);border-radius:20px;background:rgba(1,13,31,.5)}
+.platform-layer{display:flex;align-items:flex-start;gap:13px;min-width:0;padding:17px;border:1px solid rgba(73,177,225,.2);border-radius:14px;background:linear-gradient(135deg,rgba(8,42,77,.82),rgba(4,22,45,.82))}
+.platform-layer-core{align-items:center;border-color:rgba(49,215,255,.42);background:linear-gradient(110deg,rgba(0,113,168,.24),rgba(4,26,53,.9))}
+.platform-layer-icon{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border:1px solid rgba(60,210,255,.25);border-radius:12px;background:rgba(0,154,220,.14);color:#5de5ff}
+.platform-layer small{color:#62d9f4;font-size:9px;font-weight:800;letter-spacing:1.2px}
+.platform-layer h3{margin:4px 0 5px;color:#f2fbff;font-size:16px}
+.platform-layer p{margin:0;color:#a8c6dc;font-size:11px;line-height:1.6}
+.platform-layer-core>b{margin-left:auto;padding:6px 10px;border:1px solid rgba(62,223,255,.34);border-radius:30px;color:#76eaff;font-size:9px;letter-spacing:1px}
+.platform-layer-connector{height:28px;display:flex;justify-content:center}
+.platform-layer-connector i{width:1px;background:linear-gradient(rgba(59,212,255,.7),rgba(59,212,255,.08))}
+.platform-layer-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.platform-layer-grid .platform-layer{height:100%}
+.platform-module-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;margin:34px 0 15px}
+.platform-module-heading h3{margin:5px 0 0;font-size:21px}
+.platform-module-heading>span{color:#799db8;font-size:9px;font-weight:800;letter-spacing:1px}
+.platform-module-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.platform-module-card{display:flex;flex-direction:column;min-width:0;min-height:214px;padding:18px;border:1px solid rgba(65,174,228,.23);border-radius:16px;background:linear-gradient(145deg,rgba(7,35,67,.78),rgba(2,17,37,.9));transition:transform .2s,border-color .2s,box-shadow .2s}
+.platform-module-card:hover{transform:translateY(-3px);border-color:rgba(65,220,255,.5);box-shadow:0 12px 28px rgba(0,0,0,.18)}
+.platform-module-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.platform-module-top>span{width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(65,205,255,.25);border-radius:11px;background:rgba(0,145,215,.14);color:#5de5ff}
+.platform-state{padding:5px 8px;border:1px solid;border-radius:30px;font-size:9px;font-weight:800;white-space:nowrap}
+.platform-state-live{border-color:rgba(54,220,166,.25);background:rgba(16,185,129,.1);color:#72e8bd}
+.platform-state-limited{border-color:rgba(80,177,245,.28);background:rgba(40,130,195,.1);color:#9bd7f6}
+.platform-state-build{border-color:rgba(236,186,90,.25);background:rgba(190,130,35,.1);color:#f2cc80}
+.platform-module-card h4{margin:16px 0 7px;font-size:16px;color:#f2fbff}
+.platform-module-card p{margin:0 0 16px;color:#a6c3d9;font-size:11px;line-height:1.65}
+.platform-module-card button{display:flex;align-items:center;gap:7px;margin-top:auto;padding:0;border:0;background:transparent;color:#6bdff4;text-align:left;font-size:10px;font-weight:800;cursor:pointer}
+.platform-module-card button:hover{color:#b5f6ff}
+.platform-module-future{border-style:dashed;background:rgba(3,17,34,.55)}
+.platform-truth-note{display:flex;align-items:flex-start;gap:10px;margin-top:18px;padding:13px 15px;border:1px solid rgba(88,166,215,.2);border-radius:12px;background:rgba(4,25,48,.5);color:#8fbed9}
+.platform-truth-note svg{flex:0 0 auto;margin-top:2px;color:#5cdbf3}
+.platform-truth-note p{margin:0;font-size:10px;line-height:1.65}
+.platform-truth-note b{color:#dff8ff}
+@media(max-width:900px){.platform-layer-grid{grid-template-columns:1fr}.platform-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.platform-layer-grid .platform-layer{min-height:0}}
+@media(max-width:620px){
+ .platform-showcase{width:calc(100% - 28px);margin:44px auto;padding:19px 14px;border-radius:20px}
+ .platform-showcase-heading{align-items:flex-start;margin-bottom:22px}
+ .platform-showcase-heading h2{font-size:30px}
+ .platform-showcase-heading .section-intro{font-size:12px}
+ .platform-core-mark{width:66px;height:66px;flex-basis:66px}
+ .platform-core-mark svg{width:23px;height:23px}
+ .platform-core-mark span{font-size:7px}
+ .platform-architecture{padding:12px}
+ .platform-layer{padding:13px}
+ .platform-layer-core>b{display:none}
+ .platform-module-heading{align-items:flex-start;flex-direction:column;margin-top:25px}
+ .platform-module-grid{grid-template-columns:1fr}
+ .platform-module-card{min-height:0;padding:16px}
+}
+@media(prefers-reduced-motion:reduce){.platform-module-card{transition:none}.platform-module-card:hover{transform:none}}
+
+
+/* Member home quick links: direct access to the real workspace sections. */
+.gersa-workspace-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0 2px}
+.gersa-workspace-shortcuts button{display:flex;align-items:center;gap:10px;min-width:0;padding:11px 12px;border:1px solid rgba(55,184,244,.28);border-radius:12px;background:rgba(4,37,75,.62);color:#dff8ff;text-align:left;cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
+.gersa-workspace-shortcuts button:hover{transform:translateY(-2px);border-color:rgba(58,222,255,.7);background:rgba(7,67,112,.78)}
+.gersa-workspace-shortcuts button>svg:first-child{flex:0 0 auto;color:#5ce5ff}
+.gersa-workspace-shortcuts button>svg:last-child{flex:0 0 auto;margin-left:auto;color:#76cce8}
+.gersa-workspace-shortcuts button span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.gersa-workspace-shortcuts button b{font-size:11px;white-space:nowrap}
+.gersa-workspace-shortcuts button small{font-size:9px;color:#9fc3dc;white-space:nowrap}
+.gersa-workspace-shortcuts button:focus-visible{outline:2px solid #6cecff;outline-offset:3px}
+@media(max-width:900px){.gersa-workspace-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.gersa-workspace-shortcuts button{padding:10px 8px;gap:7px}.gersa-workspace-shortcuts button b{font-size:10px}.gersa-workspace-shortcuts button small{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.gersa-workspace-shortcuts button{transition:none}.gersa-workspace-shortcuts button:hover{transform:none}}

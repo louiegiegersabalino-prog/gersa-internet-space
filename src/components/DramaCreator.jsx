@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import DramaProjectEditor from "./DramaProjectEditor";
 
@@ -11,7 +11,7 @@ function formatDate(value) {
   }).format(date);
 }
 
-export default function DramaCreator() {
+export default function DramaCreator({ userId }) {
   const [prompt, setPrompt] = useState("");
   const [productionMode, setProductionMode] = useState("all");
   const [durationPreset, setDurationPreset] = useState("short");
@@ -30,11 +30,15 @@ export default function DramaCreator() {
   const [projectDetails, setProjectDetails] = useState(null);
   const [detailsBusy, setDetailsBusy] = useState(false);
   const [detailsError, setDetailsError] = useState("");
+  const projectListRequestIdRef = useRef(0);
 
   const loadProjects = useCallback(async () => {
+    const requestId = ++projectListRequestIdRef.current;
     if (!supabase) {
-      setProjectsError("Hindi available ang Supabase connection.");
-      setProjectsBusy(false);
+      if (requestId === projectListRequestIdRef.current) {
+        setProjectsError("Hindi available ang Supabase connection.");
+        setProjectsBusy(false);
+      }
       return;
     }
     setProjectsBusy(true);
@@ -43,17 +47,23 @@ export default function DramaCreator() {
       const { data, error: queryError } = await supabase
         .from("drama_projects")
         .select("id, title, premise, genre, language, visual_style, status, metadata, created_at")
+        .eq("user_id", userId)
         .order("created_at", { ascending: false });
       if (queryError) throw queryError;
+      if (requestId !== projectListRequestIdRef.current) return;
       setProjects(Array.isArray(data) ? data : []);
     } catch (queryError) {
+      if (requestId !== projectListRequestIdRef.current) return;
       setProjectsError(queryError.message || "Hindi ma-load ang saved projects.");
     } finally {
-      setProjectsBusy(false);
+      if (requestId === projectListRequestIdRef.current) setProjectsBusy(false);
     }
-  }, []);
+  }, [userId]);
 
-  useEffect(() => { loadProjects(); }, [loadProjects]);
+  useEffect(() => {
+    loadProjects();
+    return () => { projectListRequestIdRef.current += 1; };
+  }, [loadProjects]);
 
   async function deleteProject(project) {
     if (!supabase || deleteBusy || !project?.id) return;
@@ -72,6 +82,7 @@ export default function DramaCreator() {
         .from("drama_projects")
         .delete()
         .eq("id", project.id)
+        .eq("user_id", userId)
         .select("id")
         .maybeSingle();
       if (deleteQueryError) throw deleteQueryError;
@@ -99,14 +110,17 @@ export default function DramaCreator() {
         supabase.from("drama_episodes")
           .select("id, episode_number, title, synopsis, status, order_index, created_at")
           .eq("project_id", project.id)
+          .eq("user_id", userId)
           .order("order_index", { ascending: true }),
         supabase.from("drama_characters")
           .select("id, character_key, name, age_range, personality, visual_description, reference_image_path, metadata")
           .eq("project_id", project.id)
+          .eq("user_id", userId)
           .order("created_at", { ascending: true }),
         supabase.from("drama_scenes")
           .select("id, episode_id, scene_number, title, purpose, location, time_of_day, duration_seconds, action, dialogue, positive_prompt, negative_prompt, generation_status, version, metadata")
           .eq("project_id", project.id)
+          .eq("user_id", userId)
           .order("scene_number", { ascending: true })
       ]);
       if (episodesResult.error) throw episodesResult.error;
@@ -146,7 +160,7 @@ export default function DramaCreator() {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
         body: JSON.stringify({
-          prompt: prompt.trim(), provider: "groq", language: "Filipino",
+          prompt: prompt.trim(), language: "Filipino",
           visualStyle: productionMode === "all" ? "Adaptable across cinematic realistic, animated/3D/anime, and image-based styles" : productionMode,
           productionMode,
           durationPreset,
@@ -214,6 +228,7 @@ export default function DramaCreator() {
               <span><b>{details.characters.length}</b> Characters</span>
               <span><b>{details.scenes.length}</b> Scenes</span>
             </div>            <DramaProjectEditor
+              userId={userId}
               project={selectedProject}
               details={details}
               onSaved={async updatedProject => {

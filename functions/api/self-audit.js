@@ -33,6 +33,9 @@ const SOURCE_SCAN_PRIORITY = [
   "functions/_lib/one-brain/input-understanding.js",
   "functions/_lib/image-generation.js",
   "functions/_lib/engines/index.js",
+  "functions/_lib/engines/registry.js",
+  "functions/_lib/engines/router-policy.js",
+  "functions/api/_lib/provider-policy.js",
   "functions/_lib/engines/gemini.js",
   "functions/_lib/engines/groq.js",
   "functions/_lib/engines/openai.js",
@@ -253,6 +256,9 @@ const AI_AUDIT_FILES = [
   "functions/_lib/one-brain/capability-registry.js",
   "functions/_lib/one-brain/input-understanding.js",
   "functions/_lib/engines/index.js",
+  "functions/_lib/engines/registry.js",
+  "functions/_lib/engines/router-policy.js",
+  "functions/api/_lib/provider-policy.js",
   "functions/_lib/engines/gemini.js",
   "functions/_lib/engines/groq.js",
   "functions/_lib/engines/openai.js",
@@ -285,6 +291,11 @@ async function runAIConsistencyAudit(env) {
     const image = byPath["functions/_lib/image-generation.js"] || "";
     const imageModel = byPath["functions/_lib/image-model.js"] || "";
     const drama = byPath["functions/api/drama/generate.js"] || "";
+    const dramaCreator = byPath["src/components/DramaCreator.jsx"] || "";
+    const engineIndex = byPath["functions/_lib/engines/index.js"] || "";
+    const providerPolicy = byPath["functions/api/_lib/provider-policy.js"] || "";
+    const providerRegistry = byPath["functions/_lib/engines/registry.js"] || "";
+    const routerPolicy = byPath["functions/_lib/engines/router-policy.js"] || "";
 
     const coreFilesAvailable = Boolean(chat && production && core && router && registry && input);
     add("one-brain-production-core", "One Brain production orchestration",
@@ -327,6 +338,54 @@ async function runAIConsistencyAudit(env) {
           ? `Could not inspect provider adapters: ${unavailableProviders.join(", ")}.`
           : "GERSA identity instruction markers were detected in all inspected provider adapters. Prompt equivalence still requires deeper review.",
       providerFiles.map(name => `functions/_lib/engines/${name}.js`));
+
+    const memberProviderAllowlist =
+      /SUPPORTED_CHAT_PROVIDERS\s*=\s*Object\.freeze\(\["gemini",\s*"groq"\]\)/.test(providerPolicy) &&
+      /resolveChatProvider/.test(chat) &&
+      /resolveChatProvider/.test(drama) &&
+      !/provider\s*:\s*["'](?:openai|anthropic|claude|groq)["']/.test(dramaCreator);
+    const fallbackApprovalGate =
+      /GERSA_ALLOW_PROVIDER_FALLBACK/.test(engineIndex) &&
+      /===\s*["']true["']/.test(engineIndex) &&
+      /isProviderEligibleForAutomaticFallback/.test(engineIndex) &&
+      /automaticRouting:\s*["']fallback["']/.test(providerRegistry);
+    const safeFallbackPolicy = (() => {
+      const match = routerPolicy.match(/export function isSafeAutomaticFallbackFailure[\s\S]*?}/);
+      return Boolean(match && !match[0].includes("network_error"));
+    })();
+    add("provider-cost-authorization", "Member provider allowlist and fallback approval",
+      memberProviderAllowlist && fallbackApprovalGate && safeFallbackPolicy ? "pass" : "warning",
+      memberProviderAllowlist && fallbackApprovalGate && safeFallbackPolicy
+        ? "Member chat and Drama Creator APIs are restricted to Gemini/Groq; the Drama Creator UI does not hardcode a provider. Cross-provider fallback requires the explicit owner flag and excludes ambiguous network failures. This is source wiring only; it does not inspect secret values or provider billing."
+        : "Could not confirm the shared member-provider allowlist, explicit fallback approval gate, or safe failure classification.",
+      ["functions/api/chat.js", "functions/api/drama/generate.js", "functions/api/_lib/provider-policy.js", "functions/_lib/engines/index.js", "functions/_lib/engines/registry.js", "functions/_lib/engines/router-policy.js"]);
+
+    const quotaOrderVerified =
+      /const prepared = await brain\.prepare[\s\S]*?IMAGE_QUOTA_CAPABILITIES\.has\(prepared\.capability\)[\s\S]*?enforceUsageLimit[\s\S]*?const result = await prepared\.execute/.test(chat);
+    add("quota-before-execution", "Quota-before-execution boundary",
+      quotaOrderVerified ? "pass" : "warning",
+      quotaOrderVerified
+        ? "The chat endpoint prepares and routes before applying chat quota, then executes only after the quota gate. Image capabilities are excluded from chat quota because their authenticated image handler owns the image quota."
+        : "Could not confirm the prepare → capability-specific quota → execute order in the chat endpoint.",
+      ["functions/api/chat.js", "functions/_lib/one-brain/core.js", "functions/_lib/image-generation.js"]);
+
+    const dramaOneBrainRouting =
+      drama.includes("createOneBrain({") &&
+      drama.includes('primary_intent: "drama_creation"') &&
+      drama.includes("createCapabilityRegistry([") &&
+      drama.includes('id: "drama_generation"');
+    const dramaPrepareIndex = drama.indexOf("const prepared = await brain.prepare");
+    const dramaQuotaIndex = drama.indexOf('action: "drama"', dramaPrepareIndex);
+    const dramaExecuteIndex = drama.indexOf("const brainResult = await prepared.execute()", dramaQuotaIndex);
+    const dramaQuotaOrder = dramaPrepareIndex >= 0 &&
+      dramaQuotaIndex > dramaPrepareIndex &&
+      dramaExecuteIndex > dramaQuotaIndex;
+    add("drama-one-brain-routing", "Drama Creator One Brain capability routing",
+      dramaOneBrainRouting && dramaQuotaOrder ? "pass" : "warning",
+      dramaOneBrainRouting && dramaQuotaOrder
+        ? "Story & Scene Creator routes through the registered One Brain drama_generation capability, checks the authenticated drama quota after preparation, and executes only after the quota gate."
+        : "Could not confirm that Drama Creator uses One Brain preparation, the registered drama_generation capability, and quota-before-execution ordering.",
+      ["functions/api/drama/generate.js", "functions/_lib/one-brain/core.js", "functions/_lib/one-brain/capability-registry.js", "functions/_lib/one-brain/router.js"]);
 
     const imageBindingGuard = /env\.AI\s*&&\s*typeof\s+env\.AI\.run\s*===\s*["']function["']/.test(production);
     const imageHandlerConnected = /generateImageForAuthenticatedUser/.test(production) &&
