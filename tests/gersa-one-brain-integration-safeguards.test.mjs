@@ -78,6 +78,11 @@ describe("GERSA One Brain integration safeguards", () => {
     expect(app).toContain('fetch("/api/chat/attachment"');
   });
 
+  it("shows a safe request reference when the chat API returns an error", () => {
+    expect(app).toContain('response.headers.get("X-Request-Id")');
+    expect(app).toContain("Reference ID:");
+  });
+
   it("keeps direct member provider selection on Gemini only", () => {
     expect(app).toContain('["auto", "gemini"].includes(saved)');
     expect(app).not.toContain('<option value="groq">');
