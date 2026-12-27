@@ -220,7 +220,18 @@ describe("GERSA chat endpoint security and request handling", () => {
       env
     });
 
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(403);
+    expect(enforceUsageLimit).not.toHaveBeenCalled();
+    expect(createProductionOneBrain).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the configured server default is not an approved provider", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
+    const response = await onRequestPost({
+      request: request(),
+      env: { ...env, DEFAULT_AI_PROVIDER: "openai" }
+    });
+    expect(response.status).toBe(503);
     expect(enforceUsageLimit).not.toHaveBeenCalled();
     expect(createProductionOneBrain).not.toHaveBeenCalled();
   });
