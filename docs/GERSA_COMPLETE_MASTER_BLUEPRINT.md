@@ -5217,41 +5217,41 @@ Objective: define a governed layer for approved sensors, devices, facilities, an
 7. Publish an internal release record with evaluation coverage, known limitations, approval, rollback plan, and verified lifecycle state.
 **Status:** target continuous evaluation program; no model stability or quality guarantee is claimed without repeatable benchmark evidence.
 
-### 7.135 Goal and Intent Continuity
+## 7.135 Goal and Intent Continuity
 The One Brain must preserve the user's active goal across turns and interpret short replies against the immediately relevant question and task. It must not reset the conversation or substitute an unrelated intent when the user says “all,” “yes,” “continue,” “that one,” or similar context-dependent phrases. Maintain a task state containing the requested outcome, scope, constraints, known assets, decisions, pending questions, permissions, and completion status. Update only the dimension the user changes; retain all unnamed constraints. If the referent is genuinely ambiguous and materially changes the action, ask one focused clarification. **Status:** target behavior; do not claim complete continuity until tested across long, interrupted, and multi-topic sessions.
 
-### 7.136 Elliptical Follow-ups and Reference Resolution
+## 7.136 Elliptical Follow-ups and Reference Resolution
 Resolve pronouns, demonstratives, omitted subjects, shorthand, multilingual phrases, and code-switching using recent conversation and active task state. Interpret “lahat” relative to the current scope, not as an invitation to list unrelated product capabilities. Rank candidate referents by recency, semantic fit, and task continuity; expose uncertainty when multiple plausible referents remain. Never silently replace the user's stated objective with a different workflow. **Status:** target language-and-context capability; verify with Filipino, Taglish, English, and other supported language test suites.
 
-### 7.137 Context-aware Clarification and Question Budget
+## 7.137 Context-aware Clarification and Question Budget
 Ask only for information that is both necessary and not already available from authorized context, repository records, connected tools, or the current task. Before asking, check known project URLs, architecture, prior decisions, and supplied constraints. Prefer one precise question over a broad questionnaire. If work can safely begin with available evidence, begin and mark unresolved areas instead of blocking the entire task. Never request passwords, API secrets, private keys, or other credentials in chat. **Status:** target interaction policy; measure redundant-question rate and task abandonment.
 
-### 7.138 Website and Application Audit Orchestration
+## 7.138 Website and Application Audit Orchestration
 Provide an end-to-end audit workflow for websites and web applications, covering scope and asset inventory; architecture and dependency review; frontend and backend behavior; APIs and database access boundaries; authentication and authorization; security and privacy; performance and reliability; SEO and content; accessibility and responsive UX; AI/model/tool behavior; testing; deployment and operational readiness. Select appropriate inspection methods for each layer and distinguish externally observable checks from repository, account, or production checks requiring authorized access. **Status:** planned orchestration capability; an audit is not complete merely because a checklist or generic recommendations were generated.
 
-### 7.139 Audit Scope Discovery and Asset Inventory
+## 7.139 Audit Scope Discovery and Asset Inventory
 Build an auditable inventory of the target domains, routes, user journeys, roles, integrations, APIs, data stores, hosting configuration, build pipeline, dependencies, AI providers, and critical business flows. Reuse known project facts only after checking their current relevance; mark stale or unverified details. Identify excluded systems, inaccessible areas, test-account requirements, and production-impact risks before testing. Use a coverage matrix so every requested audit category is marked inspected, partially inspected, blocked, not applicable, or not tested. **Status:** target discovery process; completeness requires evidence-backed inventory and explicit exclusions.
 
-### 7.140 Evidence-based Execution and Capability Boundaries
+## 7.140 Evidence-based Execution and Capability Boundaries
 Every audit finding must be grounded in a reproducible observation, source file, test result, configuration record, authorized browser inspection, or reliable external evidence. Record method, environment, timestamp, scope, and limitations where relevant. Clearly separate verified findings, inferred risks, hypotheses, and recommendations. Never claim to have run Lighthouse, scanned production, tested a login, inspected a database, or verified a deployment unless the corresponding tool actually completed that action. If a capability or permission is unavailable, state exactly what remains unverified and offer a safe next step. **Status:** mandatory truthfulness standard; no audit execution claim without tool evidence.
 
-### 7.141 Findings Severity, Confidence, and Evidence
+## 7.141 Findings Severity, Confidence, and Evidence
 Use a consistent severity scale such as Critical, High, Medium, Low, and Informational, with explicit impact, likelihood, affected assets, exploitability or user consequence, and remediation urgency. Score confidence separately from severity; a serious but unverified concern must not be presented as a confirmed vulnerability. Attach concise evidence and reproduction steps while redacting secrets and personal data. Identify false-positive possibilities and conflicting evidence. Prioritize issues by risk and business impact, not by visual prominence or the number of checklist items. **Status:** target reporting standard; severity labels require documented rationale.
 
-### 7.142 Remediation Planning and Safe Change Control
+## 7.142 Remediation Planning and Safe Change Control
 Translate confirmed findings into ordered remediation tasks with affected components, dependencies, estimated effort, risk, acceptance criteria, rollback plan, and required owner or approval. Separate advice from changes actually applied. Do not edit production code, change settings, run destructive tests, alter database data, rotate credentials, merge pull requests, or deploy without the user's explicit authorization and appropriate safeguards. Prefer minimal, reversible changes and preserve existing working behavior. **Status:** target controlled-remediation workflow; no modification is implied by an audit report.
 
-### 7.143 Verification, Regression, and Audit Closure
+## 7.143 Verification, Regression, and Audit Closure
 After an approved fix, rerun the exact failing test and relevant regression suite; compare before-and-after evidence and verify adjacent user journeys. Track each finding as Open, In Progress, Fixed—Pending Verification, Verified Closed, Accepted Risk, or Blocked. A code change or passing build alone does not prove production behavior is fixed. Close an audit only with coverage summary, unresolved risks, exclusions, evidence references, verification status, and a dated report version. **Status:** target lifecycle; closure requires repeatable verification evidence.
 
-### 7.144 User-facing Audit Communication and Progress
+## 7.144 User-facing Audit Communication and Progress
 Explain audit results in clear language suited to the user's language and technical level. Start with the requested goal and scope, summarize what was actually checked, identify the most important confirmed risks, and show practical next actions. Provide progress updates at meaningful milestones without repeatedly asking the user to restate the request. Use a checklist with explicit states and direct links to relevant reports or pull requests when available. Never imply that documentation, a plan, or a proposed fix is already implemented, tested, merged, or deployed. **Status:** target communication standard; reports must preserve the distinction between documented, in progress, implemented, tested, and production-verified work.
 
 
-### 7.145 Audit Continuity and Durable Session Recovery
+## 7.145 Audit Continuity and Durable Session Recovery
 GERSA AI Self-Audit and external coding-agent audits must maintain a durable, append-only audit ledger. Every session must record its exact repository commit and branch, completed scope, evidence, findings, checks actually run, blockers, incomplete work, and one precise next action. At session start, the agent must read the last checkpoint, verify the current repository state, and resume from the last verified task rather than restarting or discarding progress. At interruption or session end, it must append a checkpoint. Findings and evidence must not be silently overwritten; corrections must be recorded as dated addenda. Work states must distinguish Not Started, In Progress, Blocked, Completed, and Verified. An audit must not be declared complete while any scope area is unaccounted for. **Status:** mandatory target requirement for the GERSA audit workflow; implementation and runtime behavior require separate verification.
 
-### 7.146 Zero-Unapproved-Billing and Cost-Safety Gate
+## 7.146 Zero-Unapproved-Billing and Cost-Safety Gate
 GERSA AI Self-Audit, OpenCode, and all supporting agents must operate under a no-unapproved-spend policy. Use only explicitly free model/provider options when their current free status is visible and verified. Never silently switch to paid models or APIs, add paid credentials, purchase credits, subscribe, enable auto-recharge, accept paid trials, upgrade Cloudflare/Supabase/hosting plans, create billable resources, or alter billing settings. If pricing, quota, or the cost of an action is unclear—or an action may consume paid credits or create a billable resource—stop, record a Blocked finding with the reason, and request the owner's explicit approval for that specific action. Permission to continue an audit is not permission to spend money. Keep a record of the selected model/provider and known free-tier limitations without recording secrets. **Status:** mandatory target safety policy; repository instructions reduce risk but cannot guarantee that external providers or account-level services will never charge. External billing controls and actual runtime behavior must be verified separately.
 
 
@@ -5377,3 +5377,237 @@ Dependencies discovered during the repository audit may adjust this order, but c
 
 **Next action:** complete a repository integration matrix from current main and all relevant open PRs/branches, including changed files, base/head commits, CI state, dependencies, migration impact, and safe integration order. Do not merge or deploy as part of that audit.
 
+
+
+---
+
+# PART 8: GERSA ONE BRAIN — GLOBAL LANGUAGE, TRUSTWORTHY ANSWERS, AND COMPLETE CREATION CAPABILITIES
+
+> **Status:** Approved product direction / design requirements. The capabilities in this section are not represented as implemented merely because they are documented here. Each capability requires its own architecture, implementation, testing, security review, and release validation.
+
+## 8.1 Product objective
+
+GERSA One Brain is intended to be the central intelligence and orchestration layer for GERSA. It should understand a user's intent, reason about the task, select suitable internal modules and authorized tools, coordinate specialized creation engines, validate the result, and communicate the outcome in language the user can understand.
+
+The goal is not a collection of disconnected AI features. It is one coordinated system with shared, permission-controlled context and specialized, independently testable capabilities.
+
+## 8.2 Global Language Intelligence Engine
+
+The Language Engine must be designed for worldwide use, not English-only operation and not translation alone. Its target scope includes:
+
+- Major world languages and, through staged coverage, regional, minority, and local languages.
+- Writing systems, scripts, character normalization, punctuation, and locale-specific formatting.
+- Language and script detection, including short, noisy, misspelled, and mixed-language input.
+- Regional variants, dialects, colloquial speech, slang, idioms, expressions, and culturally dependent meaning.
+- Grammar, morphology, affixes, spelling variants, transliteration, pronunciation support, and tokenization.
+- Code-switching and mixed-language input, including Filipino-English Taglish and comparable multilingual patterns.
+- Intent, entity, tone, and context interpretation without assuming that literal word translation captures the user's meaning.
+- Translation and response generation that preserve intent, register, and context.
+- User-controlled response-language preferences, with sensible adaptation to the language the user uses or requests.
+- Accessibility for people who can express an idea clearly in their own language but have limited fluency in English or technical terminology.
+
+Language coverage must be measured and disclosed by language, dialect, task, and evaluation quality. Do not claim equal proficiency in every language without evidence. Low-resource languages require explicit confidence limits, curated data, native-speaker evaluation where feasible, and careful handling of uncertain meanings.
+
+### 8.2.1 Language Dictionary and learning governance
+
+The Language Engine should work with the GERSA Language Dictionary System and its persistent knowledge stores. Candidate vocabulary, spelling variants, slang, idioms, and new expressions may be collected automatically, but shared dictionary updates must be governed by:
+
+- Duplicate detection and canonical-form mapping.
+- Language, script, dialect, and context classification.
+- Evidence and provenance tracking.
+- Confidence scoring and validation.
+- Safe approval or carefully bounded confidence-based acceptance.
+- Versioning, rollback, abuse/spam controls, and cross-module synchronization.
+
+Observed text must not be inserted as trusted dictionary truth without validation. Personal or sensitive user content must not become shared training or dictionary material without an appropriate lawful basis and explicit product controls.
+
+## 8.3 Truthfulness and No-Guessing Response Policy
+
+GERSA One Brain must prefer an honest limitation over a fabricated answer. It must not invent facts, figures, quotations, sources, citations, tool results, completed actions, or capabilities.
+
+Required behavior:
+
+1. Separate verified facts, user-provided information, calculations, assumptions, estimates, and hypotheses.
+2. Ask a concise clarifying question when a missing detail materially changes the answer or action.
+3. State uncertainty and its reason when evidence is incomplete, conflicting, stale, or unavailable.
+4. Say that it does not know when it lacks a defensible answer; do not fill gaps with plausible-sounding inventions.
+5. Verify current or externally changing claims through appropriate reliable sources when tools and access are available.
+6. Cite or identify sources for claims that depend on external research; never fabricate references.
+7. Never claim to have searched, tested, saved, deployed, sent, purchased, or changed something unless the relevant tool or system confirms the action.
+8. Explain when a result is an estimate, draft, simulation, or unverified proposal.
+9. Correct false premises respectfully and distinguish correlation, inference, and established evidence.
+10. Use calibrated confidence and abstention rules rather than treating a model's fluent wording as proof of correctness.
+
+### 8.3.1 Verification and response-quality layers
+
+The target architecture should include input sufficiency checks, source/knowledge retrieval, evidence assessment, contradiction detection, uncertainty and abstention handling, hallucination-risk checks, calculation validation where relevant, and a final response-quality review. These safeguards reduce risk but must not be marketed as a guarantee of zero errors. Their effectiveness must be measured through adversarial, multilingual, factuality, and regression evaluations.
+
+## 8.4 Natural-Language Creation for Non-Programmers
+
+Users must be able to describe what they want in ordinary language without knowing programming languages, frameworks, database terminology, or professional production vocabulary.
+
+The system should convert an idea into structured requirements, identify missing details, propose a plan, select suitable tools, create the requested artifact, test it, and explain the result in accessible language. It must support Filipino, Taglish, and other supported languages—not require users to become fluent in English first.
+
+For software tasks, the target workflow is:
+
+1. Understand the user's goal and constraints.
+2. Produce a requirements brief and acceptance criteria.
+3. Plan architecture, data model, security, and user experience.
+4. Generate or modify code in a controlled workspace.
+5. Run tests, static checks, and relevant security checks.
+6. Explain changes, limitations, and unresolved risks.
+7. Preserve version history and recovery options.
+8. Request approval before consequential external actions, production deployment, destructive changes, or other restricted operations.
+
+The user supplies the idea, priorities, and approval. GERSA helps translate that intent into professional implementation. It must not silently replace working code, integrations, data, or user decisions.
+
+## 8.5 Unified Creation and Production Engines
+
+The following are target capability families coordinated by One Brain. Each must have explicit input/output contracts, permissions, resource limits, quality checks, error handling, and test coverage.
+
+### A. Writing, communication, and knowledge work
+- Writing, rewriting, editing, proofreading, translation, and summarization.
+- Research briefs, reports, proposals, policies, presentations, and business communication.
+- Structured content, educational material, scripts, stories, and documentation.
+
+### B. Software and digital product creation
+- Code generation, explanation, debugging, refactoring, and code review.
+- Website, web application, mobile application, API, and database design/building.
+- Multi-file and repository-level software engineering workflows.
+- Test generation, test execution, defect analysis, and regression checks.
+- Project scaffolding, technical documentation, and deployment preparation.
+- Authorized GitHub and development-workflow assistance.
+
+### C. Image and visual design
+- Image generation and editing.
+- Graphic, brand, interface, and product visual concepts.
+- Background removal, image enhancement, upscaling, and supported vector workflows.
+- Visual review and consistency checks.
+
+### D. Video, film, and animation production
+- Story development, screenplay, dialogue, scene breakdown, and storyboards.
+- Project/Story Bible and World/Lore Bible management.
+- Character, location, costume, prop, and visual-reference continuity.
+- Video generation, editing, retakes, transitions, timeline assembly, and supported animation.
+- Audio, music, voice, subtitles, dubbing, and final rendering workflows.
+- Scene-level and final-output validation.
+
+Prompt generation or a manual handoff to an external website must never be described as completed in-platform video rendering.
+
+### E. Audio and speech
+- Text-to-speech, speech-to-text, transcription, voiceover, dubbing, and supported audio editing.
+- Multilingual speech and subtitle alignment.
+- Audio cleanup and quality review where supported.
+
+### F. Design, engineering, and professional planning
+- Technical concepts, system diagrams, architecture plans, schematics, and product design.
+- Software architecture, database diagrams, workflows, and infrastructure layouts.
+- Business plans, implementation plans, resource lists, estimates, timelines, and risk assessments.
+- Exportable professional proposal packages and supported document/drawing formats.
+
+AI-generated engineering, structural, electrical, medical, and other safety-critical designs remain drafts until reviewed and approved by appropriately qualified professionals. The system must not imply professional certification or regulatory approval it does not possess.
+
+### G. Documents, data, and office productivity
+- PDF, DOCX, PPTX, spreadsheet, and other supported document creation and analysis.
+- Data cleaning, calculations, tables, charts, and structured reporting.
+- File conversion and organization within supported formats and permissions.
+
+### H. 3D, product, and physical-world concepts
+- Product concepts, 3D visualization, component layouts, and supported model-generation workflows.
+- Bills of materials, dimensions, manufacturing considerations, and technical documentation.
+- Explicit distinction between concept visualization and validated manufacturable engineering.
+
+### I. Authorized task and desktop automation
+- Browser, desktop, and supported application workflows.
+- Office tasks, data entry, document preparation, software development, and approved business processes.
+- Visible operating state, explicit authorization, per-app permissions, pause/stop controls, audit logs, and human approval for consequential actions.
+- No covert employee monitoring or hidden computer control. Enterprise deployments must be transparent to affected users and administrators.
+
+## 8.6 One Brain orchestration and shared architecture
+
+The intended high-level flow is:
+
+**User Input → Global Language/Input Understanding → Intent and Context → One Brain Reasoning and Planning → Permission and Risk Check → Specialized Engine/Tool Selection → Execution → Independent Validation → Response/Artifact Delivery → Authorized Memory and Project Storage**
+
+The One Brain core should coordinate, not duplicate, every specialist's implementation. Specialized engines should remain modular and independently testable. Shared memory and knowledge must be permission-aware, tenant-isolated where applicable, source-tracked, and governed by retention and privacy rules.
+
+External model providers may be optional tools or specialist engines during development and operation; they must not be confused with GERSA's independent One Brain core or treated as proof that native GERSA intelligence has already been implemented.
+
+## 8.7 Quality, safety, and release requirements
+
+Every creation engine must define:
+
+- Supported tasks, formats, languages, and known limitations.
+- Input validation and output schema/contract.
+- Quality and factuality evaluation criteria.
+- Automated tests and representative real-world acceptance tests.
+- Security, privacy, access-control, and data-retention requirements.
+- Cost, latency, quota, and resource controls.
+- Failure handling, retries, recovery, version history, and rollback where applicable.
+- Human review and approval boundaries based on risk.
+- Monitoring, incident handling, and documented release status.
+
+High-impact, financial, legal, employment, safety-critical, destructive, or externally consequential actions require stronger controls and human authorization. No module should be considered production-ready solely because it can generate a plausible output.
+
+## 8.8 Delivery strategy
+
+Implement capabilities incrementally while preserving the current working GERSA application, APIs, provider integrations, Supabase policies, and existing user data. Prefer additive, modular changes with isolated branches, pull requests, automated tests, and explicit review. Do not merge or deploy a change merely because its design has been approved.
+
+Recommended integration order for this capability family:
+
+1. Strengthen and test Input Understanding and language/dictionary foundations.
+2. Establish evidence-aware reasoning, uncertainty handling, and no-guessing response checks.
+3. Define One Brain orchestration contracts and permission boundaries.
+4. Integrate existing creation modules one at a time, beginning with capabilities already present in the repository.
+5. Add missing production engines and external tool integrations through reviewed adapters.
+6. Expand multilingual evaluation and quality assurance continuously.
+7. Release advanced autonomous and enterprise workflows only after security, reliability, legal, and operational reviews.
+
+This order is a planning guide, not a claim that any unimplemented step is complete.
+
+## PART 9: REPOSITORY EXECUTION AND FILE GOVERNANCE
+
+### 9.1 Canonical sources
+- This master blueprint is the single canonical product, architecture, security, and development specification.
+- `README.md` is the project entry point and operational quick-start; it summarizes the blueprint and links to the canonical detail rather than creating a competing specification.
+- `docs/GERSA_BLUEPRINT_IMPLEMENTATION_STATUS.md` is the single current implementation-status ledger. Every status must cite code, test, CI, preview, or runtime evidence and the exact branch/commit.
+- Historical audits remain immutable historical records. They must carry their audit date, inspected commit, and a visible historical/superseded label when a newer audit exists.
+- Feature-specific specifications may define details, but must link back to this blueprint and may not override its security, approval, or architecture boundaries.
+
+### 9.2 File ownership and organization rules
+- Keep the existing application structure until imports, routes, tests, deployment configuration, and migration dependencies have been inventoried. Do not move or rename files merely for visual neatness.
+- Frontend UI and browser state belong under `src/`; Cloudflare Pages request handlers belong under `functions/`; database schema changes belong under `supabase/`; automated checks belong under `tests/` or the existing colocated test convention; build/deployment automation belongs under `.github/workflows/` and `scripts/`; architecture and operational documentation belong under `docs/`.
+- API route files must remain thin: validate request shape, authenticate, apply policy/quota, delegate to One Brain or a bounded capability, normalize the response, and map errors safely. Do not duplicate provider routing or authorization rules across UI pages and endpoints.
+- One Brain owns task orchestration. GERSA Defense independently owns policy and authorization decisions. Provider adapters and specialist engines execute only the bounded work assigned to them.
+- Shared schemas, types, error contracts, and policy helpers must have one authoritative implementation. Avoid parallel copies with slightly different names or behavior.
+- Use explicit, stable names and kebab-case for new documentation and utility files. Update all imports, tests, documentation indexes, and ownership records when a file is added, moved, or renamed.
+- Keep secrets, local environment files, generated output, caches, model checkpoints, and user data out of Git. Never add real credentials to examples or logs.
+
+### 9.3 Safe change sequence
+1. Inspect the current `main` tree and relevant open PRs; record base/head commits and changed-file overlap.
+2. Identify the existing owner of each feature and shared contract before editing.
+3. Make one coherent change set on an isolated branch; avoid parallel edits to the same file.
+4. Add or update focused tests with the code change. Preserve existing behavior unless an approved requirement changes it.
+5. Run the repository's actual scripts (`npm test`, `npm run build`) and any relevant lint, security, migration, RLS, or browser checks that exist. Do not claim checks that were not run.
+6. Review the complete diff for accidental deletions, duplicated logic, secret exposure, migration hazards, route mismatches, and broken imports.
+7. Open a draft PR with evidence, limitations, migration impact, and rollback notes. Merge, production configuration changes, live migrations, and deployment require separate explicit approval.
+
+### 9.4 Required status vocabulary
+Use only: `VERIFIED_IMPLEMENTED`, `IMPLEMENTED_UNVERIFIED`, `PARTIAL`, `DESIGNED_ONLY`, `RESEARCH_ONLY`, `BLOCKED`, and `NOT_STARTED`. Scope approval is not implementation evidence. A successful unit test or build does not prove browser, RLS, provider, or production behavior. A preview URL is not production. A workflow skipped is not a passing deployment.
+
+### 9.5 No-error engineering rule
+Zero errors cannot be guaranteed in advance. The engineering target is reproducible verification: every reported defect has reproduction steps, expected/actual behavior, a fix, a regression test where practical, and a rerun result. Unknown or untested behavior must remain explicitly unknown; never mark a feature complete because its page or source file exists.
+
+
+### 9.6 Follow-up repository reconciliation snapshot (2026-12-27)
+
+The review addendum's earlier PR inventory is historical and must not be treated as current. A later read-only review found these additional candidate records:
+
+- PR #114: media-lab/account-scoped score work; draft candidate, not merged at the time of review.
+- PR #115: Drama generation through One Brain; draft candidate, not merged at the time of review.
+- PR #116: image generation through One Brain; draft candidate, not merged at the time of review. Candidate commit `9e81cd748a7f610c0cc00dc9741499ed16f5077a` had a successful `GERSA tests and build` workflow; its preview-build workflow was skipped. This is CI evidence only, not proof of live member journeys.
+- PR #117: rebuild-plan documentation candidate; not an implementation release.
+- `docs/temporary-cloud-compute-v1` and `docs/kimi-k3-streaming-research` are detached research/specification branches, not automatically part of `main`.
+- PR #62 contains the Global Language & Creation requirements now consolidated as Part 8 in this blueprint. Its old branch must not be merged directly; only the reconciled requirements are carried forward.
+
+Refresh every PR state, base/head SHA, changed-file list, CI result, and dependency before integration. This snapshot is historical evidence for this documentation change, not a promise that those PR states remain unchanged.
