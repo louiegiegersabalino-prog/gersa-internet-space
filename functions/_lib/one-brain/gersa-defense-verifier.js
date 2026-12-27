@@ -41,7 +41,7 @@ function canonicalize(value, depth = 0) {
     if (prototype !== Object.prototype && prototype !== null) {
       throw new TypeError("Approval context must contain plain JSON objects.");
     }
-    const result = {};
+    const result = Object.create(null);
     for (const key of Object.keys(value).sort()) {
       result[key] = canonicalize(value[key], depth + 1);
     }
