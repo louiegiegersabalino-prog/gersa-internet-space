@@ -74,6 +74,25 @@ describe("GERSA chat endpoint security and request handling", () => {
     expect(createProductionOneBrain).not.toHaveBeenCalled();
   });
 
+  it("rejects oversized JSON bodies before quota or AI processing", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
+    const oversized = new Request("https://gersa.example/api/chat", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer member-session",
+        "Content-Type": "application/json",
+        "Content-Length": String(64 * 1024 + 1)
+      },
+      body: JSON.stringify({ message: "Hello GERSA" })
+    });
+
+    const response = await onRequestPost({ request: oversized, env });
+
+    expect(response.status).toBe(413);
+    expect(enforceUsageLimit).not.toHaveBeenCalled();
+    expect(createProductionOneBrain).not.toHaveBeenCalled();
+  });
+
   it("rejects oversized messages before quota or AI processing", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ id: "member-1" })));
 
