@@ -13,7 +13,9 @@ const request = {
   authorization: "opaque-signed-decision-token",
   capability: "system",
   message: "Restart the production worker.",
-  plan: { requiresHumanReview: true, reversible: false }
+  context: { projectId: "project-a", sessionId: "session-1" },
+  understanding: { primary_intent: "system", action: "restart_worker" },
+  plan: { capability: "system", requiresHumanReview: true, reversible: false }
 };
 
 describe("trusted GERSA Defense verifier", () => {
@@ -41,11 +43,41 @@ describe("trusted GERSA Defense verifier", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it("accepts only a consumed, unexpired decision bound to the exact user, capability, and request digest", async () => {
+  it("binds approval to canonical context and capability execution data", async () => {
+    const base = {
+      subjectId: "member-1",
+      capability: request.capability,
+      message: request.message,
+      context: request.context,
+      understanding: request.understanding,
+      plan: request.plan
+    };
+    const original = await createDefenseRequestDigest(base);
+    const changedProject = await createDefenseRequestDigest({
+      ...base,
+      context: { sessionId: "session-1", projectId: "project-b" }
+    });
+    const changedAction = await createDefenseRequestDigest({
+      ...base,
+      understanding: { ...request.understanding, action: "delete_worker" }
+    });
+    const reorderedContext = await createDefenseRequestDigest({
+      ...base,
+      context: { sessionId: "session-1", projectId: "project-a" }
+    });
+
+    expect(changedProject).not.toBe(original);
+    expect(changedAction).not.toBe(original);
+    expect(reorderedContext).toBe(original);
+  });
+
+  it("accepts only a consumed, unexpired decision bound to the exact execution digest", async () => {
     const requestDigest = await createDefenseRequestDigest({
       subjectId: "member-1",
       capability: request.capability,
       message: request.message,
+      context: request.context,
+      understanding: request.understanding,
       plan: request.plan
     });
     const fetchImpl = vi.fn().mockResolvedValue(Response.json({
@@ -77,6 +109,7 @@ describe("trusted GERSA Defense verifier", () => {
       requestDigest
     });
     expect(body).not.toHaveProperty("message");
+    expect(body).not.toHaveProperty("context");
   });
 
   it("rejects mismatched, replayable, expired, or overlong decisions", async () => {
@@ -84,6 +117,8 @@ describe("trusted GERSA Defense verifier", () => {
       subjectId: "member-1",
       capability: request.capability,
       message: request.message,
+      context: request.context,
+      understanding: request.understanding,
       plan: request.plan
     });
     const baseDecision = {
