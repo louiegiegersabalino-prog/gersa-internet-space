@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { resolveChatProvider, isSupportedChatProvider } from "./provider-policy.js";
 
 describe("member chat provider policy", () => {
-  it("allows Gemini and Groq only", () => {
+  it("allows direct Gemini selection only", () => {
     expect(resolveChatProvider({ requestedProvider: "gemini" })).toEqual({ ok: true, provider: "gemini" });
-    expect(resolveChatProvider({ requestedProvider: "groq" })).toEqual({ ok: true, provider: "groq" });
     expect(isSupportedChatProvider("GEMINI")).toBe(true);
+    expect(isSupportedChatProvider("groq")).toBe(false);
     expect(isSupportedChatProvider("openai")).toBe(false);
     expect(isSupportedChatProvider("anthropic")).toBe(false);
   });
@@ -15,7 +15,7 @@ describe("member chat provider policy", () => {
   });
 
   it("rejects unsupported explicit providers and unsafe server defaults", () => {
-    expect(resolveChatProvider({ requestedProvider: "openai" })).toEqual({
+    expect(resolveChatProvider({ requestedProvider: "groq" })).toEqual({
       ok: false,
       reason: "unsupported_request"
     });
