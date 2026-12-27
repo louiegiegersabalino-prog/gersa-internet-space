@@ -684,6 +684,12 @@ export default function App() {
                   <button type="button" className="gersa-capability-card" onClick={() => launchCapability("Help me design an automation workflow. Explain the steps and required permissions; do not execute external actions without my approval.")}><span><Settings size={20}/></span><b>Automate Tasks</b><small>Workflow planning</small></button>
                   <button type="button" className="gersa-capability-card" onClick={() => launchCapability("Show me which GERSA One Brain capabilities are currently connected and which are not yet available.")}><span><ShieldCheck size={20}/></span><b>More Tools &amp; Features</b><small>Explore connected capabilities</small></button>
                 </div>
+                <nav className="gersa-workspace-shortcuts" aria-label="Workspace shortcuts">
+                  <button type="button" onClick={() => navigateWorkspaceSection("ai")}><Sparkles size={17}/><span><b>AI Studio</b><small>Start a conversation</small></span><ArrowRight size={14}/></button>
+                  <button type="button" onClick={() => navigateWorkspaceSection("files")}><FolderOpen size={17}/><span><b>My Files</b><small>Open your files</small></span><ArrowRight size={14}/></button>
+                  <button type="button" onClick={() => navigateWorkspaceSection("projects")}><Layers3 size={17}/><span><b>Story &amp; Scene</b><small>Continue a project</small></span><ArrowRight size={14}/></button>
+                  <button type="button" onClick={() => navigateWorkspaceSection("security")}><ShieldCheck size={17}/><span><b>Security Center</b><small>Review account safety</small></span><ArrowRight size={14}/></button>
+                </nav>
                 <div className="gersa-onebrain-footer"><Sparkles size={18}/><b>Powered by GERSA One Brain</b><span>•</span> Smarter. Faster. More Helpful.</div>
               </section>
             </>}
