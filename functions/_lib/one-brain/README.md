@@ -5,6 +5,7 @@ This folder contains the provider-neutral orchestration layer shared by AI Assis
 ## Connected workflows
 
 - Authenticated `/api/chat` validates the Supabase session and conversation ownership, prepares/routes the request through One Brain, applies the applicable quota, then executes the prepared capability.
+- Story & Scene Creator uses the dedicated `drama_generation` One Brain capability; it prepares the request, checks the authenticated drama quota, executes the provider handler, then persists the validated project/episode/character/scene package.
 - Conversation, creative text, technical assistance, analysis, planning, decision support, and code-generation requests use the member-approved Gemini/Groq text engines.
 - Image, sketching, drawing, and lettering requests use the authenticated Workers AI image handler when the Workers AI binding is configured; the image handler enforces its own image quota, so the same request does not also consume chat quota.
 - Research is connected when `BRAVE_SEARCH_API_KEY` is configured. It returns preliminary Brave Search leads/snippets, not independently verified facts or full-page research.
