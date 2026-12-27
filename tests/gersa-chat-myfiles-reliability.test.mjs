@@ -57,3 +57,21 @@ describe("GERSA My Files request ordering", () => {
     expect(loadBlock).toContain("loadRequestIdRef.current += 1");
   });
 });
+
+
+describe("GERSA My Files account isolation", () => {
+  it("binds every storage operation to its initiating account and ignores stale completions", () => {
+    expect(myFilesSource).toContain("const userIdRef = useRef(userId)");
+    expect(myFilesSource).toContain("userIdRef.current = userId");
+    expect(myFilesSource).toContain("if (userIdRef.current !== operationUserId) return;");
+    expect(myFilesSource).toContain("if (userIdRef.current === operationUserId) setDownloading(\"\")");
+    expect(myFilesSource).toContain("setItems([]);");
+    expect(myFilesSource).toContain("closePreview();");
+  });
+
+  it("keeps private storage paths scoped to the initiating user", () => {
+    expect(myFilesSource).toContain("const operationUserId = userId");
+    expect(myFilesSource).toContain("const path = [operationUserId, categoryId, currentFolder, item.name]");
+    expect(myFilesSource).toContain("operationUserId,\n      categoryId,\n      destinationFolder,");
+  });
+});
