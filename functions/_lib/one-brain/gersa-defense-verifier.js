@@ -24,14 +24,52 @@ function readDefenseEndpoint(env) {
   }
 }
 
-export async function createDefenseRequestDigest({ subjectId, capability, message, plan }) {
-  const canonical = JSON.stringify({
+function canonicalize(value, depth = 0) {
+  if (depth > 12) throw new TypeError("Approval context is too deeply nested.");
+  if (
+    value === null ||
+    typeof value === "string" ||
+    typeof value === "boolean"
+  ) return value;
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (Array.isArray(value)) {
+    if (value.length > 128) throw new TypeError("Approval context contains too many items.");
+    return value.map(item => canonicalize(item, depth + 1));
+  }
+  if (typeof value === "object") {
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) {
+      throw new TypeError("Approval context must contain plain JSON objects.");
+    }
+    const result = {};
+    for (const key of Object.keys(value).sort()) {
+      result[key] = canonicalize(value[key], depth + 1);
+    }
+    return result;
+  }
+  throw new TypeError("Approval context contains an unsupported value.");
+}
+
+/**
+ * Binds approval to every value that can affect capability execution.
+ * Stable key ordering prevents equivalent JSON objects from hashing differently.
+ */
+export async function createDefenseRequestDigest({
+  subjectId,
+  capability,
+  message,
+  context = null,
+  understanding = null,
+  plan = null
+}) {
+  const canonical = JSON.stringify(canonicalize({
     subjectId,
     capability,
     message,
-    requiresHumanReview: plan?.requiresHumanReview === true,
-    reversible: plan?.reversible !== false
-  });
+    context,
+    understanding,
+    plan
+  }));
   const bytes = new TextEncoder().encode(canonical);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
@@ -51,7 +89,14 @@ export function createGersaDefenseVerifier({
 } = {}) {
   const endpoint = readDefenseEndpoint(env);
 
-  return async ({ authorization, capability, message, plan } = {}) => {
+  return async ({
+    authorization,
+    capability,
+    message,
+    context = null,
+    understanding = null,
+    plan = null
+  } = {}) => {
     if (
       !endpoint ||
       typeof userId !== "string" ||
@@ -69,6 +114,8 @@ export function createGersaDefenseVerifier({
         subjectId: userId,
         capability,
         message,
+        context,
+        understanding,
         plan
       });
     } catch {
