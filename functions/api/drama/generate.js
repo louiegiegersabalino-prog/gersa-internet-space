@@ -346,10 +346,12 @@ export async function onRequestPost({ request, env }) {
       console.error("[GERSA DRAMA CLEANUP ERROR]", { code: "DRAMA_PARTIAL_SAVE_CLEANUP_FAILED" });
     }
 
-    if (spendGuardBlocked && error?.statusCode !== 429) {
+    if (spendGuardBlocked) {
       return jsonError(
-        "GERSA's shared monthly AI spending guard is unavailable. No drama project was saved.",
-        503,
+        error?.statusCode === 429
+          ? "GERSA's shared monthly AI spending limit has been reached. No drama project was saved."
+          : "GERSA's shared monthly AI spending guard is unavailable. No drama project was saved.",
+        error?.statusCode === 429 ? 429 : 503,
         diagnostic
       );
     }
