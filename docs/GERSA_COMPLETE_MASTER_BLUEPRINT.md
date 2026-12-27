@@ -5253,3 +5253,127 @@ GERSA AI Self-Audit and external coding-agent audits must maintain a durable, ap
 
 ### 7.146 Zero-Unapproved-Billing and Cost-Safety Gate
 GERSA AI Self-Audit, OpenCode, and all supporting agents must operate under a no-unapproved-spend policy. Use only explicitly free model/provider options when their current free status is visible and verified. Never silently switch to paid models or APIs, add paid credentials, purchase credits, subscribe, enable auto-recharge, accept paid trials, upgrade Cloudflare/Supabase/hosting plans, create billable resources, or alter billing settings. If pricing, quota, or the cost of an action is unclear—or an action may consume paid credits or create a billable resource—stop, record a Blocked finding with the reason, and request the owner's explicit approval for that specific action. Permission to continue an audit is not permission to spend money. Keep a record of the selected model/provider and known free-tier limitations without recording secrets. **Status:** mandatory target safety policy; repository instructions reduce risk but cannot guarantee that external providers or account-level services will never charge. External billing controls and actual runtime behavior must be verified separately.
+
+
+---
+
+# MASTER PLAN REVIEW ADDENDUM — 2026-12-27
+
+> **Owner review:** Confirmed by the project owner on 2026-12-27.
+> **Purpose:** Establish the accepted GERSA project scope and governance baseline.
+> **Important:** This approval confirms project direction and scope. It does not certify that any module is implemented, tested, deployed, or production-ready.
+
+## A. Owner-confirmed scope
+
+The owner explicitly confirmed all of the following:
+
+1. **One Brain is the single orchestrator.** All models, providers, tools, and specialist roles are components or bounded capabilities; they must not become competing independent orchestrators.
+2. **GERSA Defense is separate.** It remains the security, risk, evidence, and authorization authority. Model output or confidence cannot grant permission.
+3. **GERSA Local Studio and Ollama integration** are in scope.
+4. **Automatic hardware detection and Smart Installer** are in scope, with read-only discovery first and explicit approval for installation or system changes.
+5. **ComfyUI** is an optional media engine for compatible hardware, not a required installation for every user.
+6. **Google Colab / temporary cloud compute** is in scope as an optional, quota- and approval-controlled compute provider; availability and GPU type are not guaranteed.
+7. **Kimi K3 disk-streaming inference research** remains in scope as research, not a promise of practical execution on current low-resource hardware.
+8. **Specialist Registry / Agency-inspired roles** are in scope as bounded role instructions orchestrated by One Brain, not autonomous agents with independent authority.
+9. **Evidence, Risk, Authorization, Failure, and Operation contracts** are required foundations for high-impact execution and recovery.
+10. **Persistent Knowledge and a Filipino-English dictionary/language system** are in scope, with provenance, review, ownership, privacy, and deletion safeguards.
+11. **Chat, image, video, files, and research engines** are all part of the intended platform capability set; each must be labeled according to its actual integration and verification state.
+12. **No paid activation or production change without explicit approval.** This includes subscriptions, paid credits, billable resources, production secrets/configuration, live database migrations, merges, and deployments unless separately authorized for the specific action.
+
+## B. Scope confirmation is not implementation evidence
+
+The owner confirmation above is a product and architecture decision only. It must never be used as evidence that a feature exists or works.
+
+Every module must retain one of these implementation states:
+
+- **VERIFIED_IMPLEMENTED** — code/configuration exists and the required automated and relevant runtime checks passed.
+- **IMPLEMENTED_UNVERIFIED** — code exists, but required verification is incomplete.
+- **PARTIAL** — only part of the intended workflow exists.
+- **DESIGNED_ONLY** — requirements, blueprint, or specification exists without complete executable implementation.
+- **RESEARCH_ONLY** — feasibility or external project research exists; no operational integration is implied.
+- **BLOCKED** — progress depends on missing access, approval, hardware, provider availability, or another explicit blocker.
+- **NOT_STARTED** — no meaningful implementation evidence has been found.
+
+Do not infer state from a PR title, branch name, documentation heading, UI card, or model/provider name. Record evidence references and the exact commit, test, environment, or runtime observation supporting each status.
+
+## C. Mandatory architecture boundaries
+
+### C1. One Brain
+
+- One Brain is the only task orchestrator.
+- Provider/model adapters execute bounded requests and return typed results.
+- Specialist Registry entries are role/instruction profiles, not independent security authorities.
+- Long-running work must use a separate durable job lifecycle rather than holding the normal chat request open.
+- Provider fallback must respect explicit cost policy, user consent, privacy constraints, and task capability requirements.
+
+### C2. GERSA Defense
+
+- Defense independently enforces policy and authorization.
+- Evidence, risk, approval, operation, and failure records must be linked by stable identifiers and versioned policy references.
+- AI confidence is advisory and cannot authorize an action.
+- Uncertain side effects remain UNKNOWN until reconciled; timeout alone does not prove failure.
+- Cancellation is terminal only after the executor confirms the operation stopped.
+- Approval must bind to the exact action, target, scope, and expiry; replay and stale approval must be rejected.
+
+### C3. Local hardware and installation
+
+- Cloudflare/edge code cannot directly inspect the member's local PC. Local inspection requires a separately secured local bridge.
+- Hardware detection is read-only by default and distinguishes dedicated VRAM from shared memory.
+- Compatibility and resource-fit outcomes must include UNKNOWN when evidence is insufficient.
+- Downloads, extraction, installation, service changes, drivers, firmware, and security-setting changes require appropriately scoped approval.
+- Installer execution requires trusted sources, integrity verification, staged changes, durable operation records, and verified recovery.
+
+### C4. Optional engines and compute
+
+- ComfyUI is optional and must be compatibility-gated.
+- Colab is temporary external compute, not a permanent GERSA backend or guaranteed GPU entitlement.
+- Kimi K3 disk streaming remains research until independently validated with the actual model, hardware, storage, memory, and repeatable benchmarks.
+- Image/video/research/file capabilities must report the actual provider, integration, availability, and verification limits.
+
+### C5. Knowledge and language
+
+- Persistent knowledge must preserve claim status, reviewer decision, provenance, citations, source freshness, ownership, and version history.
+- Retrieval must not silently upgrade provisional information into verified truth.
+- Filipino-English language support must be tested with code-switching, local phrasing, ambiguity, and explicit UNKNOWN behavior.
+- Memory and knowledge retention require clear consent, access boundaries, export/deletion handling, and retention rules.
+
+## D. Approval and change-control rules
+
+The owner’s confirmation of project scope is not blanket authorization to execute every future action.
+
+The following require separate, explicit approval at the time of action:
+
+- Any paid plan, paid API, credit purchase, trial with billing risk, auto-recharge, or billable resource.
+- Production environment variables, secrets, account settings, security settings, or infrastructure changes.
+- Applying live database migrations or modifying production data.
+- Merging pull requests, changing protected branches, or deploying.
+- Installing software, drivers, custom nodes, models, or system services on a local PC.
+- High-impact actions that affect user data, accounts, permissions, files, or external systems.
+
+Read-only inspection and isolated documentation/code work on a feature branch may proceed within the task scope, but must be reported accurately and must not be represented as production change.
+
+## E. Implementation order
+
+The accepted scope is broad. Build and integrate in dependency order rather than opening parallel, disconnected implementations:
+
+1. **Repository and integration audit:** inventory main, open PRs, branches, dependencies, migrations, CI, duplicate entrypoints, and feature ownership. Identify dependency chains and conflicts before merging.
+2. **Website foundation:** stable authentication/session behavior, workspace navigation, responsive shell, unified conversation/composer, and honest capability states.
+3. **One Brain core:** single orchestrator, typed capability/provider adapters, routing, free-first cost guard, and consistent result contracts.
+4. **GERSA Defense:** evidence, risk, authorization, operation, failure, approval, idempotency, reconciliation, audit, and recovery controls.
+5. **Engine integration:** chat, image, video, files, research, optional ComfyUI, local hardware bridge, installer, and temporary compute adapters.
+6. **Knowledge and language:** persistent reviewed knowledge, Filipino-English dictionary and normalization, FTS5-first retrieval, provenance, consent, and deletion.
+7. **Local Studio:** Ollama integration, process supervision, SQLite operation ledger, resource monitoring, safe local API, and recovery.
+8. **Reliability and release:** unit, integration, RLS, security, browser, resource, failure-injection, regression, and deployment verification.
+
+Dependencies discovered during the repository audit may adjust this order, but changes must be documented with reasons.
+
+## F. Current project record and next checkpoint
+
+- The owner confirmed the 12 scope statements above on 2026-12-27.
+- PR #104 (workspace URL navigation) was observed as open and draft at the time of the review; it is not merged or deployed.
+- PR #66 was confirmed merged on 2026-12-12. Its description includes a proposed knowledge-record migration, but the PR explicitly states that the migration was not applied to the live Supabase project and the adapter was not wired into the live application at that time.
+- Multiple other open PRs and feature branches exist. Their current status and dependency relationships must be refreshed before integration.
+- The exact live deployment, production database migration state, and end-to-end feature behavior must be separately verified; this addendum makes no claim about them.
+
+**Next action:** complete a repository integration matrix from current main and all relevant open PRs/branches, including changed files, base/head commits, CI state, dependencies, migration impact, and safe integration order. Do not merge or deploy as part of that audit.
+
