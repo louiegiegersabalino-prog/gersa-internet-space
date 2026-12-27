@@ -166,9 +166,10 @@ export async function createProductionOneBrain({
       ? [{ id: "research", execute: researchHandler }]
       : [])
   ]);
-  // No trusted GERSA Defense verifier is wired into production yet. Omitting
-  // `authorize` is deliberate: the One Brain core keeps every approval-required
-  // capability in pending_approval instead of trusting request-body claims.
+  // The trusted GERSA Defense verifier adapter is wired, but it returns
+  // false until a separately operated HTTPS authority and server token are
+  // configured. Missing config, invalid decisions, replay, expiry, and network
+  // failures all keep approval-required capabilities in pending_approval.
   return createOneBrain({
     understand: inputUnderstanding,
     capabilities,
