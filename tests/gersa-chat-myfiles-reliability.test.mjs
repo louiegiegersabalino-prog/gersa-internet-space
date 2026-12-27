@@ -67,7 +67,7 @@ describe("GERSA My Files account isolation", () => {
     expect(myFilesSource).toContain("const userIdRef = useRef(userId)");
     expect(myFilesSource).toContain("userIdRef.current = userId");
     expect(myFilesSource).toContain("if (userIdRef.current !== operationUserId) return;");
-    expect(myFilesSource).toContain("if (userIdRef.current === operationUserId) setDownloading(\"\")");
+    expect(myFilesSource).toContain("if (isCurrentStorageContext(operationUserId, operationCategoryId, operationFolder)) setDownloading(\"\")");
     expect(myFilesSource).toContain("setItems([]);");
     expect(myFilesSource).toContain("closePreview();");
   });
@@ -119,5 +119,20 @@ describe("GERSA My Files preview request isolation", () => {
   it("invalidates pending previews when the account or folder context changes", () => {
     expect(myFilesSource).toContain("previewRequestIdRef.current += 1;\n    closePreview();");
     expect(myFilesSource).toContain("loadRequestIdRef.current += 1;\n      previewRequestIdRef.current += 1;");
+  });
+});
+
+
+describe("GERSA My Files folder navigation isolation", () => {
+  it("binds each storage completion to the folder and category where it started", () => {
+    expect(myFilesSource).toContain("const categoryIdRef = useRef(categoryId)");
+    expect(myFilesSource).toContain("const currentFolderRef = useRef(currentFolder)");
+    expect(myFilesSource).toContain("function isCurrentStorageContext(operationUserId, operationCategoryId, operationFolder)");
+    expect(myFilesSource).toContain("else if (isCurrentStorageContext(operationUserId, operationCategoryId, operationFolder))");
+  });
+
+  it("does not refresh an old folder after upload or deletion completes in a different view", () => {
+    expect(myFilesSource).toContain("if (isCurrentStorageContext(operationUserId, operationCategoryId, operationFolder)) {\n        setNotice(\"Nabura na ang file.\");\n        await loadItems();");
+    expect(myFilesSource).toContain("if (isCurrentStorageContext(operationUserId, operationCategoryId, operationFolder)) setUploading(false)");
   });
 });
