@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { onRequestPost } from "../functions/api/drama/generate.js";
 import {
   buildDramaGenerationMessage,
   normalizeDramaPackage
 } from "../functions/_lib/drama-creator.js";
 import { isSupportedChatProvider } from "../functions/api/_lib/provider-policy.js";
+
+const dramaRouteSource = readFileSync(new URL("../functions/api/drama/generate.js", import.meta.url), "utf8");
 
 const validPackage = {
   project: {
@@ -94,6 +97,20 @@ describe("GERSA Drama Creator package", () => {
 
 });
 
+
+describe("GERSA Drama Creator One Brain integration", () => {
+  it("prepares the dedicated capability, checks quota, then executes through One Brain", () => {
+    expect(dramaRouteSource).toContain("createOneBrain({");
+    expect(dramaRouteSource).toContain('primary_intent: "drama_creation"');
+    expect(dramaRouteSource).toContain('{ id: "drama_generation", execute: executeDramaGeneration }');
+    const prepareIndex = dramaRouteSource.indexOf("const prepared = await brain.prepare");
+    const quotaIndex = dramaRouteSource.indexOf('action: "drama"', prepareIndex);
+    const executeIndex = dramaRouteSource.indexOf("const brainResult = await prepared.execute()", quotaIndex);
+    expect(prepareIndex).toBeGreaterThanOrEqual(0);
+    expect(quotaIndex).toBeGreaterThan(prepareIndex);
+    expect(executeIndex).toBeGreaterThan(quotaIndex);
+  });
+});
 
 describe("GERSA Drama Creator API", () => {
   it("blocks generation before contacting the provider when the member quota is exhausted", async () => {
