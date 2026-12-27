@@ -3,6 +3,7 @@ import { enforceUsageLimit } from "./_lib/usage-limit.js";
 import { getSupabaseConfig, SUPABASE_CONFIGURATION_ERROR } from "./_lib/supabase-config.js";
 import { persistAssistantMessage } from "./_lib/assistant-message-storage.js";
 import { resolveChatProvider } from "./_lib/provider-policy.js";
+import { readJsonBody } from "./_lib/request-body.js";
 
 const CHAT_PROCESSING_ERROR = "Hindi muna maiproseso ang mensahe mo. Pakisubukan ulit mamaya.";
 
@@ -168,15 +169,14 @@ export async function onRequestPost({ request, env }) {
     }
 
     markStage("request_validation");
-    let body;
-    try {
-      body = await request.json();
-    } catch {
+    const parsedBody = await readJsonBody(request, 64 * 1024);
+    if (!parsedBody.ok) {
       return jsonResponse(
-        { error: "Invalid request body." },
-        { status: 400 }
+        { error: parsedBody.reason === "too_large" ? "Request body is too large." : "Invalid request body." },
+        { status: parsedBody.status }
       );
     }
+    const body = parsedBody.value;
 
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return jsonResponse(
