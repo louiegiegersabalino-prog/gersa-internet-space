@@ -15,6 +15,10 @@ import ConversationSidebar from "./components/ConversationSidebar";
 import ChatComposer from "./components/ChatComposer";
 import ConversationMessages from "./components/ConversationMessages";
 import AdminDashboard from "./components/AdminDashboard";
+import {
+  buildWorkspaceSectionUrl,
+  getWorkspaceSectionFromSearch
+} from "./lib/workspace-navigation.js";
 
 const CHAT_MESSAGE_SELECT = "id,role,content,provider,created_at,attachment_path,attachment_mime_type,model";
 const LEGACY_CHAT_MESSAGE_SELECT = "id,role,content,provider,created_at";
@@ -54,7 +58,9 @@ export default function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [activeSection, setActiveSection] = useState("overview");
+  const [activeSection, setActiveSection] = useState(() =>
+    typeof window === "undefined" ? "overview" : getWorkspaceSectionFromSearch(window.location.search)
+  );
   const [transparentChat, setTransparentChat] = useState(() => {
     try { return window.localStorage.getItem("gersa.chat.transparent") !== "false"; }
     catch { return true; }
@@ -98,6 +104,17 @@ export default function App() {
   const chatMessageScrollRef = useRef(null);
   const aiStudioConversationRef = useRef(null);
   const conversationLoadRequestRef = useRef(0);
+
+  useEffect(() => {
+    const syncWorkspaceSection = () => {
+      setActiveSection(getWorkspaceSectionFromSearch(window.location.search));
+      setMobileMenu(false);
+      setProfileMenuOpen(false);
+    };
+
+    window.addEventListener("popstate", syncWorkspaceSection);
+    return () => window.removeEventListener("popstate", syncWorkspaceSection);
+  }, []);
 
   useEffect(() => {
     if (!supabase) {
@@ -292,8 +309,22 @@ export default function App() {
     setHistoryLoading(false);
   }
 
+  function navigateWorkspaceSection(section) {
+    const nextUrl = buildWorkspaceSectionUrl(window.location.href, section);
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+      window.history.pushState(
+        { ...(window.history.state || {}), gersaWorkspaceSection: section },
+        "",
+        nextUrl
+      );
+    }
+    setActiveSection(section);
+    setMobileMenu(false);
+  }
+
   function launchCapability(prompt) {
-    setActiveSection("ai");
+    navigateWorkspaceSection("ai");
     setChatMinimized(false);
     setChatInput(prompt);
     setMobileMenu(false);
@@ -338,6 +369,13 @@ export default function App() {
     if (supabase) await supabase.auth.signOut();
     setSession(null);
     setActiveSection("overview");
+    const signedOutUrl = new URL(window.location.href);
+    signedOutUrl.searchParams.delete("workspace");
+    window.history.replaceState(
+      { ...(window.history.state || {}), gersaWorkspaceSection: null },
+      "",
+      `${signedOutUrl.pathname}${signedOutUrl.search}${signedOutUrl.hash}`
+    );
     setChatMessages([]);
   }
 
@@ -555,10 +593,7 @@ export default function App() {
               <button
                 key={id}
                 className={activeSection === id ? "sidebar-link active" : "sidebar-link"}
-                onClick={() => {
-                  setActiveSection(id);
-                  setMobileMenu(false);
-                }}
+                onClick={() => navigateWorkspaceSection(id)}
               >
                 <Icon size={18}/><span>{label}</span>
               </button>
@@ -611,7 +646,7 @@ export default function App() {
                 {profileMenuOpen && <div className="profile-menu" role="menu">
                   <div className="profile-menu-email">{session.user.email}</div>
                   {isGersaAdmin && <button role="menuitem" onClick={() => { setProfileMenuOpen(false); window.location.assign("/admin"); }}>Admin Dashboard</button>}
-                  <button role="menuitem" onClick={() => { setActiveSection("settings"); setProfileMenuOpen(false); }}>Settings</button>
+                  <button role="menuitem" onClick={() => { navigateWorkspaceSection("settings"); setProfileMenuOpen(false); }}>Settings</button>
                   <button role="menuitem" onClick={() => { setProfileMenuOpen(false); signOut(); }}>Sign out</button>
                 </div>}
               </div>
