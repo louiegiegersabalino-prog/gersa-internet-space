@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#071426" />
+  <title>GERSA Visual Engine — 2D Studio Prototype</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="studio">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="GERSA Internet Space home"><span class="brand-mark">G</span><span><strong>GERSA</strong><small>VISUAL ENGINE</small></span></a>
+      <div class="prototype-label"><span></span> ISOLATED PROTOTYPE · 2D WORKSPACE</div>
+      <a class="back-link" href="/">Back to Internet Space ↗</a>
+    </header>
+
+    <section class="intro">
+      <div>
+        <p class="eyebrow">CREATE · EDIT · EXPORT</p>
+        <h1>Your visual workspace.</h1>
+        <p class="subhead">A lightweight 2D canvas prototype. Draw, add shapes and text, import an image, then export your result.</p>
+      </div>
+      <div class="status-card"><span class="status-dot"></span><div><strong>Local canvas mode</strong><small>No AI provider or cloud upload connected</small></div></div>
+    </section>
+
+    <section class="workspace" aria-label="Visual editor">
+      <aside class="tool-panel">
+        <div class="panel-heading">TOOLS <span>01</span></div>
+        <div class="tool-grid" role="toolbar" aria-label="Drawing tools">
+          <button class="tool active" data-tool="select" title="Select / move">↖<small>Select</small></button>
+          <button class="tool" data-tool="pen" title="Freehand draw">✎<small>Draw</small></button>
+          <button class="tool" data-tool="line" title="Draw line">／<small>Line</small></button>
+          <button class="tool" data-tool="rect" title="Draw rectangle">▱<small>Rect</small></button>
+          <button class="tool" data-tool="circle" title="Draw circle">◯<small>Circle</small></button>
+          <button class="tool" data-tool="text" title="Add text">T<small>Text</small></button>
+          <button class="tool" data-tool="eraser" title="Erase">⌫<small>Eraser</small></button>
+        </div>
+        <div class="panel-divider"></div>
+        <label class="control-label" for="color">COLOR</label>
+        <div class="color-row"><input id="color" type="color" value="#58d8f5" /><span id="color-value">#58D8F5</span></div>
+        <label class="control-label" for="width">BRUSH SIZE <output id="width-value">5 px</output></label>
+        <input id="width" class="range" type="range" min="1" max="40" value="5" />
+        <label class="control-label" for="background">CANVAS BACKGROUND</label>
+        <input id="background" class="background-input" type="color" value="#101e33" />
+        <div class="panel-divider"></div>
+        <label class="upload-button" for="image-upload">＋ Import image</label>
+        <input id="image-upload" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+        <p class="hint">Imported images stay in this browser session. Nothing is uploaded.</p>
+      </aside>
+
+      <section class="canvas-column">
+        <div class="canvas-toolbar">
+          <div><span class="canvas-title">Untitled canvas</span><span class="canvas-size">1024 × 640</span></div>
+          <div class="canvas-actions">
+            <button id="undo" class="quiet-button" disabled>↶ Undo</button>
+            <button id="clear" class="quiet-button">Clear</button>
+            <button id="export" class="primary-button">Export PNG ↓</button>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="canvas" width="1024" height="640" aria-label="Drawing canvas"></canvas>
+          <div id="empty-hint" class="empty-hint"><span>✦</span><strong>Start with a blank canvas</strong><small>Choose a tool, import an image, or draw your first shape.</small></div>
+        </div>
+        <div class="canvas-foot"><span id="canvas-message" aria-live="polite">Ready · Your work is local to this tab</span><span>GERSA VISUAL ENGINE / 0.1</span></div>
+      </section>
+
+      <aside class="layers-panel">
+        <div class="panel-heading">WORKFLOW <span>02</span></div>
+        <div class="workflow-card active"><span class="workflow-icon">▧</span><div><strong>2D Canvas</strong><small>Available in prototype</small></div><i>●</i></div>
+        <div class="workflow-card disabled"><span class="workflow-icon">◇</span><div><strong>AI Image Generation</strong><small>One Brain connection pending</small></div><i>—</i></div>
+        <div class="workflow-card disabled"><span class="workflow-icon">⬡</span><div><strong>3D Workspace</strong><small>Planned next phase</small></div><i>—</i></div>
+        <div class="panel-divider"></div>
+        <div class="panel-heading">HOW IT WORKS</div>
+        <ol class="steps">
+          <li><b>01</b><span>Choose a tool and create on the canvas.</span></li>
+          <li><b>02</b><span>Import an image to add edits and overlays.</span></li>
+          <li><b>03</b><span>Export a PNG to your device.</span></li>
+        </ol>
+        <div class="notice"><strong>Prototype boundary</strong><p>This version does not generate images with AI, save projects to an account, or connect to paid providers.</p></div>
+      </aside>
+    </section>
+    <footer>GERSA INTERNET SPACE <span>Independent prototype · No production integration</span></footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
