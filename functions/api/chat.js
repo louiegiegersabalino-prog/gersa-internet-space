@@ -2,13 +2,7 @@ import { createProductionOneBrain } from "../_lib/one-brain/production.js";
 import { enforceUsageLimit } from "./_lib/usage-limit.js";
 import { getSupabaseConfig, SUPABASE_CONFIGURATION_ERROR } from "./_lib/supabase-config.js";
 
-const ALLOWED_PROVIDERS = [
-  "gemini",
-  "openai",
-  "anthropic",
-  "claude",
-  "groq"
-];
+const ALLOWED_PROVIDERS = ["gemini", "groq"];
 const CHAT_PROCESSING_ERROR = "Hindi muna maiproseso ang mensahe mo. Pakisubukan ulit mamaya.";
 
 function responseForOneBrain(result) {

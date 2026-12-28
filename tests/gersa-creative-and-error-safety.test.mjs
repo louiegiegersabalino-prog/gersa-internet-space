@@ -9,6 +9,32 @@ afterEach(() => {
 });
 
 describe("GERSA member-safe errors", () => {
+  it("rejects providers that are disabled in the member interface before quota or provider calls", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(Response.json({ id: "member-1" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const request = new Request("https://gersa.example/api/chat", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer test-session-token",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ message: "hello", provider: "openai" })
+    });
+    const response = await onRequestPost({
+      request,
+      env: {
+        SUPABASE_URL: "https://supabase.example",
+        SUPABASE_ANON_KEY: "test-public-key",
+        OPENAI_API_KEY: "must-not-be-used"
+      }
+    });
+    const result = await response.json();
+    expect(response.status).toBe(400);
+    expect(result.error).toBe("This AI provider is not supported.");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+
   it("returns a generic member message when runtime configuration is missing", async () => {
     const request = new Request("https://gersa.example/api/chat", {
       method: "POST",
