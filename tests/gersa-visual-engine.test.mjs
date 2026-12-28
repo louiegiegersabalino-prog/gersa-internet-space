@@ -27,7 +27,7 @@ describe("GERSA Visual Engine isolated 2D prototype", () => {
     expect(app).toContain('document.querySelector("#clear").addEventListener("click"');
     expect(app).toContain('canvas.toDataURL("image/png")');
     expect(html).toContain("Nothing is uploaded.");
-    expect(readme).toContain("No Brain capability registration or API routes");
+    expect(readme).toContain("One Brain capability registration or API routes");
   });
 
   it("keeps the mobile tool grid aligned with the six available tools", () => {
