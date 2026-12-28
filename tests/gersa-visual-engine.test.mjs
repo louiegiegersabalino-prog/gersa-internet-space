@@ -16,6 +16,14 @@ describe("GERSA Visual Engine isolated 2D prototype", () => {
     expect(app).toContain('canvas.addEventListener("pointerdown"');
   });
 
+  it("rolls back canceled pointer gestures and ignores non-primary pointer buttons", () => {
+    expect(app).toContain('if (event.button !== 0) return;');
+    expect(app).toContain('function cancelDrawing()');
+    expect(app).toContain('canvas.addEventListener("pointercancel", cancelDrawing)');
+    expect(app).toContain('if (snapshot) ctx.putImageData(snapshot, 0, 0)');
+    expect(app).toContain('history.pop()');
+  });
+
   it("bounds imported image size and decoded dimensions before drawing", () => {
     expect(app).toContain("20 * 1024 * 1024");
     expect(app).toContain("image.naturalWidth * image.naturalHeight > 40000000");
