@@ -69,7 +69,11 @@ function drawShape(from, to) {
 }
 function chooseTool(tool) {
   activeTool = tool;
-  tools.forEach(button => button.classList.toggle("active", button.dataset.tool === tool));
+  tools.forEach(button => {
+    const selected = button.dataset.tool === tool;
+    button.classList.toggle("active", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
   canvas.style.cursor = tool === "select" ? "default" : tool === "text" ? "text" : "crosshair";
   setMessage(`Tool selected: ${tool}`);
 }
@@ -196,3 +200,4 @@ ctx.fillRect(0, 0, canvas.width, canvas.height);
 initialCanvas = ctx.getImageData(0, 0, canvas.width, canvas.height);
 chooseTool("pen");
 setMessage("Ready · Draw on the canvas or choose another tool");
+
