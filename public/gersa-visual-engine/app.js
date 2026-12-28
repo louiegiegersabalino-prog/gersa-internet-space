@@ -8,12 +8,13 @@ const emptyHint = document.querySelector("#empty-hint");
 const undoButton = document.querySelector("#undo");
 const tools = [...document.querySelectorAll("[data-tool]")];
 
-let activeTool = "select";
+let activeTool = "pen";
 let drawing = false;
 let startPoint = null;
 let snapshot = null;
 let history = [];
 let hasContent = false;
+let initialCanvas = null;
 
 function setMessage(text) { message.textContent = text; }
 function pointFromEvent(event) {
@@ -30,6 +31,14 @@ function saveHistory() {
   updateUndo();
 }
 function markContent() { hasContent = true; emptyHint.hidden = true; }
+function isAtInitialCanvas() {
+  if (!initialCanvas) return false;
+  const current = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  const initial = initialCanvas.data;
+  for (let i = 0; i < current.length; i += 1) if (current[i] !== initial[i]) return false;
+  return true;
+}
+function syncEmptyHint() { emptyHint.hidden = !isAtInitialCanvas(); }
 function resetCanvas() {
   ctx.fillStyle = backgroundInput.value;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -67,7 +76,7 @@ function chooseTool(tool) {
 tools.forEach(button => button.addEventListener("click", () => chooseTool(button.dataset.tool)));
 
 canvas.addEventListener("pointerdown", event => {
-  if (activeTool === "select") return;
+
   const point = pointFromEvent(event);
   drawing = true;
   startPoint = point;
@@ -83,11 +92,14 @@ canvas.addEventListener("pointerdown", event => {
       ctx.fillStyle = colorInput.value;
       ctx.font = `bold ${Math.max(16, Number(widthInput.value) * 5)}px system-ui, sans-serif`;
       ctx.fillText(value.trim().slice(0, 120), point.x, point.y);
+      markContent();
       setMessage("Text added to canvas");
     } else {
       history.pop(); updateUndo();
+      syncEmptyHint();
     }
     drawing = false;
+    snapshot = null;
   } else if (activeTool === "pen" || activeTool === "eraser") {
     applyStroke(); ctx.beginPath(); ctx.moveTo(point.x, point.y);
   }
@@ -116,11 +128,20 @@ document.querySelector("#image-upload").addEventListener("change", event => {
   const file = event.target.files?.[0];
   if (!file) return;
   if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-    setMessage("Unsupported image. Choose PNG, JPG, or WebP."); return;
+    setMessage("Unsupported image. Choose PNG, JPG, or WebP."); event.target.value = ""; return;
+  }
+  if (file.size > 20 * 1024 * 1024) {
+    setMessage("Image is too large. Maximum file size is 20 MB."); event.target.value = ""; return;
   }
   const imageUrl = URL.createObjectURL(file);
   const image = new Image();
   image.onload = () => {
+    if (image.naturalWidth > 10000 || image.naturalHeight > 10000 || image.naturalWidth * image.naturalHeight > 40000000) {
+      URL.revokeObjectURL(imageUrl);
+      setMessage("Image dimensions are too large. Maximum is 40 megapixels.");
+      event.target.value = "";
+      return;
+    }
     saveHistory();
     resetCanvas();
     const scale = Math.min(canvas.width / image.width, canvas.height / image.height);
@@ -131,7 +152,7 @@ document.querySelector("#image-upload").addEventListener("change", event => {
     setMessage(`Imported: ${file.name}`);
     event.target.value = "";
   };
-  image.onerror = () => { URL.revokeObjectURL(imageUrl); setMessage("Could not read this image."); };
+  image.onerror = () => { URL.revokeObjectURL(imageUrl); setMessage("Could not read this image."); event.target.value = ""; };
   image.src = imageUrl;
 });
 
@@ -139,11 +160,12 @@ undoButton.addEventListener("click", () => {
   const previous = history.pop();
   if (!previous) return;
   ctx.putImageData(previous, 0, 0);
+  syncEmptyHint();
   updateUndo();
   setMessage("Last edit undone");
 });
 document.querySelector("#clear").addEventListener("click", () => {
-  saveHistory(); resetCanvas(); setMessage("Canvas cleared");
+  saveHistory(); resetCanvas(); initialCanvas = ctx.getImageData(0, 0, canvas.width, canvas.height); setMessage("Canvas cleared");
 });
 document.querySelector("#export").addEventListener("click", () => {
   const link = document.createElement("a");
@@ -159,10 +181,18 @@ widthInput.addEventListener("input", () => {
   document.querySelector("#width-value").textContent = `${widthInput.value} px`;
 });
 backgroundInput.addEventListener("change", () => {
-  if (!hasContent) resetCanvas();
-  setMessage("Background color updated for new eraser strokes and blank canvas");
+  if (!hasContent || isAtInitialCanvas()) {
+    ctx.fillStyle = backgroundInput.value;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    initialCanvas = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    hasContent = false;
+    emptyHint.hidden = false;
+  }
+  setMessage("Blank-canvas and eraser color updated");
 });
 
 ctx.fillStyle = backgroundInput.value;
 ctx.fillRect(0, 0, canvas.width, canvas.height);
-setMessage("Ready · Choose a tool to begin");
+initialCanvas = ctx.getImageData(0, 0, canvas.width, canvas.height);
+chooseTool("pen");
+setMessage("Ready · Draw on the canvas or choose another tool");
