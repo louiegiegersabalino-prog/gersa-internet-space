@@ -80,7 +80,7 @@ function chooseTool(tool) {
 tools.forEach(button => button.addEventListener("click", () => chooseTool(button.dataset.tool)));
 
 canvas.addEventListener("pointerdown", event => {
-
+  if (event.button !== 0) return;
   const point = pointFromEvent(event);
   drawing = true;
   startPoint = point;
@@ -124,8 +124,19 @@ function finishDrawing() {
   snapshot = null;
   setMessage("Edit added · Undo is available");
 }
+function cancelDrawing() {
+  if (!drawing) return;
+  if (snapshot) ctx.putImageData(snapshot, 0, 0);
+  if (history.length) history.pop();
+  drawing = false;
+  startPoint = null;
+  snapshot = null;
+  updateUndo();
+  syncEmptyHint();
+  setMessage("Drawing canceled");
+}
 canvas.addEventListener("pointerup", finishDrawing);
-canvas.addEventListener("pointercancel", finishDrawing);
+canvas.addEventListener("pointercancel", cancelDrawing);
 canvas.addEventListener("pointerleave", event => { if (drawing && event.buttons === 0) finishDrawing(); });
 
 document.querySelector("#image-upload").addEventListener("change", event => {
